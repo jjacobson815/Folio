@@ -1,9 +1,9 @@
-import { Workspace } from "@/components/workspace/workspace";
+import { PortalShowcase } from "@/components/portal/portal-showcase";
+import { getPublishedShowcaseData } from "@/lib/server/showcase-data";
 
-/**
- * Server component shell. Everything interactive lives in <Workspace />, a client boundary that owns
- * store hydration, the deferred parse pipeline and the dual-pane layout.
- */
-export default function Home() {
-  return <Workspace />;
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const data = await getPublishedShowcaseData();
+  return <PortalShowcase data={data} />;
 }

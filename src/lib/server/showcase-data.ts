@@ -1,5 +1,6 @@
 import { FALLBACK_SHOWCASE_DATA } from "@/lib/portal/fallback-seed";
 import type { PortalProject, PublishedShowcaseData } from "@/lib/portal/types";
+import { loadPublishedShowcaseFromDb } from "./db/portal-store";
 
 export type ShowcaseLoader = () => Promise<PublishedShowcaseData | null>;
 
@@ -20,8 +21,10 @@ function normalizeShowcaseData(data: PublishedShowcaseData): PublishedShowcaseDa
  * and published projects sorted by `sortOrder`). Falls back to `FALLBACK_SHOWCASE_DATA`
  * whenever no loader is configured or the loader returns `null`.
  */
-export async function getPublishedShowcaseData(loader?: ShowcaseLoader): Promise<PublishedShowcaseData> {
-  const loaded = loader ? await loader() : null;
+export async function getPublishedShowcaseData(
+  loader: ShowcaseLoader = loadPublishedShowcaseFromDb,
+): Promise<PublishedShowcaseData> {
+  const loaded = await loader();
   return normalizeShowcaseData(loaded ?? FALLBACK_SHOWCASE_DATA);
 }
 

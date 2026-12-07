@@ -1,17 +1,83 @@
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
-import { createDocumentRecord, type DocumentRecord, type DocumentRepository } from "./documents";
+import {
+  createDocumentRecord,
+  sanitizeRecord,
+  sortSummaries,
+  toSummary,
+  type DocumentRecord,
+  type DocumentRepository,
+} from "./documents";
 import { DATABASE_VERSION, openIndexedDbRepository } from "./indexed-db";
 import { createMemoryRepository } from "./memory";
+import { createRemoteRepository } from "./remote";
 
 function record(overrides: Partial<DocumentRecord> = {}): DocumentRecord {
   return { ...createDocumentRecord({ source: "# Jane Doe" }, 1_000), ...overrides };
+}
+
+function createMockedRemoteRepository(): DocumentRepository {
+  const docs = new Map<string, DocumentRecord>();
+  let activeId: string | null = null;
+
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "content-type": "application/json" },
+    });
+
+  const fetchImpl: typeof fetch = async (input, init) => {
+    const rawUrl = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    const url = new URL(rawUrl, "http://localhost");
+    const method = (init?.method ?? "GET").toUpperCase();
+    const base = "/api/hub/documents";
+
+    if (url.pathname === base && method === "GET") {
+      return json(sortSummaries([...docs.values()].map(toSummary)));
+    }
+
+    if (url.pathname === `${base}/active`) {
+      if (method === "GET") {
+        return json({ activeId });
+      }
+      if (method === "PUT") {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { activeId?: unknown };
+        activeId = typeof body.activeId === "string" ? body.activeId : null;
+        return json({ activeId });
+      }
+    }
+
+    if (url.pathname.startsWith(`${base}/`)) {
+      const id = decodeURIComponent(url.pathname.slice(base.length + 1));
+      if (method === "GET") {
+        const found = docs.get(id);
+        return found ? json({ ...found }) : json({ error: "Not found" }, 404);
+      }
+      if (method === "PUT") {
+        const parsed = sanitizeRecord(JSON.parse(String(init?.body ?? "{}")));
+        if (!parsed || parsed.id !== id) {
+          return json({ error: "Invalid document" }, 400);
+        }
+        docs.set(id, { ...parsed });
+        return json({ ...parsed });
+      }
+      if (method === "DELETE") {
+        docs.delete(id);
+        return json({ ok: true });
+      }
+    }
+
+    return json({ error: "Not found" }, 404);
+  };
+
+  return createRemoteRepository({ baseUrl: "/api/hub/documents", fetchImpl });
 }
 
 // Every implementation must behave identically; this is what lets a server-backed repository slot in later.
 const implementations: Array<[string, () => Promise<DocumentRepository>]> = [
   ["memory", async () => createMemoryRepository()],
   ["indexeddb", () => openIndexedDbRepository(new IDBFactory())],
+  ["remote", async () => createMockedRemoteRepository()],
 ];
 
 describe.each(implementations)("%s repository", (_kind, open) => {

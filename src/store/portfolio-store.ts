@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { getSample, type SampleId } from "@/lib/samples";
 import type { ThemeId } from "@/lib/themes";
 import type { FormatPreference } from "@/parser";
-import type { DocumentSummary } from "@/storage/documents";
+import type { DocumentRepository, DocumentSummary } from "@/storage/documents";
 import { clampSplitRatio, DEFAULT_PREFERENCES, type PreviewDevice } from "@/storage/preferences";
 
 export { SPLIT_LIMITS, type PreviewDevice } from "@/storage/preferences";
@@ -26,7 +26,7 @@ export interface FocusRequest {
 
 export interface StorageStatus {
   /** "memory" means documents only last as long as this tab. */
-  mode: "indexeddb" | "memory";
+  mode: DocumentRepository["kind"];
   /** Why documents can't be saved or the last save failed, phrased to follow "because …". Null when all is well. */
   problem: string | null;
 }

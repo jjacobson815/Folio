@@ -1,8 +1,13 @@
 # Folio Personal Portal
 
+[![Live Showcase](https://img.shields.io/badge/Live_Showcase-folio--delta--pearl.vercel.app-000000?logo=vercel&logoColor=white)](https://folio-delta-pearl.vercel.app)
 [![CI](https://github.com/jjacobson815/Folio/actions/workflows/ci.yml/badge.svg)](https://github.com/jjacobson815/Folio/actions/workflows/ci.yml)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](#structure)
+[![React 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](#structure)
 
-A hosted personal portfolio showcase paired with the interactive **Folio** résumé-to-portfolio builder and an owner-only private operations hub.
+**Live URL:** https://folio-delta-pearl.vercel.app · **Interactive Sandbox:** https://folio-delta-pearl.vercel.app/demos/folio
+
+A hosted personal portfolio showcase paired with the interactive **Folio** résumé-to-portfolio builder and an owner-only private operations hub. Personal résumé documents are stored exclusively in runtime Neon Postgres storage (never committed to Git).
 
 Built with Next.js 16 (App Router), React 19, Tailwind CSS v4, Zustand 5, Radix UI, Auth.js v5, Drizzle ORM (Neon Postgres), and strict TypeScript.
 

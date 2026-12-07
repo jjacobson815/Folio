@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, Sparkles } from "lucide-react";
+import { Lock, Printer, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PortfolioView } from "@/components/portfolio/portfolio-view";
@@ -86,6 +86,16 @@ export function PortalShowcase({ data }: { data: PublishedShowcaseData }) {
                 );
               })}
             </div>
+
+            <button
+              type="button"
+              onClick={() => window.print()}
+              title="Print or save résumé as PDF"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border/70 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <Printer aria-hidden="true" className="size-3.5" />
+              <span className="hidden sm:inline">Print / PDF</span>
+            </button>
 
             <Link
               href="/demos/folio"

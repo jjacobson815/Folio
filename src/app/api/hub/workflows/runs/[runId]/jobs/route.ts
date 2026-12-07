@@ -5,8 +5,8 @@ import {
   GitHubClientError,
   listRunJobs,
 } from "@/lib/server/github";
+import { NO_STORE_HEADERS } from "../../../../_shared";
 
-const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
 const POSITIVE_INT_RE = /^[1-9]\d*$/;
 
 export async function GET(

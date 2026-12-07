@@ -1,5 +1,4 @@
-import { ProjectsCms } from "@/components/hub/projects-cms";
-import { ResumeManager } from "@/components/hub/resume-manager";
+import { ProjectsHubClient } from "@/components/hub/projects-hub-client";
 import { FALLBACK_SHOWCASE_DATA } from "@/lib/portal/fallback-seed";
 import type { PortalProject, ShowcaseSettings } from "@/lib/portal/types";
 import { requireOwnerPageSession } from "@/lib/server/auth-guard";
@@ -28,7 +27,8 @@ export default async function HubProjectsPage() {
         getShowcaseSettings(),
       ]);
     } catch (error) {
-      dbError = error instanceof Error ? error.message : "Failed to query Neon Postgres.";
+      console.error("Failed to load Hub Projects data from Neon Postgres:", error);
+      dbError = "Failed to query Neon Postgres. Verify DATABASE_URL and schema.";
     }
   }
 
@@ -42,20 +42,12 @@ export default async function HubProjectsPage() {
         </p>
       </div>
 
-      <ProjectsCms
+      <ProjectsHubClient
         dbConfigured={dbConfigured}
         dbError={dbError}
         initialProjects={projects}
-        initialSettings={settings}
-        documentOptions={documents}
-      />
-
-      <ResumeManager
-        dbConfigured={dbConfigured}
-        dbError={dbError}
         initialDocuments={documents}
         initialActiveId={activeDocumentId}
-        initialPublishedDocumentId={settings.publishedDocumentId}
         initialSettings={settings}
       />
     </div>

@@ -1,9 +1,8 @@
 import { revalidatePath } from "next/cache";
-import { NextResponse } from "next/server";
 import { validateProjectInput } from "@/lib/portal/validation";
 import { requireOwnerApiSession } from "@/lib/server/auth-guard";
 import { deleteProject, updateProject } from "@/lib/server/db/portal-store";
-import { ensureDatabaseConfigured, isUniqueConstraintError, parseJsonBody } from "../../_shared";
+import { ensureDatabaseConfigured, hubJson, isUniqueConstraintError, parseJsonBody } from "../../_shared";
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const guard = await requireOwnerApiSession();
@@ -18,20 +17,20 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
   const validated = validateProjectInput(body.data);
   if (!validated.ok) {
-    return NextResponse.json({ error: validated.error }, { status: 400 });
+    return hubJson({ error: validated.error }, { status: 400 });
   }
 
   try {
     const updated = await updateProject(id, validated.data);
     if (!updated) {
-      return NextResponse.json({ error: "Project not found." }, { status: 404 });
+      return hubJson({ error: "Project not found." }, { status: 404 });
     }
     revalidatePath("/");
     revalidatePath("/demos/[slug]", "page");
-    return NextResponse.json(updated);
+    return hubJson(updated);
   } catch (error) {
     if (isUniqueConstraintError(error)) {
-      return NextResponse.json({ error: "A project with this slug already exists." }, { status: 409 });
+      return hubJson({ error: "A project with this slug already exists." }, { status: 409 });
     }
     throw error;
   }
@@ -47,10 +46,10 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
   const { id } = await context.params;
   const deleted = await deleteProject(id);
   if (!deleted) {
-    return NextResponse.json({ error: "Project not found." }, { status: 404 });
+    return hubJson({ error: "Project not found." }, { status: 404 });
   }
 
   revalidatePath("/");
   revalidatePath("/demos/[slug]", "page");
-  return NextResponse.json({ ok: true });
+  return hubJson({ ok: true });
 }

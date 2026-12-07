@@ -19,10 +19,11 @@ import { createRemoteRepository } from "@/storage/remote";
 interface ResumeManagerProps {
   dbConfigured: boolean;
   dbError?: string | null;
-  initialDocuments: DocumentSummary[];
+  documents: DocumentSummary[];
+  onDocumentsChange: (next: DocumentSummary[]) => void;
   initialActiveId: string | null;
-  initialPublishedDocumentId: string | null;
-  initialSettings: ShowcaseSettings;
+  settings: ShowcaseSettings;
+  onSettingsChange: (next: ShowcaseSettings) => void;
 }
 
 const DEFAULT_RESUME_TEMPLATE = `# Your Name
@@ -39,17 +40,22 @@ Staff Software Engineer
 export function ResumeManager({
   dbConfigured,
   dbError = null,
-  initialDocuments,
+  documents,
+  onDocumentsChange,
   initialActiveId,
-  initialPublishedDocumentId,
-  initialSettings,
+  settings,
+  onSettingsChange,
 }: ResumeManagerProps) {
   const router = useRouter();
   const remoteRepo = useMemo(() => createRemoteRepository({ baseUrl: "/api/hub/documents" }), []);
 
-  const [documents, setDocuments] = useState<DocumentSummary[]>(initialDocuments);
+  const [prevInitialActiveId, setPrevInitialActiveId] = useState<string | null>(initialActiveId);
   const [activeId, setActiveId] = useState<string | null>(initialActiveId);
-  const [publishedId, setPublishedId] = useState<string | null>(initialPublishedDocumentId);
+  if (initialActiveId !== prevInitialActiveId) {
+    setPrevInitialActiveId(initialActiveId);
+    setActiveId(initialActiveId);
+  }
+  const publishedId = settings.publishedDocumentId;
 
   const [selectedDoc, setSelectedDoc] = useState<DocumentRecord | null>(null);
   const [title, setTitle] = useState("");
@@ -76,7 +82,7 @@ export function ResumeManager({
 
   async function refreshCloudList() {
     const nextList = await remoteRepo.list();
-    setDocuments(nextList);
+    onDocumentsChange(nextList);
   }
 
   async function handleSelectDocument(id: string) {
@@ -169,10 +175,10 @@ export function ResumeManager({
     setSaving(true);
     setStatusMessage(null);
     try {
-      const currentResponse = await fetch("/api/hub/publish", { method: "GET" });
+      const currentResponse = await fetch("/api/hub/publish", { method: "GET", cache: "no-store" });
       const currentSettings = currentResponse.ok
         ? ((await currentResponse.json()) as ShowcaseSettings)
-        : initialSettings;
+        : settings;
 
       const patchResponse = await fetch("/api/hub/publish", {
         method: "PATCH",
@@ -188,7 +194,8 @@ export function ResumeManager({
         const body = (await patchResponse.json().catch(() => null)) as { error?: string } | null;
         throw new Error(body?.error ?? `Publish failed (${patchResponse.status})`);
       }
-      setPublishedId(id);
+      const saved = (await patchResponse.json()) as ShowcaseSettings;
+      onSettingsChange(saved);
       setStatusMessage({ kind: "ok", text: "Published this résumé to the public showcase at /." });
       router.refresh();
     } catch (error) {
@@ -214,7 +221,9 @@ export function ResumeManager({
         setSource("");
       }
       if (activeId === id) setActiveId(null);
-      if (publishedId === id) setPublishedId(null);
+      if (publishedId === id) {
+        onSettingsChange({ ...settings, publishedDocumentId: null });
+      }
       await refreshCloudList();
       setStatusMessage({ kind: "ok", text: "Deleted cloud résumé." });
       router.refresh();

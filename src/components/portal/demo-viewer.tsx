@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowUpRight, ExternalLink as ExternalLinkIcon, Play } from 
 import Link from "next/link";
 import { ProfileIcon } from "@/components/icons/profile-icon";
 import type { PortalProject, ProjectStatus } from "@/lib/portal/types";
-import { isSafeHttpUrl } from "@/lib/portal/validation";
+import { isSafeHttpUrl, isSafeInternalPath } from "@/lib/portal/validation";
 
 const STATUS_LABELS: Record<ProjectStatus, string> = {
   live: "Live",
@@ -13,7 +13,7 @@ const STATUS_LABELS: Record<ProjectStatus, string> = {
 
 export function DemoViewer({ project }: { project: PortalProject }) {
   const safeExternalUrl = isSafeHttpUrl(project.demoUrl) ? project.demoUrl : null;
-  const safeInternalPath = project.demoUrl.startsWith("/") && !project.demoUrl.startsWith("//") ? project.demoUrl : null;
+  const safeInternalPath = isSafeInternalPath(project.demoUrl) ? project.demoUrl : null;
   const safeRepoUrl = isSafeHttpUrl(project.repoUrl) ? project.repoUrl : null;
 
   return (

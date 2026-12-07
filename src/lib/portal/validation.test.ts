@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FALLBACK_SHOWCASE_DATA } from "./fallback-seed";
 import {
   isSafeHttpUrl,
+  isSafeInternalPath,
   isValidSlug,
   validateProjectInput,
   validatePublishSettingsInput,
@@ -9,13 +10,28 @@ import {
 } from "./validation";
 
 describe("portal validation", () => {
-  it("rejects javascript:, data:, and vbscript: URLs", () => {
+  it("rejects javascript:, data:, vbscript:, and control-char URLs", () => {
     expect(isSafeHttpUrl("javascript:alert(1)")).toBe(false);
     expect(isSafeHttpUrl("data:text/html,<script>alert(1)</script>")).toBe(false);
     expect(isSafeHttpUrl("vbscript:msgbox(1)")).toBe(false);
     expect(isSafeHttpUrl("http://example.com")).toBe(false);
+    expect(isSafeHttpUrl("https://example.com/a\nb")).toBe(false);
+    expect(isSafeHttpUrl("https://example.com/a\rb")).toBe(false);
+    expect(isSafeHttpUrl("https://example.com/a\tb")).toBe(false);
+    expect(isSafeHttpUrl("https://example.com/a\0b")).toBe(false);
     expect(isSafeHttpUrl("http://100.64.0.1:8080", { allowHttp: true })).toBe(true);
     expect(isSafeHttpUrl("https://example.com/demo")).toBe(true);
+  });
+
+  it("exports isSafeInternalPath and rejects protocol-relative, backslash, and control-char paths", () => {
+    expect(isSafeInternalPath("/demos/folio")).toBe(true);
+    expect(isSafeInternalPath("//evil.example.com")).toBe(false);
+    expect(isSafeInternalPath("/\\evil.example.com")).toBe(false);
+    expect(isSafeInternalPath("/demos/folio\nheader")).toBe(false);
+    expect(isSafeInternalPath("/demos/folio\0null")).toBe(false);
+    expect(isSafeInternalPath("demos/folio")).toBe(false);
+    expect(isSafeInternalPath("")).toBe(false);
+    expect(isSafeInternalPath(`/${"a".repeat(500)}`)).toBe(false);
   });
 
   it("validates slug format and iframe https-only demo URLs", () => {

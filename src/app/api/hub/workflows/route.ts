@@ -5,8 +5,7 @@ import {
   GitHubClientError,
   listRepoWorkflowsAndRuns,
 } from "@/lib/server/github";
-
-const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
+import { NO_STORE_HEADERS } from "../_shared";
 
 export async function GET(request: Request) {
   const guard = await requireOwnerApiSession();

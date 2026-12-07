@@ -51,8 +51,9 @@ function isOneOf<T extends string>(value: unknown, allowed: readonly T[]): value
   return typeof value === "string" && (allowed as readonly string[]).includes(value);
 }
 
-function isSafeInternalPath(value: string): boolean {
+export function isSafeInternalPath(value: string): boolean {
   return (
+    typeof value === "string" &&
     value.length > 0 &&
     value.length <= 500 &&
     value.startsWith("/") &&
@@ -64,6 +65,7 @@ function isSafeInternalPath(value: string): boolean {
 
 export function isSafeHttpUrl(value: string, options?: { allowHttp?: boolean }): boolean {
   if (typeof value !== "string") return false;
+  if (/[\r\n\t\0]/.test(value)) return false;
   const trimmed = value.trim();
   if (trimmed.length === 0 || trimmed.length > 2000) return false;
   try {

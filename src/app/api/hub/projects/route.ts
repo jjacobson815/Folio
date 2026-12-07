@@ -1,9 +1,8 @@
 import { revalidatePath } from "next/cache";
-import { NextResponse } from "next/server";
 import { validateProjectInput } from "@/lib/portal/validation";
 import { requireOwnerApiSession } from "@/lib/server/auth-guard";
 import { createProject, listProjects } from "@/lib/server/db/portal-store";
-import { ensureDatabaseConfigured, isUniqueConstraintError, parseJsonBody } from "../_shared";
+import { ensureDatabaseConfigured, hubJson, isUniqueConstraintError, parseJsonBody } from "../_shared";
 
 export async function GET() {
   const guard = await requireOwnerApiSession();
@@ -13,7 +12,7 @@ export async function GET() {
   if (dbUnavailable) return dbUnavailable;
 
   const items = await listProjects();
-  return NextResponse.json(items);
+  return hubJson(items);
 }
 
 export async function POST(request: Request) {
@@ -28,17 +27,17 @@ export async function POST(request: Request) {
 
   const validated = validateProjectInput(body.data);
   if (!validated.ok) {
-    return NextResponse.json({ error: validated.error }, { status: 400 });
+    return hubJson({ error: validated.error }, { status: 400 });
   }
 
   try {
     const created = await createProject(validated.data);
     revalidatePath("/");
     revalidatePath("/demos/[slug]", "page");
-    return NextResponse.json(created, { status: 201 });
+    return hubJson(created, { status: 201 });
   } catch (error) {
     if (isUniqueConstraintError(error)) {
-      return NextResponse.json({ error: "A project with this slug already exists." }, { status: 409 });
+      return hubJson({ error: "A project with this slug already exists." }, { status: 409 });
     }
     throw error;
   }

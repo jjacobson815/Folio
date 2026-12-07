@@ -1,7 +1,7 @@
 import "server-only";
 
 import crypto from "node:crypto";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { FALLBACK_SHOWCASE_DATA } from "@/lib/portal/fallback-seed";
 import type {
   DemoMode,
@@ -137,7 +137,16 @@ export async function putDocument(record: DocumentRecord): Promise<void> {
 
 export async function deleteDocument(id: string): Promise<void> {
   const db = getDb();
+  const now = Date.now();
   await db.delete(documents).where(eq(documents.id, id));
+  await db
+    .update(portalSettings)
+    .set({ publishedDocumentId: null, updatedAt: now })
+    .where(and(eq(portalSettings.id, SETTINGS_ID), eq(portalSettings.publishedDocumentId, id)));
+  await db
+    .update(portalSettings)
+    .set({ activeDocumentId: null, updatedAt: now })
+    .where(and(eq(portalSettings.id, SETTINGS_ID), eq(portalSettings.activeDocumentId, id)));
 }
 
 export async function getActiveDocumentId(): Promise<string | null> {
@@ -357,21 +366,32 @@ export async function loadPublishedShowcaseFromDb(): Promise<PublishedShowcaseDa
 
   try {
     const db = getDb();
-    const [settingsRow] = await db
-      .select()
-      .from(portalSettings)
-      .where(eq(portalSettings.id, SETTINGS_ID))
-      .limit(1);
+    const [[settingsRow], [anyProjectRow]] = await Promise.all([
+      db
+        .select()
+        .from(portalSettings)
+        .where(eq(portalSettings.id, SETTINGS_ID))
+        .limit(1),
+      db
+        .select({ id: projects.id })
+        .from(projects)
+        .limit(1),
+    ]);
 
-    const projectRows = await db
-      .select()
-      .from(projects)
-      .where(eq(projects.published, true))
-      .orderBy(asc(projects.sortOrder), desc(projects.updatedAt));
-
-    if (!settingsRow && projectRows.length === 0) {
+    const hasAnyProjects = Boolean(anyProjectRow);
+    if (!settingsRow && !hasAnyProjects) {
       return null;
     }
+
+    const publishedProjects = hasAnyProjects
+      ? (
+          await db
+            .select()
+            .from(projects)
+            .where(eq(projects.published, true))
+            .orderBy(asc(projects.sortOrder), desc(projects.updatedAt))
+        ).map(mapProjectRow)
+      : FALLBACK_SHOWCASE_DATA.projects;
 
     const settings = mapSettingsRow(settingsRow);
     let resumeSource = FALLBACK_SHOWCASE_DATA.resumeSource;
@@ -387,7 +407,7 @@ export async function loadPublishedShowcaseFromDb(): Promise<PublishedShowcaseDa
       source: "database",
       settings,
       resumeSource,
-      projects: projectRows.map(mapProjectRow),
+      projects: publishedProjects,
     };
   } catch (error) {
     console.warn("Failed to load published showcase from database; falling back to built-in seed.", error);

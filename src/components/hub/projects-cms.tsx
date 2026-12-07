@@ -14,7 +14,8 @@ interface ProjectsCmsProps {
   dbConfigured: boolean;
   dbError?: string | null;
   initialProjects: PortalProject[];
-  initialSettings: ShowcaseSettings;
+  settings: ShowcaseSettings;
+  onSettingsChange: (next: ShowcaseSettings) => void;
   documentOptions: DocumentSummary[];
 }
 
@@ -112,15 +113,30 @@ export function ProjectsCms({
   dbConfigured,
   dbError = null,
   initialProjects,
-  initialSettings,
+  settings,
+  onSettingsChange,
   documentOptions,
 }: ProjectsCmsProps) {
   const router = useRouter();
+  const [prevInitialProjects, setPrevInitialProjects] = useState(initialProjects);
   const [projects, setProjects] = useState<PortalProject[]>(initialProjects);
-  const [defaultTheme, setDefaultTheme] = useState<ThemeId>(initialSettings.defaultTheme);
-  const [publishedDocumentId, setPublishedDocumentId] = useState<string>(initialSettings.publishedDocumentId ?? "");
-  const [heroHeadline, setHeroHeadline] = useState<string>(initialSettings.heroHeadline);
-  const [heroSubheadline, setHeroSubheadline] = useState<string>(initialSettings.heroSubheadline);
+  if (initialProjects !== prevInitialProjects) {
+    setPrevInitialProjects(initialProjects);
+    setProjects(initialProjects);
+  }
+
+  const [prevSettings, setPrevSettings] = useState(settings);
+  const [defaultTheme, setDefaultTheme] = useState<ThemeId>(settings.defaultTheme);
+  const [publishedDocumentId, setPublishedDocumentId] = useState<string>(settings.publishedDocumentId ?? "");
+  const [heroHeadline, setHeroHeadline] = useState<string>(settings.heroHeadline);
+  const [heroSubheadline, setHeroSubheadline] = useState<string>(settings.heroSubheadline);
+  if (settings !== prevSettings) {
+    setPrevSettings(settings);
+    setDefaultTheme(settings.defaultTheme);
+    setPublishedDocumentId(settings.publishedDocumentId ?? "");
+    setHeroHeadline(settings.heroHeadline);
+    setHeroSubheadline(settings.heroSubheadline);
+  }
 
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [settingsMessage, setSettingsMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
@@ -157,6 +173,7 @@ export function ProjectsCms({
         throw new Error(await readApiError(response));
       }
       const saved = (await response.json()) as ShowcaseSettings;
+      onSettingsChange(saved);
       setDefaultTheme(saved.defaultTheme);
       setPublishedDocumentId(saved.publishedDocumentId ?? "");
       setHeroHeadline(saved.heroHeadline);

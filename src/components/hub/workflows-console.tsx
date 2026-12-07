@@ -14,7 +14,7 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
-import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -199,12 +199,21 @@ export function WorkflowsConsole({ initialConfigured, initialAllowedRepos }: Wor
   const [dispatching, setDispatching] = useState(false);
   const [dispatchError, setDispatchError] = useState<string | null>(null);
 
+  const repoRequestIdRef = useRef(0);
+  const repoAbortRef = useRef<AbortController | null>(null);
+
   const activeWorkflows = useMemo(
     () => workflows.filter((wf) => wf.state === "active"),
     [workflows],
   );
 
   const loadRepoData = useCallback(async (repo: string) => {
+    repoAbortRef.current?.abort();
+    const controller = new AbortController();
+    repoAbortRef.current = controller;
+    const requestId = repoRequestIdRef.current + 1;
+    repoRequestIdRef.current = requestId;
+
     setLoading(true);
     setError(null);
     setExpandedRunIds({});
@@ -212,11 +221,15 @@ export function WorkflowsConsole({ initialConfigured, initialAllowedRepos }: Wor
 
     try {
       const query = repo ? `?repo=${encodeURIComponent(repo)}` : "";
-      const response = await fetch(`/api/hub/workflows${query}`, { cache: "no-store" });
+      const response = await fetch(`/api/hub/workflows${query}`, {
+        cache: "no-store",
+        signal: controller.signal,
+      });
       if (!response.ok) {
         throw new Error(await readApiError(response));
       }
       const data = (await response.json()) as WorkflowsApiResponse;
+      if (repoRequestIdRef.current !== requestId) return;
       setConfigured(data.configured);
       setAllowedRepos(data.allowedRepos);
       if (data.selectedRepo) {
@@ -225,9 +238,14 @@ export function WorkflowsConsole({ initialConfigured, initialAllowedRepos }: Wor
       setWorkflows(data.workflows);
       setRuns(data.runs);
     } catch (err) {
+      if (controller.signal.aborted || repoRequestIdRef.current !== requestId) {
+        return;
+      }
       setError(err instanceof Error ? err.message : "Failed to load GitHub Actions runs.");
     } finally {
-      setLoading(false);
+      if (repoRequestIdRef.current === requestId) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -235,11 +253,15 @@ export function WorkflowsConsole({ initialConfigured, initialAllowedRepos }: Wor
     if (initialConfigured && initialAllowedRepos[0]) {
       void loadRepoData(initialAllowedRepos[0]);
     }
+    return () => {
+      repoAbortRef.current?.abort();
+    };
   }, [initialConfigured, initialAllowedRepos, loadRepoData]);
 
   const fetchRunJobs = useCallback(
     async (runId: number) => {
       if (!selectedRepo) return;
+      const requestId = repoRequestIdRef.current;
       setJobsByRunId((prev) => ({
         ...prev,
         [runId]: { loading: true, error: null, jobs: prev[runId]?.jobs ?? null },
@@ -254,11 +276,13 @@ export function WorkflowsConsole({ initialConfigured, initialAllowedRepos }: Wor
           throw new Error(await readApiError(response));
         }
         const data = (await response.json()) as { jobs: WorkflowJobSummaryDto[] };
+        if (repoRequestIdRef.current !== requestId) return;
         setJobsByRunId((prev) => ({
           ...prev,
           [runId]: { loading: false, error: null, jobs: data.jobs },
         }));
       } catch (err) {
+        if (repoRequestIdRef.current !== requestId) return;
         setJobsByRunId((prev) => ({
           ...prev,
           [runId]: {
@@ -380,7 +404,7 @@ export function WorkflowsConsole({ initialConfigured, initialAllowedRepos }: Wor
           <select
             id="workflow-repo-select"
             value={selectedRepo}
-            disabled={!configured || allowedRepos.length === 0 || loading}
+            disabled={!configured || allowedRepos.length === 0}
             onChange={(event) => handleRepoChange(event.target.value)}
             className="h-9 min-w-56 rounded-md border border-border bg-background px-3 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >

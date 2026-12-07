@@ -315,5 +315,107 @@ describe("/api/hub/* route handlers", () => {
       params: Promise.resolve({ id: "missing" }),
     });
     expect(vaultDelMissing.status).toBe(404);
+    expect(vaultDelMissing.headers.get("cache-control")).toBe("no-store");
+    expect(createRes.headers.get("cache-control")).toBe("no-store");
+    expect(publishPatch.headers.get("cache-control")).toBe("no-store");
+    expect(docsRes.headers.get("cache-control")).toBe("no-store");
+    expect(delDocRes.headers.get("cache-control")).toBe("no-store");
+    expect(activeGet.headers.get("cache-control")).toBe("no-store");
+    expect(vaultPost.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("enforces Cache-Control: no-store on errors and validates document id and field bounds", async () => {
+    mockIsDatabaseConfigured.mockReturnValue(false);
+    const noDbRes = await getDocuments();
+    expect(noDbRes.status).toBe(503);
+    expect(noDbRes.headers.get("cache-control")).toBe("no-store");
+
+    mockIsDatabaseConfigured.mockReturnValue(true);
+
+    // Reject empty/whitespace and oversized document IDs
+    const blankGet = await getDocumentById(new Request("http://localhost/api/hub/documents/%20"), {
+      params: Promise.resolve({ id: "   " }),
+    });
+    expect(blankGet.status).toBe(400);
+    expect(blankGet.headers.get("cache-control")).toBe("no-store");
+
+    const longId = "a".repeat(129);
+    const longDel = await deleteDocumentById(new Request(`http://localhost/api/hub/documents/${longId}`, { method: "DELETE" }), {
+      params: Promise.resolve({ id: longId }),
+    });
+    expect(longDel.status).toBe(400);
+    expect(longDel.headers.get("cache-control")).toBe("no-store");
+
+    const blankActive = await putActiveDocument(
+      new Request("http://localhost/api/hub/documents/active", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ activeId: "   " }),
+      }),
+    );
+    expect(blankActive.status).toBe(400);
+    expect(blankActive.headers.get("cache-control")).toBe("no-store");
+
+    const longActive = await putActiveDocument(
+      new Request("http://localhost/api/hub/documents/active", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ activeId: longId }),
+      }),
+    );
+    expect(longActive.status).toBe(400);
+
+    const clearActive = await putActiveDocument(
+      new Request("http://localhost/api/hub/documents/active", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ activeId: null }),
+      }),
+    );
+    expect(clearActive.status).toBe(200);
+    expect(clearActive.headers.get("cache-control")).toBe("no-store");
+    expect(mockPortalStore.setActiveDocumentId).toHaveBeenCalledWith(null);
+
+    // Reject oversized title, name, and source on PUT /api/hub/documents/[id]
+    const longTitleRes = await putDocumentById(
+      new Request("http://localhost/api/hub/documents/doc-1", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title: "t".repeat(201), name: "Jane", source: "# Jane" }),
+      }),
+      { params: Promise.resolve({ id: "doc-1" }) },
+    );
+    expect(longTitleRes.status).toBe(400);
+    expect(longTitleRes.headers.get("cache-control")).toBe("no-store");
+
+    const longNameRes = await putDocumentById(
+      new Request("http://localhost/api/hub/documents/doc-1", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title: "CV", name: "n".repeat(201), source: "# Jane" }),
+      }),
+      { params: Promise.resolve({ id: "doc-1" }) },
+    );
+    expect(longNameRes.status).toBe(400);
+
+    const longSourceRes = await putDocumentById(
+      new Request("http://localhost/api/hub/documents/doc-1", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title: "CV", name: "Jane", source: "x".repeat(500_001) }),
+      }),
+      { params: Promise.resolve({ id: "doc-1" }) },
+    );
+    expect(longSourceRes.status).toBe(400);
+    expect(mockPortalStore.putDocument).not.toHaveBeenCalled();
+
+    // Verify DELETE /api/hub/documents/[id] revalidates "/"
+    mockRevalidatePath.mockClear();
+    const validDel = await deleteDocumentById(new Request("http://localhost/api/hub/documents/doc-1", { method: "DELETE" }), {
+      params: Promise.resolve({ id: "doc-1" }),
+    });
+    expect(validDel.status).toBe(200);
+    expect(mockPortalStore.deleteDocument).toHaveBeenCalledWith("doc-1");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/");
   });
 });

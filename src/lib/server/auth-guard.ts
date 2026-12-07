@@ -35,7 +35,10 @@ export async function requireOwnerApiSession(): Promise<OwnerApiSessionResult> {
   if (!decision.ok) {
     return {
       ok: false,
-      response: NextResponse.json({ error: decision.error }, { status: decision.status }),
+      response: NextResponse.json(
+        { error: decision.error },
+        { status: decision.status, headers: { "Cache-Control": "no-store" } },
+      ),
     };
   }
 

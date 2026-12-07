@@ -17,7 +17,8 @@ export default async function HubVaultPage() {
     try {
       links = await listVaultLinks();
     } catch (error) {
-      dbError = error instanceof Error ? error.message : "Failed to query Neon Postgres.";
+      console.error("Failed to load Hub Vault data from Neon Postgres:", error);
+      dbError = "Failed to query Neon Postgres. Verify DATABASE_URL and schema.";
     }
   }
 

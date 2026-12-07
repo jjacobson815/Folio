@@ -5,9 +5,7 @@ import {
   GitHubClientError,
   triggerWorkflowDispatch,
 } from "@/lib/server/github";
-import { parseJsonBody } from "../../_shared";
-
-const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
+import { NO_STORE_HEADERS, parseJsonBody } from "../../_shared";
 
 export async function POST(request: Request) {
   const guard = await requireOwnerApiSession();

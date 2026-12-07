@@ -1,7 +1,6 @@
-import { NextResponse } from "next/server";
 import { requireOwnerApiSession } from "@/lib/server/auth-guard";
 import { listDocuments } from "@/lib/server/db/portal-store";
-import { ensureDatabaseConfigured } from "../_shared";
+import { ensureDatabaseConfigured, hubJson } from "../_shared";
 
 export async function GET() {
   const guard = await requireOwnerApiSession();
@@ -11,5 +10,5 @@ export async function GET() {
   if (dbUnavailable) return dbUnavailable;
 
   const items = await listDocuments();
-  return NextResponse.json(items);
+  return hubJson(items);
 }

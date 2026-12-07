@@ -20,6 +20,7 @@ export function PortalShowcase({ data }: { data: PublishedShowcaseData }) {
   const hasProjects = data.projects.length > 0 || resume.projects.length > 0;
   const hasCredentials =
     resume.education.length + resume.certifications.length + resume.awards.length + resume.languages.length > 0;
+  const projectsIndex = (resume.basics.summary.length > 1 ? 1 : 0) + (resume.experience.length > 0 ? 1 : 0) + 1;
 
   const navItems = [
     hasAbout ? { id: "about", label: "About" } : null,
@@ -115,7 +116,7 @@ export function PortalShowcase({ data }: { data: PublishedShowcaseData }) {
           headline: data.settings.heroHeadline,
           subheadline: data.settings.heroSubheadline,
         }}
-        projectsSlot={data.projects.length > 0 ? <ProjectsGrid projects={data.projects} /> : undefined}
+        projectsSlot={data.projects.length > 0 ? <ProjectsGrid projects={data.projects} index={projectsIndex} /> : undefined}
       />
     </div>
   );

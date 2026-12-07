@@ -1,8 +1,7 @@
-import { NextResponse } from "next/server";
 import { validateVaultLinkInput } from "@/lib/portal/validation";
 import { requireOwnerApiSession } from "@/lib/server/auth-guard";
 import { createVaultLink, listVaultLinks } from "@/lib/server/db/portal-store";
-import { ensureDatabaseConfigured, parseJsonBody } from "../_shared";
+import { ensureDatabaseConfigured, hubJson, parseJsonBody } from "../_shared";
 
 export async function GET() {
   const guard = await requireOwnerApiSession();
@@ -12,7 +11,7 @@ export async function GET() {
   if (dbUnavailable) return dbUnavailable;
 
   const items = await listVaultLinks();
-  return NextResponse.json(items);
+  return hubJson(items);
 }
 
 export async function POST(request: Request) {
@@ -27,9 +26,9 @@ export async function POST(request: Request) {
 
   const validated = validateVaultLinkInput(body.data);
   if (!validated.ok) {
-    return NextResponse.json({ error: validated.error }, { status: 400 });
+    return hubJson({ error: validated.error }, { status: 400 });
   }
 
   const created = await createVaultLink(validated.data);
-  return NextResponse.json(created, { status: 201 });
+  return hubJson(created, { status: 201 });
 }

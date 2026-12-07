@@ -4,6 +4,8 @@ import { requireOwnerPageSession } from "@/lib/server/auth-guard";
 import { parseAllowedRepos } from "@/lib/server/github";
 import { getPublishedShowcaseData } from "@/lib/server/showcase-data";
 
+export const dynamic = "force-dynamic";
+
 export default async function HubOverviewPage() {
   const owner = await requireOwnerPageSession();
   const showcase = await getPublishedShowcaseData();

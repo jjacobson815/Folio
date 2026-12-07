@@ -6,7 +6,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import type { VaultCategory, VaultLink, VaultLinkInput } from "@/lib/portal/types";
-import { VAULT_CATEGORIES } from "@/lib/portal/validation";
+import { isSafeHttpUrl, VAULT_CATEGORIES } from "@/lib/portal/validation";
 
 interface VaultManagerProps {
   dbConfigured: boolean;
@@ -240,6 +240,7 @@ export function VaultManager({ dbConfigured, dbError = null, initialLinks }: Vau
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredLinks.map((link) => {
             const isBusy = busyId === link.id;
+            const safeUrl = isSafeHttpUrl(link.url, { allowHttp: true }) ? link.url : null;
             return (
               <div
                 key={link.id}
@@ -274,18 +275,32 @@ export function VaultManager({ dbConfigured, dbError = null, initialLinks }: Vau
                     </div>
                   </div>
 
-                  <a
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group block space-y-1"
-                  >
-                    <div className="flex items-center gap-1.5 text-sm font-semibold group-hover:underline">
-                      <span className="truncate">{link.title}</span>
-                      <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
+                  {safeUrl ? (
+                    <a
+                      href={safeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group block space-y-1"
+                    >
+                      <div className="flex items-center gap-1.5 text-sm font-semibold group-hover:underline">
+                        <span className="truncate">{link.title}</span>
+                        <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
+                      </div>
+                      <p className="truncate text-[11px] text-muted-foreground">{safeUrl}</p>
+                    </a>
+                  ) : (
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-sm font-semibold">
+                        <span className="truncate">{link.title}</span>
+                        <span className="shrink-0 rounded-full border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-[10px] font-medium text-destructive">
+                          Unsafe URL
+                        </span>
+                      </div>
+                      <p className="truncate text-[11px] text-muted-foreground">
+                        Link blocked: unsupported or unsafe URL protocol.
+                      </p>
                     </div>
-                    <p className="truncate text-[11px] text-muted-foreground">{link.url}</p>
-                  </a>
+                  )}
 
                   {link.notes ? (
                     <p className="text-xs leading-relaxed text-muted-foreground">{link.notes}</p>

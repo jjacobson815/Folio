@@ -1,8 +1,16 @@
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured } from "@/lib/server/db/client";
 
+export const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
+
+export function hubJson(body: unknown, init?: ResponseInit): NextResponse {
+  const headers = new Headers(init?.headers);
+  headers.set("Cache-Control", NO_STORE_HEADERS["Cache-Control"]);
+  return NextResponse.json(body, { ...init, headers });
+}
+
 export function databaseNotConfiguredResponse(): NextResponse {
-  return NextResponse.json(
+  return hubJson(
     { error: "Database is not configured. Set DATABASE_URL to enable Hub persistence." },
     { status: 503 },
   );
@@ -21,7 +29,7 @@ export async function parseJsonBody(
   } catch {
     return {
       ok: false,
-      response: NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 }),
+      response: hubJson({ error: "Invalid JSON request body." }, { status: 400 }),
     };
   }
 }

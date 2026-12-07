@@ -23,8 +23,8 @@ export type DocumentSummary = Omit<DocumentRecord, "source" | "formatPreference"
  * implementation can later be swapped for (or synced with) a server without touching components.
  */
 export interface DocumentRepository {
-  /** "indexeddb" survives reloads; "memory" only lasts as long as the tab. */
-  readonly kind: "indexeddb" | "memory";
+  /** "indexeddb" survives reloads; "memory" only lasts as long as the tab; "remote" syncs over HTTP. */
+  readonly kind: "indexeddb" | "memory" | "remote";
   /** Every document without its content, most recently edited first. */
   list(): Promise<DocumentSummary[]>;
   get(id: string): Promise<DocumentRecord | null>;

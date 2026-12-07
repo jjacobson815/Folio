@@ -59,13 +59,29 @@ function PulseDot({ className }: { className?: string }) {
   );
 }
 
-export function HeroSection({ resume, stats }: { resume: Resume; stats: ResumeStats }) {
+export interface HeroOverride {
+  headline?: string;
+  subheadline?: string;
+}
+
+export function HeroSection({
+  resume,
+  stats,
+  heroOverride,
+}: {
+  resume: Resume;
+  stats: ResumeStats;
+  heroOverride?: HeroOverride;
+}) {
   const theme = usePortfolioTheme();
   const { basics } = resume;
-  const name = basics.name || "Your Name";
+  const overrideHeadline = heroOverride?.headline?.trim();
+  const overrideSubheadline = heroOverride?.subheadline?.trim();
+  const name = overrideHeadline || basics.name || "Your Name";
+  const headline = overrideSubheadline || basics.headline;
   const lead = basics.summary[0] ?? null;
   const statItems = statsFor(stats);
-  const nameClass = basics.name ? "" : "opacity-40";
+  const nameClass = overrideHeadline || basics.name ? "" : "opacity-40";
 
   if (theme.layout.hero === "blocks") {
     const marquee = resume.skills.flatMap((group) => group.items).slice(0, 18);
@@ -90,9 +106,9 @@ export function HeroSection({ resume, stats }: { resume: Resume; stats: ResumeSt
             <h1 className={cn("mt-6 font-pf-display text-[clamp(2.6rem,9.5cqi,6.25rem)] font-bold uppercase leading-[0.86] tracking-[-0.045em] break-words", nameClass)}>
               {name}
             </h1>
-            {basics.headline ? (
+            {headline ? (
               <p className="mt-6 inline-block bg-pf-fg px-3 py-1.5 font-pf-label text-xs font-bold uppercase leading-relaxed tracking-wider text-pf-bg @2xl:text-sm">
-                {basics.headline}
+                {headline}
               </p>
             ) : null}
           </div>
@@ -161,13 +177,13 @@ export function HeroSection({ resume, stats }: { resume: Resume; stats: ResumeSt
         >
           {name}
         </Reveal>
-        {basics.headline ? (
+        {headline ? (
           <Reveal
             as="p"
             delay={140}
             className="mt-4 max-w-2xl bg-linear-to-r from-violet-300 via-fuchsia-200 to-cyan-200 bg-clip-text text-lg font-medium text-balance text-transparent @3xl:text-xl"
           >
-            {basics.headline}
+            {headline}
           </Reveal>
         ) : null}
         {lead ? (
@@ -213,9 +229,9 @@ export function HeroSection({ resume, stats }: { resume: Resume; stats: ResumeSt
       <Reveal as="h1" delay={80} className={cn("mt-6 font-pf-display text-[clamp(3rem,11cqi,7.5rem)] leading-[0.92] tracking-[-0.02em] text-balance", nameClass)}>
         {name}
       </Reveal>
-      {basics.headline ? (
+      {headline ? (
         <Reveal as="p" delay={140} className="mt-5 max-w-2xl text-xl text-pf-muted text-balance @3xl:text-2xl">
-          {basics.headline}
+          {headline}
         </Reveal>
       ) : null}
       {lead ? (

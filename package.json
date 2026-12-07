@@ -12,13 +12,19 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.48.0",
+    "mammoth": "^1.13.0",
     "next": "^16.4.6",
+    "next-auth": "^5.0.0-beta.32",
+    "pdfjs-dist": "^6.5.438",
     "radix-ui": "^1.6.7",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.0",
     "zustand": "^5.0.15"
   },
@@ -27,6 +33,7 @@
     "@types/node": "^24.19.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
     "fake-indexeddb": "^6.2.5",

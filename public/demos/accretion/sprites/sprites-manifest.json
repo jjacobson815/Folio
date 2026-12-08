@@ -1,0 +1,59 @@
+{
+    "version":  1,
+    "tier":  1,
+    "basePath":  "/demos/accretion/sprites/",
+    "sprites":  [
+                    {
+                        "id":  "amoeba",
+                        "file":  "amoeba_sheet.webp",
+                        "format":  "webp",
+                        "width":  1024,
+                        "height":  512,
+                        "cols":  4,
+                        "rows":  2,
+                        "frameCount":  8,
+                        "frameWidth":  256,
+                        "frameHeight":  256,
+                        "bytes":  97482
+                    },
+                    {
+                        "id":  "ciliate",
+                        "file":  "ciliate_sheet.webp",
+                        "format":  "webp",
+                        "width":  1024,
+                        "height":  512,
+                        "cols":  4,
+                        "rows":  2,
+                        "frameCount":  8,
+                        "frameWidth":  256,
+                        "frameHeight":  256,
+                        "bytes":  32472
+                    },
+                    {
+                        "id":  "crystal_shards",
+                        "file":  "crystal_shards.webp",
+                        "format":  "webp",
+                        "width":  256,
+                        "height":  256,
+                        "cols":  1,
+                        "rows":  1,
+                        "frameCount":  1,
+                        "frameWidth":  256,
+                        "frameHeight":  256,
+                        "bytes":  23356
+                    },
+                    {
+                        "id":  "rotifer",
+                        "file":  "rotifer_sheet.webp",
+                        "format":  "webp",
+                        "width":  1024,
+                        "height":  512,
+                        "cols":  4,
+                        "rows":  2,
+                        "frameCount":  8,
+                        "frameWidth":  256,
+                        "frameHeight":  256,
+                        "bytes":  84098
+                    }
+                ]
+}

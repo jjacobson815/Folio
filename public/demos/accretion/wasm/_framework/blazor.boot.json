@@ -1,0 +1,30 @@
+{
+  "mainAssemblyName": "Accretion.WebWasm",
+  "resources": {
+    "hash": "sha256-MggGFy1WaacJuZa22vVgZVbqsE4Mnms7uxkJrEpLoKY=",
+    "jsModuleNative": {
+      "dotnet.native.8.0.29.k4oldi7ppm.js": "sha256-JTswf4CBcNmmrTGm6DppxYNII8GVEmbA3iXD3bU1fcA="
+    },
+    "jsModuleRuntime": {
+      "dotnet.runtime.8.0.29.d4m0a8j0hz.js": "sha256-e+f4jZD2awsgshfoE5GrkhVEHFP6FRj/v6BMVOHuidk="
+    },
+    "wasmNative": {
+      "dotnet.native.wasm": "sha256-NkshPJDdD3pyLNk8xISpu+d919kQmPuAWT53EbVvE8I="
+    },
+    "assembly": {
+      "Accretion.Core.wasm": "sha256-0pEku7BwN6ipREfGoOertDF/pegUG9471BcFqcGwr4g=",
+      "Accretion.WebWasm.wasm": "sha256-B/7TlxRvaFkGffZBiPULGhWBEEcYADQGfzXBzfmdh9I=",
+      "System.Private.CoreLib.wasm": "sha256-Z+mQQDHOrErrsIhvoKB5ZJObHXQdlW7PrlUK8fWA+d4=",
+      "System.Runtime.InteropServices.JavaScript.wasm": "sha256-Dxgoqx6FrA+7a+QMio7nOz10dLgmoI2hVmKPaiA6b3Y=",
+      "System.Threading.Tasks.Parallel.wasm": "sha256-FexicEtQ+xTtyhnSifYXT4ZC2S6/bxT69pFqnQ4soko=",
+      "System.Threading.wasm": "sha256-+yitXk0O6ouW/fB5P2HVtNri33nHJ3Rg3e+NFIG9v8I="
+    }
+  },
+  "cacheBootResources": true,
+  "debugLevel": 0,
+  "linkerEnabled": true,
+  "globalizationMode": "invariant",
+  "extensions": {
+    "blazor": {}
+  }
+}

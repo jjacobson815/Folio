@@ -59,8 +59,8 @@ export const FALLBACK_SHOWCASE_DATA: PublishedShowcaseData = {
       tagline: "Godot 4 (.NET / C#) action-roguelite with a decoupled deterministic simulation core",
       description:
         "Separates an engine-agnostic C#/.NET 8 simulation core (Accretion.Core) from a welded 4x2 chunked SDF isometric stadium renderer and pooled entity rigs, verified via automated headless 600-tick smoke tests and visual capture pipelines.",
-      demoMode: "external",
-      demoUrl: "https://github.com/jjacobson815/Devour_The_Game",
+      demoMode: "internal",
+      demoUrl: "/demos/accretion",
       repoUrl: "https://github.com/jjacobson815/Devour_The_Game",
       tags: ["C#", ".NET 8", "Godot 4", "SDF Rendering", "Deterministic Sim"],
       status: "live",

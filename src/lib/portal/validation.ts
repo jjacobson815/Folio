@@ -1,9 +1,11 @@
 import { isThemeId } from "@/lib/themes";
 import type {
   DemoMode,
+  FontStyleId,
   ProjectInput,
   ProjectStatus,
   PublishSettingsInput,
+  ShowcaseHeaderVisibility,
   VaultCategory,
   VaultLinkInput,
 } from "./types";
@@ -13,6 +15,20 @@ const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const DEMO_MODES: readonly DemoMode[] = ["internal", "iframe", "external"];
 export const PROJECT_STATUSES: readonly ProjectStatus[] = ["live", "beta", "wip", "archived"];
 export const VAULT_CATEGORIES: readonly VaultCategory[] = ["cloud", "workflow", "homelab", "tool"];
+export const FONT_STYLE_IDS: readonly FontStyleId[] = [
+  "theme-default",
+  "editorial-serif",
+  "modern-sans",
+  "grotesk",
+  "mono",
+];
+export const DEFAULT_HEADER_VISIBILITY: ShowcaseHeaderVisibility = {
+  sectionNav: true,
+  themeSwitcher: true,
+  printButton: true,
+  tryFolio: true,
+  hubLink: true,
+};
 
 type ValidationResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -79,11 +95,102 @@ export function isSafeHttpUrl(value: string, options?: { allowHttp?: boolean }):
   }
 }
 
+const IFRAME_SANDBOX_EXTERNAL = "allow-scripts allow-same-origin allow-forms allow-popups";
+const IFRAME_SANDBOX_RESTRICTED = "allow-scripts allow-forms allow-popups";
+
+export function normalizeOrigin(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  if (/[\r\n\t\0]/.test(value)) return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return null;
+  const candidate = trimmed.includes("://") ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    if (!parsed.hostname || parsed.origin === "null") return null;
+    return parsed.origin.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+function isLoopbackHostname(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  return (
+    lower === "localhost" ||
+    lower.endsWith(".localhost") ||
+    lower === "127.0.0.1" ||
+    lower === "[::1]" ||
+    lower === "::1" ||
+    lower === "0.0.0.0"
+  );
+}
+
+export function getConfiguredAppOrigins(): string[] {
+  if (typeof process === "undefined" || !process.env) return [];
+  const rawValues = [
+    process.env.AUTH_URL,
+    process.env.NEXTAUTH_URL,
+    process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.VERCEL_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ];
+  const origins: string[] = [];
+  for (const raw of rawValues) {
+    const normalized = normalizeOrigin(raw);
+    if (normalized && !origins.includes(normalized)) {
+      origins.push(normalized);
+    }
+  }
+  return origins;
+}
+
+export function isSameOriginUrl(url: string, appOrigins?: readonly string[]): boolean {
+  if (typeof url !== "string" || /[\r\n\t\0]/.test(url)) return false;
+  const trimmed = url.trim();
+  if (trimmed.length === 0) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (isLoopbackHostname(parsed.hostname)) return true;
+    const candidateOrigin = parsed.origin.toLowerCase();
+    const configured = appOrigins ?? getConfiguredAppOrigins();
+    for (const origin of configured) {
+      const normalized = normalizeOrigin(origin);
+      if (normalized && normalized === candidateOrigin) {
+        return true;
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export function isSafeIframeDemoUrl(value: string, options?: { appOrigins?: readonly string[] }): boolean {
+  if (!isSafeHttpUrl(value)) return false;
+  return !isSameOriginUrl(value, options?.appOrigins);
+}
+
+export function getIframeSandbox(url: string, options?: { appOrigins?: readonly string[] }): string {
+  if (!isSafeHttpUrl(url) || isSameOriginUrl(url, options?.appOrigins)) {
+    return IFRAME_SANDBOX_RESTRICTED;
+  }
+  return IFRAME_SANDBOX_EXTERNAL;
+}
+
 export function isValidSlug(value: string): boolean {
   return typeof value === "string" && value.length >= 1 && value.length <= 80 && SLUG_RE.test(value);
 }
 
-export function validateProjectInput(raw: unknown): ValidationResult<ProjectInput> {
+export function isFontStyleId(value: unknown): value is FontStyleId {
+  return isOneOf(value, FONT_STYLE_IDS);
+}
+
+export function validateProjectInput(
+  raw: unknown,
+  options?: { appOrigins?: readonly string[] },
+): ValidationResult<ProjectInput> {
   if (!isPlainObject(raw)) {
     return { ok: false, error: "Project payload must be an object." };
   }
@@ -116,6 +223,11 @@ export function validateProjectInput(raw: unknown): ValidationResult<ProjectInpu
     }
   } else if (!isSafeHttpUrl(demoUrlResult.data)) {
     return { ok: false, error: "Iframe and external demo URLs must use https://." };
+  } else if (raw.demoMode === "iframe" && isSameOriginUrl(demoUrlResult.data, options?.appOrigins)) {
+    return {
+      ok: false,
+      error: "Iframe demo URL must point to an external origin (use 'internal' mode for same-origin demos).",
+    };
   }
 
   const repoUrlResult = readTrimmedString(raw, "repoUrl", { maxLength: 2000, label: "Repository URL" });
@@ -235,6 +347,31 @@ export function validatePublishSettingsInput(raw: unknown): ValidationResult<Pub
     return { ok: false, error: "defaultTheme must be minimal, brutalist, or glass." };
   }
 
+  if (!isFontStyleId(raw.fontStyle)) {
+    return {
+      ok: false,
+      error: "fontStyle must be theme-default, editorial-serif, modern-sans, grotesk, or mono.",
+    };
+  }
+
+  if (!isPlainObject(raw.headerVisibility)) {
+    return { ok: false, error: "headerVisibility must be an object." };
+  }
+
+  const vis = raw.headerVisibility;
+  if (
+    typeof vis.sectionNav !== "boolean" ||
+    typeof vis.themeSwitcher !== "boolean" ||
+    typeof vis.printButton !== "boolean" ||
+    typeof vis.tryFolio !== "boolean" ||
+    typeof vis.hubLink !== "boolean"
+  ) {
+    return {
+      ok: false,
+      error: "headerVisibility fields (sectionNav, themeSwitcher, printButton, tryFolio, hubLink) must be booleans.",
+    };
+  }
+
   const headlineResult = readTrimmedString(raw, "heroHeadline", { maxLength: 160, label: "Hero headline" });
   if (!headlineResult.ok) return headlineResult;
 
@@ -249,6 +386,14 @@ export function validatePublishSettingsInput(raw: unknown): ValidationResult<Pub
     data: {
       publishedDocumentId,
       defaultTheme: raw.defaultTheme,
+      fontStyle: raw.fontStyle,
+      headerVisibility: {
+        sectionNav: vis.sectionNav,
+        themeSwitcher: vis.themeSwitcher,
+        printButton: vis.printButton,
+        tryFolio: vis.tryFolio,
+        hubLink: vis.hubLink,
+      },
       heroHeadline: headlineResult.data,
       heroSubheadline: subheadlineResult.data,
     },

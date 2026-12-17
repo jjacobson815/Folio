@@ -3,8 +3,17 @@
 import { Database, ExternalLink, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { useFormValidity } from "./hub-shared";
 import type { VaultCategory, VaultLink, VaultLinkInput } from "@/lib/portal/types";
 import { isSafeHttpUrl, VAULT_CATEGORIES } from "@/lib/portal/validation";
 
@@ -57,6 +66,8 @@ async function readApiError(response: Response): Promise<string> {
 export function VaultManager({ dbConfigured, dbError = null, initialLinks }: VaultManagerProps) {
   const router = useRouter();
   const [links, setLinks] = useState<VaultLink[]>(initialLinks);
+  const [deleteTarget, setDeleteTarget] = useState<VaultLink | null>(null);
+  const { handleFieldEvent, resetValidity, isFieldInvalid } = useFormValidity();
   const [categoryFilter, setCategoryFilter] = useState<"all" | VaultCategory>("all");
   const [query, setQuery] = useState("");
 
@@ -90,6 +101,7 @@ export function VaultManager({ dbConfigured, dbError = null, initialLinks }: Vau
     setEditingId(null);
     setForm(emptyForm(maxSort + 1));
     setFormError(null);
+    resetValidity();
     setModalOpen(true);
   }
 
@@ -97,6 +109,7 @@ export function VaultManager({ dbConfigured, dbError = null, initialLinks }: Vau
     setEditingId(link.id);
     setForm(toFormState(link));
     setFormError(null);
+    resetValidity();
     setModalOpen(true);
   }
 
@@ -128,7 +141,7 @@ export function VaultManager({ dbConfigured, dbError = null, initialLinks }: Vau
       const saved = (await response.json()) as VaultLink;
       setLinks((current) => {
         const next = editingId ? current.map((item) => (item.id === saved.id ? saved : item)) : [...current, saved];
-        return next.slice().sort((a, b) => a.sortOrder - b.sortOrder || b.updatedAt - a.updatedAt);
+        return next.toSorted((a, b) => a.sortOrder - b.sortOrder || b.updatedAt - a.updatedAt);
       });
       setModalOpen(false);
       router.refresh();
@@ -141,7 +154,6 @@ export function VaultManager({ dbConfigured, dbError = null, initialLinks }: Vau
 
   async function handleDelete(link: VaultLink) {
     if (writesDisabled) return;
-    if (!window.confirm(`Remove "${link.title}" from the private vault?`)) return;
     setBusyId(link.id);
     setListError(null);
     try {
@@ -268,7 +280,7 @@ export function VaultManager({ dbConfigured, dbError = null, initialLinks }: Vau
                         size="icon-sm"
                         aria-label={`Delete ${link.title}`}
                         disabled={writesDisabled || isBusy}
-                        onClick={() => handleDelete(link)}
+                        onClick={() => setDeleteTarget(link)}
                       >
                         <Trash2 className="size-3.5 text-destructive" />
                       </Button>
@@ -319,32 +331,55 @@ export function VaultManager({ dbConfigured, dbError = null, initialLinks }: Vau
             Store private quick-launch bookmarks for cloud consoles, homelab tools, or workflow URLs.
           </DialogDescription>
 
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <form
+            onSubmit={handleSubmit}
+            onBlurCapture={handleFieldEvent}
+            onChangeCapture={handleFieldEvent}
+            onInputCapture={handleFieldEvent}
+            onInvalidCapture={handleFieldEvent}
+            className="space-y-3"
+          >
             {formError ? (
-              <p className="rounded-md bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">{formError}</p>
+              <p
+                id="vault-form-error"
+                role="alert"
+                className="rounded-md bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+              >
+                {formError}
+              </p>
             ) : null}
 
             <label className="block space-y-1 text-xs font-medium">
               <span>Title *</span>
               <input
+                name="title"
                 required
                 value={form.title}
                 onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
                 maxLength={120}
                 placeholder="Neon Console"
-                className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-invalid={isFieldInvalid("title") || Boolean(formError) ? "true" : "false"}
+                aria-describedby={formError ? "vault-form-error" : undefined}
+                className="h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none user-invalid:border-destructive user-invalid:focus-visible:ring-destructive/40 focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </label>
 
             <label className="block space-y-1 text-xs font-medium">
               <span>URL *</span>
               <input
+                name="url"
+                type="url"
                 required
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={form.url}
                 onChange={(event) => setForm((prev) => ({ ...prev, url: event.target.value }))}
                 maxLength={2000}
                 placeholder="https://console.neon.tech"
-                className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-invalid={isFieldInvalid("url") || Boolean(formError) ? "true" : "false"}
+                aria-describedby={formError ? "vault-form-error" : undefined}
+                className="h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none user-invalid:border-destructive user-invalid:focus-visible:ring-destructive/40 focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </label>
 
@@ -352,9 +387,10 @@ export function VaultManager({ dbConfigured, dbError = null, initialLinks }: Vau
               <label className="space-y-1 text-xs font-medium">
                 <span>Category</span>
                 <select
+                  name="category"
                   value={form.category}
                   onChange={(event) => setForm((prev) => ({ ...prev, category: event.target.value as VaultCategory }))}
-                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                 >
                   {VAULT_CATEGORIES.map((category) => (
                     <option key={category} value={category}>
@@ -367,10 +403,12 @@ export function VaultManager({ dbConfigured, dbError = null, initialLinks }: Vau
               <label className="space-y-1 text-xs font-medium">
                 <span>Sort Order</span>
                 <input
+                  name="sortOrder"
                   type="number"
                   value={form.sortOrder}
                   onChange={(event) => setForm((prev) => ({ ...prev, sortOrder: Number(event.target.value) }))}
-                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-invalid={isFieldInvalid("sortOrder") ? "true" : "false"}
+                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none user-invalid:border-destructive user-invalid:focus-visible:ring-destructive/40 focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                 />
               </label>
             </div>
@@ -378,12 +416,14 @@ export function VaultManager({ dbConfigured, dbError = null, initialLinks }: Vau
             <label className="block space-y-1 text-xs font-medium">
               <span>Notes</span>
               <textarea
+                name="notes"
                 rows={3}
                 value={form.notes}
                 onChange={(event) => setForm((prev) => ({ ...prev, notes: event.target.value }))}
                 maxLength={1000}
                 placeholder="Optional environment notes or quick context"
-                className="w-full rounded-md border border-border bg-background p-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-invalid={isFieldInvalid("notes") ? "true" : "false"}
+                className="w-full rounded-md border border-border bg-background p-2.5 text-base outline-none user-invalid:border-destructive user-invalid:focus-visible:ring-destructive/40 focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </label>
 
@@ -398,6 +438,43 @@ export function VaultManager({ dbConfigured, dbError = null, initialLinks }: Vau
           </form>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+      >
+        {deleteTarget ? (
+          <AlertDialogContent>
+            <AlertDialogTitle>Remove vault link?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Remove &ldquo;{deleteTarget.title}&rdquo; from the private vault?
+            </AlertDialogDescription>
+            <div className="flex justify-end gap-2">
+              <AlertDialogCancel asChild>
+                <Button type="button" variant="outline" size="sm">
+                  Cancel
+                </Button>
+              </AlertDialogCancel>
+              <AlertDialogAction asChild>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => {
+                    const target = deleteTarget;
+                    setDeleteTarget(null);
+                    void handleDelete(target);
+                  }}
+                >
+                  Remove
+                </Button>
+              </AlertDialogAction>
+            </div>
+          </AlertDialogContent>
+        ) : null}
+      </AlertDialog>
     </div>
   );
 }

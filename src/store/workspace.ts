@@ -206,7 +206,7 @@ async function restoreDocuments(repository: DocumentRepository, legacy: LegacyWo
   if (documents.length) {
     // Reopen the document that was open last, else the most recently edited one.
     const storedId = await repository.getActiveId();
-    const candidates = [...documents].sort((a, b) => Number(b.id === storedId) - Number(a.id === storedId));
+    const candidates = documents.toSorted((a, b) => Number(b.id === storedId) - Number(a.id === storedId));
     const active = await loadFirst(repository, candidates);
     if (active) return { active, saved: active, documents, importedLegacy: false, recovered: false };
   }

@@ -317,7 +317,7 @@ async function loadPdfJs() {
 
 function median(values: number[], fallback: number): number {
   if (!values.length) return fallback;
-  const sorted = [...values].sort((a, b) => a - b);
+  const sorted = values.toSorted((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
@@ -336,7 +336,7 @@ interface PdfLine {
 
 function groupItemsIntoLines(items: readonly PositionedItem[], links: readonly LinkBox[]): PdfLine[] {
   if (!items.length) return [];
-  const sorted = [...items].sort((a, b) => b.y - a.y || a.x - b.x);
+  const sorted = items.toSorted((a, b) => b.y - a.y || a.x - b.x);
   const rawLines: Array<{ y: number; items: PositionedItem[] }> = [];
 
   for (const item of sorted) {

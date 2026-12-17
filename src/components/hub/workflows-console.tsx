@@ -23,6 +23,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { formatSemanticDateTime, useFormValidity } from "./hub-shared";
 
 export interface WorkflowSummaryDto {
   id: number;
@@ -121,12 +122,6 @@ function formatDuration(run: WorkflowRunSummaryDto): string {
   return `${minutes}m ${seconds}s`;
 }
 
-function formatTimestamp(iso: string): string {
-  const parsed = Date.parse(iso);
-  if (!Number.isFinite(parsed)) return "—";
-  return new Date(parsed).toLocaleString();
-}
-
 function statusBadgeMeta(status: string, conclusion: string | null): {
   label: string;
   className: string;
@@ -192,6 +187,7 @@ export function WorkflowsConsole({ initialConfigured, initialAllowedRepos }: Wor
   const [jobsByRunId, setJobsByRunId] = useState<Record<number, JobsState>>({});
 
   const [dispatchOpen, setDispatchOpen] = useState(false);
+  const { handleFieldEvent, resetValidity, isFieldInvalid } = useFormValidity();
   const [dispatchWorkflowId, setDispatchWorkflowId] = useState("");
   const [dispatchRef, setDispatchRef] = useState("main");
   const [dispatchInputs, setDispatchInputs] = useState<DispatchInputRow[]>([]);
@@ -317,6 +313,7 @@ export function WorkflowsConsole({ initialConfigured, initialAllowedRepos }: Wor
     setDispatchInputs([]);
     setDispatchError(null);
     setDispatchOpen(true);
+    resetValidity();
   }
 
   function addInputRow() {
@@ -481,9 +478,15 @@ export function WorkflowsConsole({ initialConfigured, initialAllowedRepos }: Wor
           No recent workflow runs found for <code>{selectedRepo}</code>.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border/80 bg-card">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Workflow runs"
+          className="max-h-[70vh] overflow-auto rounded-xl border border-border/80 bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <table className="w-full border-collapse text-left text-xs">
-            <thead>
+            <caption className="sr-only">Workflow runs</caption>
+            <thead className="sticky top-0 z-10 bg-card/95 backdrop-blur-xs">
               <tr className="border-b border-border/70 bg-muted/40 text-[11px] font-medium text-muted-foreground uppercase">
                 <th className="w-9 px-3 py-2.5">
                   <span className="sr-only">Expand jobs</span>
@@ -518,7 +521,11 @@ export function WorkflowsConsole({ initialConfigured, initialAllowedRepos }: Wor
                       <td className="px-3 py-2.5">
                         <div className="font-medium text-foreground">{run.name}</div>
                         <div className="text-[11px] text-muted-foreground">
-                          #{run.id} · {run.event} · {formatTimestamp(run.createdAt)}
+                          #{run.id} · {run.event} ·{" "}
+                          {(() => {
+                            const formatted = formatSemanticDateTime(run.createdAt);
+                            return formatted ? <time dateTime={formatted.iso}>{formatted.text}</time> : "—";
+                          })()}
                         </div>
                       </td>
                       <td className="px-3 py-2.5">
@@ -626,9 +633,20 @@ export function WorkflowsConsole({ initialConfigured, initialAllowedRepos }: Wor
             Dispatch a <code>workflow_dispatch</code> event on <code>{selectedRepo}</code>.
           </DialogDescription>
 
-          <form onSubmit={handleDispatchSubmit} className="space-y-3">
+          <form
+            onSubmit={handleDispatchSubmit}
+            onBlurCapture={handleFieldEvent}
+            onChangeCapture={handleFieldEvent}
+            onInputCapture={handleFieldEvent}
+            onInvalidCapture={handleFieldEvent}
+            className="space-y-3"
+          >
             {dispatchError ? (
-              <p className="rounded-md bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+              <p
+                id="dispatch-form-error"
+                role="alert"
+                className="rounded-md bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+              >
                 {dispatchError}
               </p>
             ) : null}
@@ -636,10 +654,13 @@ export function WorkflowsConsole({ initialConfigured, initialAllowedRepos }: Wor
             <label className="block space-y-1 text-xs font-medium">
               <span>Workflow *</span>
               <select
+                name="workflowId"
                 required
                 value={dispatchWorkflowId}
                 onChange={(event) => setDispatchWorkflowId(event.target.value)}
-                className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-invalid={isFieldInvalid("workflowId") || Boolean(dispatchError) ? "true" : "false"}
+                aria-describedby={dispatchError ? "dispatch-form-error" : undefined}
+                className="h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none user-invalid:border-destructive user-invalid:focus-visible:ring-destructive/40 focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               >
                 {(activeWorkflows.length > 0 ? activeWorkflows : workflows).map((wf) => (
                   <option key={wf.id} value={String(wf.id)}>
@@ -652,12 +673,15 @@ export function WorkflowsConsole({ initialConfigured, initialAllowedRepos }: Wor
             <label className="block space-y-1 text-xs font-medium">
               <span>Branch or Tag Ref *</span>
               <input
+                name="ref"
                 required
                 value={dispatchRef}
                 onChange={(event) => setDispatchRef(event.target.value)}
                 maxLength={255}
                 placeholder="main"
-                className="h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-invalid={isFieldInvalid("ref") || Boolean(dispatchError) ? "true" : "false"}
+                aria-describedby={dispatchError ? "dispatch-form-error" : undefined}
+                className="h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-base outline-none user-invalid:border-destructive user-invalid:focus-visible:ring-destructive/40 focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </label>
 
@@ -683,14 +707,14 @@ export function WorkflowsConsole({ initialConfigured, initialAllowedRepos }: Wor
                         onChange={(event) => updateInputRow(row.id, "key", event.target.value)}
                         placeholder="input_key"
                         aria-label="Input key"
-                        className="h-8 w-2/5 rounded-md border border-border bg-background px-2.5 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="h-8 w-2/5 rounded-md border border-border bg-background px-2.5 font-mono text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs"
                       />
                       <input
                         value={row.value}
                         onChange={(event) => updateInputRow(row.id, "value", event.target.value)}
                         placeholder="value"
                         aria-label="Input value"
-                        className="h-8 flex-1 rounded-md border border-border bg-background px-2.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="h-8 flex-1 rounded-md border border-border bg-background px-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs"
                       />
                       <Button
                         type="button"

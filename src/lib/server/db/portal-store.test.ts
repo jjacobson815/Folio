@@ -39,6 +39,12 @@ interface FakeSettingsRow {
   activeDocumentId: string | null;
   publishedDocumentId: string | null;
   defaultTheme: string;
+  fontStyle?: string;
+  showSectionNav?: boolean;
+  showThemeSwitcher?: boolean;
+  showPrintButton?: boolean;
+  showTryFolio?: boolean;
+  showHubLink?: boolean;
   heroHeadline: string;
   heroSubheadline: string;
   updatedAt: number;
@@ -148,6 +154,12 @@ describe("portal-store showcase fallback and document delete hygiene", () => {
         activeDocumentId: "doc-draft-1",
         publishedDocumentId: null,
         defaultTheme: "glass",
+        fontStyle: "grotesk",
+        showSectionNav: true,
+        showThemeSwitcher: false,
+        showPrintButton: true,
+        showTryFolio: false,
+        showHubLink: false,
         heroHeadline: "Custom Headline",
         heroSubheadline: "Custom Subheadline",
         updatedAt: 1000,
@@ -160,6 +172,14 @@ describe("portal-store showcase fallback and document delete hygiene", () => {
     expect(result).not.toBeNull();
     expect(result?.source).toBe("database");
     expect(result?.settings.defaultTheme).toBe("glass");
+    expect(result?.settings.fontStyle).toBe("grotesk");
+    expect(result?.settings.headerVisibility).toEqual({
+      sectionNav: true,
+      themeSwitcher: false,
+      printButton: true,
+      tryFolio: false,
+      hubLink: false,
+    });
     expect(result?.settings.heroHeadline).toBe("Custom Headline");
     expect(result?.projects).toEqual(FALLBACK_SHOWCASE_DATA.projects);
   });

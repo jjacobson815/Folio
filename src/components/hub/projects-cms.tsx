@@ -3,12 +3,45 @@
 import { ArrowDown, ArrowUp, Check, Database, Pencil, Plus, Save, Star, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
-import type { DemoMode, PortalProject, ProjectInput, ProjectStatus, ShowcaseSettings } from "@/lib/portal/types";
-import { DEMO_MODES, PROJECT_STATUSES } from "@/lib/portal/validation";
+import { useFormValidity } from "./hub-shared";
+import type {
+  DemoMode,
+  FontStyleId,
+  PortalProject,
+  ProjectInput,
+  ProjectStatus,
+  ShowcaseHeaderVisibility,
+  ShowcaseSettings,
+} from "@/lib/portal/types";
+import { DEMO_MODES, FONT_STYLE_IDS, PROJECT_STATUSES } from "@/lib/portal/validation";
 import { THEME_IDS, THEMES, type ThemeId } from "@/lib/themes";
 import { documentLabel, type DocumentSummary } from "@/storage/documents";
+
+const FONT_STYLE_LABELS: Record<FontStyleId, string> = {
+  "theme-default": "Theme Default",
+  "editorial-serif": "Editorial Serif",
+  "modern-sans": "Modern Sans",
+  grotesk: "Grotesk",
+  mono: "Monospace",
+};
+
+const HEADER_VISIBILITY_FIELDS: Array<{ key: keyof ShowcaseHeaderVisibility; label: string }> = [
+  { key: "sectionNav", label: "Section Nav Links" },
+  { key: "themeSwitcher", label: "Theme Switcher" },
+  { key: "printButton", label: "Print / PDF Button" },
+  { key: "tryFolio", label: "Try Folio CTA" },
+  { key: "hubLink", label: "Private Hub Lock Link" },
+];
 
 interface ProjectsCmsProps {
   dbConfigured: boolean;
@@ -127,12 +160,16 @@ export function ProjectsCms({
 
   const [prevSettings, setPrevSettings] = useState(settings);
   const [defaultTheme, setDefaultTheme] = useState<ThemeId>(settings.defaultTheme);
+  const [fontStyle, setFontStyle] = useState<FontStyleId>(settings.fontStyle);
+  const [headerVisibility, setHeaderVisibility] = useState<ShowcaseHeaderVisibility>(settings.headerVisibility);
   const [publishedDocumentId, setPublishedDocumentId] = useState<string>(settings.publishedDocumentId ?? "");
   const [heroHeadline, setHeroHeadline] = useState<string>(settings.heroHeadline);
   const [heroSubheadline, setHeroSubheadline] = useState<string>(settings.heroSubheadline);
   if (settings !== prevSettings) {
     setPrevSettings(settings);
     setDefaultTheme(settings.defaultTheme);
+    setFontStyle(settings.fontStyle);
+    setHeaderVisibility(settings.headerVisibility);
     setPublishedDocumentId(settings.publishedDocumentId ?? "");
     setHeroHeadline(settings.heroHeadline);
     setHeroSubheadline(settings.heroSubheadline);
@@ -147,10 +184,24 @@ export function ProjectsCms({
   const [form, setForm] = useState<ProjectFormState>(() => emptyForm(initialProjects.length));
   const [formSaving, setFormSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<PortalProject | null>(null);
+  const { handleFieldEvent, resetValidity, isFieldInvalid } = useFormValidity();
   const [listError, setListError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const writesDisabled = !dbConfigured || Boolean(dbError);
+  const allHeaderControlsHidden = Object.values(headerVisibility).every((visible) => !visible);
+
+  function toggleAllHeaderControls() {
+    const nextVisible = allHeaderControlsHidden;
+    setHeaderVisibility({
+      sectionNav: nextVisible,
+      themeSwitcher: nextVisible,
+      printButton: nextVisible,
+      tryFolio: nextVisible,
+      hubLink: nextVisible,
+    });
+  }
 
   async function handleSaveSettings(event: FormEvent) {
     event.preventDefault();
@@ -165,6 +216,8 @@ export function ProjectsCms({
         body: JSON.stringify({
           publishedDocumentId: publishedDocumentId.trim() || null,
           defaultTheme,
+          fontStyle,
+          headerVisibility,
           heroHeadline,
           heroSubheadline,
         }),
@@ -175,6 +228,8 @@ export function ProjectsCms({
       const saved = (await response.json()) as ShowcaseSettings;
       onSettingsChange(saved);
       setDefaultTheme(saved.defaultTheme);
+      setFontStyle(saved.fontStyle);
+      setHeaderVisibility(saved.headerVisibility);
       setPublishedDocumentId(saved.publishedDocumentId ?? "");
       setHeroHeadline(saved.heroHeadline);
       setHeroSubheadline(saved.heroSubheadline);
@@ -196,6 +251,7 @@ export function ProjectsCms({
     setSlugTouched(false);
     setForm(emptyForm(maxSort + 1));
     setFormError(null);
+    resetValidity();
     setModalOpen(true);
   }
 
@@ -204,6 +260,7 @@ export function ProjectsCms({
     setSlugTouched(true);
     setForm(toFormState(project));
     setFormError(null);
+    resetValidity();
     setModalOpen(true);
   }
 
@@ -231,7 +288,7 @@ export function ProjectsCms({
         const next = editingId
           ? current.map((item) => (item.id === saved.id ? saved : item))
           : [...current, saved];
-        return next.slice().sort((a, b) => a.sortOrder - b.sortOrder || b.updatedAt - a.updatedAt);
+        return next.toSorted((a, b) => a.sortOrder - b.sortOrder || b.updatedAt - a.updatedAt);
       });
       setModalOpen(false);
       router.refresh();
@@ -355,9 +412,6 @@ export function ProjectsCms({
 
   async function handleDelete(project: PortalProject) {
     if (writesDisabled) return;
-    if (!window.confirm(`Delete project "${project.title}"? This cannot be undone.`)) {
-      return;
-    }
 
     setBusyId(project.id);
     setListError(null);
@@ -446,6 +500,22 @@ export function ProjectsCms({
           </label>
 
           <label className="space-y-1.5 text-xs font-medium">
+            <span>Font Style Preset</span>
+            <select
+              value={fontStyle}
+              onChange={(event) => setFontStyle(event.target.value as FontStyleId)}
+              disabled={writesDisabled || settingsSaving}
+              className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {FONT_STYLE_IDS.map((id) => (
+                <option key={id} value={id}>
+                  {FONT_STYLE_LABELS[id]}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="space-y-1.5 text-xs font-medium sm:col-span-2">
             <span>Published Résumé Document</span>
             <select
               value={publishedDocumentId}
@@ -487,6 +557,45 @@ export function ProjectsCms({
               className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </label>
+
+          <fieldset className="sm:col-span-2 space-y-3 rounded-lg border border-border/70 bg-background/50 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <legend className="text-xs font-medium">Public Header Visibility</legend>
+                <p className="text-[11px] text-muted-foreground">
+                  Choose which header links and controls visitors see on <code>/</code>. Hiding the Hub lock icon only
+                  declutters the header; <code>/hub</code> remains directly accessible.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={toggleAllHeaderControls}
+                disabled={writesDisabled || settingsSaving}
+              >
+                {allHeaderControlsHidden ? "Show all header controls" : "Hide all header controls"}
+              </Button>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium">
+              {HEADER_VISIBILITY_FIELDS.map(({ key, label }) => (
+                <label key={key} className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={headerVisibility[key]}
+                    onChange={(event) =>
+                      setHeaderVisibility((current) => ({
+                        ...current,
+                        [key]: event.target.checked,
+                      }))
+                    }
+                    disabled={writesDisabled || settingsSaving}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
           <div className="sm:col-span-2 flex justify-end">
             <Button type="submit" size="sm" disabled={writesDisabled || settingsSaving}>
@@ -618,7 +727,7 @@ export function ProjectsCms({
                       size="icon-sm"
                       aria-label={`Delete ${project.title}`}
                       disabled={writesDisabled || isBusy}
-                      onClick={() => handleDelete(project)}
+                      onClick={() => setDeleteTarget(project)}
                     >
                       <Trash2 className="size-3.5 text-destructive" />
                     </Button>
@@ -637,15 +746,29 @@ export function ProjectsCms({
             Configure how this project appears on the public showcase and at <code>/demos/[slug]</code>.
           </DialogDescription>
 
-          <form onSubmit={handleSubmitProject} className="space-y-3">
+          <form
+            onSubmit={handleSubmitProject}
+            onBlurCapture={handleFieldEvent}
+            onChangeCapture={handleFieldEvent}
+            onInputCapture={handleFieldEvent}
+            onInvalidCapture={handleFieldEvent}
+            className="space-y-3"
+          >
             {formError ? (
-              <p className="rounded-md bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">{formError}</p>
+              <p
+                id="project-form-error"
+                role="alert"
+                className="rounded-md bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+              >
+                {formError}
+              </p>
             ) : null}
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-1 text-xs font-medium">
                 <span>Title *</span>
                 <input
+                  name="title"
                   required
                   value={form.title}
                   onChange={(event) => {
@@ -657,13 +780,16 @@ export function ProjectsCms({
                     }));
                   }}
                   maxLength={120}
-                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-invalid={isFieldInvalid("title") || Boolean(formError) ? "true" : "false"}
+                  aria-describedby={formError ? "project-form-error" : undefined}
+                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none user-invalid:border-destructive user-invalid:focus-visible:ring-destructive/40 focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                 />
               </label>
 
               <label className="space-y-1 text-xs font-medium">
                 <span>Slug *</span>
                 <input
+                  name="slug"
                   required
                   value={form.slug}
                   onChange={(event) => {
@@ -672,7 +798,9 @@ export function ProjectsCms({
                   }}
                   maxLength={80}
                   placeholder="my-project"
-                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-invalid={isFieldInvalid("slug") || Boolean(formError) ? "true" : "false"}
+                  aria-describedby={formError ? "project-form-error" : undefined}
+                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none user-invalid:border-destructive user-invalid:focus-visible:ring-destructive/40 focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                 />
               </label>
             </div>
@@ -680,21 +808,25 @@ export function ProjectsCms({
             <label className="block space-y-1 text-xs font-medium">
               <span>Tagline</span>
               <input
+                name="tagline"
                 value={form.tagline}
                 onChange={(event) => setForm((prev) => ({ ...prev, tagline: event.target.value }))}
                 maxLength={240}
-                className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-invalid={isFieldInvalid("tagline") ? "true" : "false"}
+                className="h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none user-invalid:border-destructive user-invalid:focus-visible:ring-destructive/40 focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </label>
 
             <label className="block space-y-1 text-xs font-medium">
               <span>Description</span>
               <textarea
+                name="description"
                 rows={3}
                 value={form.description}
                 onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
                 maxLength={4000}
-                className="w-full rounded-md border border-border bg-background p-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-invalid={isFieldInvalid("description") ? "true" : "false"}
+                className="w-full rounded-md border border-border bg-background p-2.5 text-base outline-none user-invalid:border-destructive user-invalid:focus-visible:ring-destructive/40 focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </label>
 
@@ -702,9 +834,10 @@ export function ProjectsCms({
               <label className="space-y-1 text-xs font-medium">
                 <span>Demo Mode</span>
                 <select
+                  name="demoMode"
                   value={form.demoMode}
                   onChange={(event) => setForm((prev) => ({ ...prev, demoMode: event.target.value as DemoMode }))}
-                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                 >
                   {DEMO_MODES.map((mode) => (
                     <option key={mode} value={mode}>
@@ -717,9 +850,10 @@ export function ProjectsCms({
               <label className="space-y-1 text-xs font-medium">
                 <span>Status</span>
                 <select
+                  name="status"
                   value={form.status}
                   onChange={(event) => setForm((prev) => ({ ...prev, status: event.target.value as ProjectStatus }))}
-                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                 >
                   {PROJECT_STATUSES.map((status) => (
                     <option key={status} value={status}>
@@ -732,10 +866,12 @@ export function ProjectsCms({
               <label className="space-y-1 text-xs font-medium">
                 <span>Sort Order</span>
                 <input
+                  name="sortOrder"
                   type="number"
                   value={form.sortOrder}
                   onChange={(event) => setForm((prev) => ({ ...prev, sortOrder: Number(event.target.value) }))}
-                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-invalid={isFieldInvalid("sortOrder") ? "true" : "false"}
+                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none user-invalid:border-destructive user-invalid:focus-visible:ring-destructive/40 focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                 />
               </label>
             </div>
@@ -744,21 +880,35 @@ export function ProjectsCms({
               <label className="space-y-1 text-xs font-medium">
                 <span>Demo URL *</span>
                 <input
+                  name="demoUrl"
+                  type={form.demoMode === "internal" ? "text" : "url"}
                   required
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   value={form.demoUrl}
                   onChange={(event) => setForm((prev) => ({ ...prev, demoUrl: event.target.value }))}
                   placeholder={form.demoMode === "internal" ? "/demos/folio" : "https://demo.example.com"}
-                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-invalid={isFieldInvalid("demoUrl") || Boolean(formError) ? "true" : "false"}
+                  aria-describedby={formError ? "project-form-error" : undefined}
+                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none user-invalid:border-destructive user-invalid:focus-visible:ring-destructive/40 focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                 />
               </label>
 
               <label className="space-y-1 text-xs font-medium">
                 <span>Repository URL</span>
                 <input
+                  name="repoUrl"
+                  type="url"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   value={form.repoUrl}
                   onChange={(event) => setForm((prev) => ({ ...prev, repoUrl: event.target.value }))}
                   placeholder="https://github.com/owner/repo"
-                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-invalid={isFieldInvalid("repoUrl") || Boolean(formError) ? "true" : "false"}
+                  aria-describedby={formError ? "project-form-error" : undefined}
+                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none user-invalid:border-destructive user-invalid:focus-visible:ring-destructive/40 focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                 />
               </label>
             </div>
@@ -766,10 +916,11 @@ export function ProjectsCms({
             <label className="block space-y-1 text-xs font-medium">
               <span>Tags (comma-separated)</span>
               <input
+                name="tagsText"
                 value={form.tagsText}
                 onChange={(event) => setForm((prev) => ({ ...prev, tagsText: event.target.value }))}
                 placeholder="Next.js, TypeScript, Postgres"
-                className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-9 w-full rounded-md border border-border bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
               />
             </label>
 
@@ -803,6 +954,43 @@ export function ProjectsCms({
           </form>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+      >
+        {deleteTarget ? (
+          <AlertDialogContent>
+            <AlertDialogTitle>Delete project?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Delete project &ldquo;{deleteTarget.title}&rdquo;? This cannot be undone.
+            </AlertDialogDescription>
+            <div className="flex justify-end gap-2">
+              <AlertDialogCancel asChild>
+                <Button type="button" variant="outline" size="sm">
+                  Cancel
+                </Button>
+              </AlertDialogCancel>
+              <AlertDialogAction asChild>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => {
+                    const target = deleteTarget;
+                    setDeleteTarget(null);
+                    void handleDelete(target);
+                  }}
+                >
+                  Delete
+                </Button>
+              </AlertDialogAction>
+            </div>
+          </AlertDialogContent>
+        ) : null}
+      </AlertDialog>
     </div>
   );
 }

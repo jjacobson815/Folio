@@ -3,8 +3,17 @@
 import { Check, FileText, Globe, HardDriveUpload, Plus, Save, Sparkles, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { formatSemanticDate } from "./hub-shared";
 import type { ShowcaseSettings } from "@/lib/portal/types";
 import { parseResume, type FormatPreference } from "@/parser";
 import {
@@ -58,6 +67,7 @@ export function ResumeManager({
   const publishedId = settings.publishedDocumentId;
 
   const [selectedDoc, setSelectedDoc] = useState<DocumentRecord | null>(null);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [formatPreference, setFormatPreference] = useState<FormatPreference>("auto");
   const [source, setSource] = useState("");
@@ -186,6 +196,8 @@ export function ResumeManager({
         body: JSON.stringify({
           publishedDocumentId: id,
           defaultTheme: currentSettings.defaultTheme,
+          fontStyle: currentSettings.fontStyle,
+          headerVisibility: currentSettings.headerVisibility,
           heroHeadline: currentSettings.heroHeadline,
           heroSubheadline: currentSettings.heroSubheadline,
         }),
@@ -210,7 +222,6 @@ export function ResumeManager({
 
   async function handleDeleteDocument(id: string) {
     if (writesDisabled) return;
-    if (!window.confirm("Delete this cloud résumé document?")) return;
     setSaving(true);
     setStatusMessage(null);
     try {
@@ -385,9 +396,14 @@ export function ResumeManager({
                             Active
                           </span>
                         ) : null}
-                        <span className="text-[10px] text-muted-foreground">
-                          {new Date(doc.updatedAt).toLocaleDateString()}
-                        </span>
+                        {(() => {
+                          const formatted = formatSemanticDate(doc.updatedAt);
+                          return formatted ? (
+                            <time dateTime={formatted.iso} className="text-[10px] text-muted-foreground">
+                              {formatted.text}
+                            </time>
+                          ) : null;
+                        })()}
                       </div>
                     </button>
                   </li>
@@ -442,7 +458,7 @@ export function ResumeManager({
                     size="icon-sm"
                     aria-label="Delete cloud résumé"
                     disabled={writesDisabled || saving}
-                    onClick={() => handleDeleteDocument(selectedDoc.id)}
+                    onClick={() => setDeleteTargetId(selectedDoc.id)}
                   >
                     <Trash2 className="size-3.5 text-destructive" />
                   </Button>
@@ -534,7 +550,14 @@ export function ResumeManager({
                         />
                         <span className="font-medium">{documentLabel(draft)}</span>
                       </span>
-                      <span className="text-muted-foreground">{new Date(draft.updatedAt).toLocaleDateString()}</span>
+                      {(() => {
+                        const formatted = formatSemanticDate(draft.updatedAt);
+                        return formatted ? (
+                          <time dateTime={formatted.iso} className="text-muted-foreground">
+                            {formatted.text}
+                          </time>
+                        ) : null;
+                      })()}
                     </label>
                   </li>
                 );
@@ -557,6 +580,41 @@ export function ResumeManager({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={Boolean(deleteTargetId)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTargetId(null);
+        }}
+      >
+        {deleteTargetId ? (
+          <AlertDialogContent>
+            <AlertDialogTitle>Delete cloud résumé?</AlertDialogTitle>
+            <AlertDialogDescription>Delete this cloud résumé document? This cannot be undone.</AlertDialogDescription>
+            <div className="flex justify-end gap-2">
+              <AlertDialogCancel asChild>
+                <Button type="button" variant="outline" size="sm">
+                  Cancel
+                </Button>
+              </AlertDialogCancel>
+              <AlertDialogAction asChild>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => {
+                    const targetId = deleteTargetId;
+                    setDeleteTargetId(null);
+                    void handleDeleteDocument(targetId);
+                  }}
+                >
+                  Delete
+                </Button>
+              </AlertDialogAction>
+            </div>
+          </AlertDialogContent>
+        ) : null}
+      </AlertDialog>
     </section>
   );
 }

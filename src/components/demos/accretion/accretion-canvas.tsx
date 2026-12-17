@@ -217,6 +217,7 @@ export function AccretionCanvas({
   onPlayerTakeover,
   onHudUpdate,
 }: AccretionCanvasProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const metadataRef = useRef<StaticMatchMetadata | null>(metadata);
   const terrainCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -269,8 +270,9 @@ export function AccretionCanvas({
   }, []);
 
   useEffect(() => {
+    const containerEl = containerRef.current;
     const canvasEl = canvasRef.current;
-    if (!canvasEl) return;
+    if (!containerEl || !canvasEl) return;
     const ctx = canvasEl.getContext("2d", { alpha: false });
     if (!ctx) return;
 
@@ -314,12 +316,16 @@ export function AccretionCanvas({
     }
 
     syncCanvasSize();
+    let isPaused = false;
     let resizeRafId = 0;
     const resizeObserver = new ResizeObserver(() => {
+      if (isPaused) return;
       if (resizeRafId === 0) {
         resizeRafId = window.requestAnimationFrame(() => {
           resizeRafId = 0;
-          syncCanvasSize();
+          if (!isPaused) {
+            syncCanvasSize();
+          }
         });
       }
     });
@@ -1040,6 +1046,8 @@ export function AccretionCanvas({
     }
 
     const tickFrame = (now: number) => {
+      rafId = 0;
+      if (isPaused) return;
       const rawDt = (now - lastTimestamp) / 1000;
       lastTimestamp = now;
       const clampedDt = Math.min(0.1, Math.max(0, rawDt));
@@ -1213,17 +1221,88 @@ export function AccretionCanvas({
         });
       }
 
-      rafId = window.requestAnimationFrame(tickFrame);
+      if (!isPaused) {
+        rafId = window.requestAnimationFrame(tickFrame);
+      }
     };
+
+    const pauseLoop = () => {
+      if (isPaused) return;
+      isPaused = true;
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const resumeLoop = () => {
+      if (!isPaused) return;
+      isPaused = false;
+      // Reset timing baseline and residual accumulator so resuming never causes
+      // a large frame-delta spike or multi-tick catch-up burst.
+      lastTimestamp = performance.now();
+      accumulator = 0;
+      syncCanvasSize();
+      if (rafId === 0) {
+        rafId = window.requestAnimationFrame(tickFrame);
+      }
+    };
+
+    interface ContentVisibilityAutoStateChangeEventLike extends Event {
+      readonly skipped: boolean;
+    }
+
+    const supportsContentVisibility =
+      typeof document !== "undefined" &&
+      "contentVisibility" in document.documentElement.style &&
+      ("oncontentvisibilityautostatechange" in containerEl ||
+        "ContentVisibilityAutoStateChangeEvent" in window);
+
+    const onContentVisibilityChange = (event: Event) => {
+      const skipped = (event as ContentVisibilityAutoStateChangeEventLike).skipped;
+      if (skipped) {
+        pauseLoop();
+      } else {
+        resumeLoop();
+      }
+    };
+
+    let intersectionObserver: IntersectionObserver | null = null;
+
+    if (supportsContentVisibility) {
+      // Attach directly to the content-visibility container because the event may not bubble.
+      containerEl.addEventListener("contentvisibilityautostatechange", onContentVisibilityChange);
+    } else if (typeof IntersectionObserver !== "undefined") {
+      intersectionObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          if (!entry) return;
+          if (entry.isIntersecting) {
+            resumeLoop();
+          } else {
+            pauseLoop();
+          }
+        },
+        { rootMargin: "200px" },
+      );
+      intersectionObserver.observe(containerEl);
+    }
 
     rafId = window.requestAnimationFrame(tickFrame);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      pauseLoop();
       if (resizeRafId !== 0) {
         window.cancelAnimationFrame(resizeRafId);
       }
       resizeObserver.disconnect();
+      if (supportsContentVisibility) {
+        containerEl.removeEventListener(
+          "contentvisibilityautostatechange",
+          onContentVisibilityChange,
+        );
+      }
+      intersectionObserver?.disconnect();
       canvasEl.removeEventListener("pointerdown", onPointerDown);
       canvasEl.removeEventListener("pointermove", onPointerMove);
       canvasEl.removeEventListener("pointerup", onPointerUp);
@@ -1236,10 +1315,20 @@ export function AccretionCanvas({
   }, [wasmHandle, buttonPulseRef, matchEpoch]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-label="Accretion 60 Hz deterministic simulation canvas"
-      className="block h-full w-full touch-none select-none cursor-crosshair"
-    />
+    <div
+      ref={containerRef}
+      className="h-full w-full"
+      style={{
+        contentVisibility: "auto",
+        containIntrinsicSize: "auto none auto 480px",
+      }}
+    >
+      <canvas
+        ref={canvasRef}
+        role="img"
+        aria-label="Accretion 60 Hz deterministic simulation canvas"
+        className="block h-full w-full touch-none select-none cursor-crosshair"
+      />
+    </div>
   );
 }

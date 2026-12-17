@@ -149,8 +149,8 @@ let proseRegex: RegExp | null = null;
 
 function getProseRegex(): RegExp {
   if (proseRegex) return proseRegex;
-  const alternatives = [...PROSE_ALIASES]
-    .sort((a, b) => b.alias.length - a.alias.length)
+  const alternatives = PROSE_ALIASES
+    .toSorted((a, b) => b.alias.length - a.alias.length)
     .map((entry) => escapeRegExp(entry.alias));
   proseRegex = new RegExp(String.raw`(?<![A-Za-z0-9+#.])(?:${alternatives.join("|")})(?![A-Za-z0-9+#]|\.[A-Za-z])`, "gi");
   return proseRegex;

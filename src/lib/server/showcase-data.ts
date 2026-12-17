@@ -7,8 +7,7 @@ export type ShowcaseLoader = () => Promise<PublishedShowcaseData | null>;
 function normalizeShowcaseData(data: PublishedShowcaseData): PublishedShowcaseData {
   const publishedProjects = data.projects
     .filter((project) => project.published === true)
-    .slice()
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+    .toSorted((a, b) => a.sortOrder - b.sortOrder);
 
   return {
     ...data,

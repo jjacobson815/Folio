@@ -151,10 +151,10 @@ function assignRoleAndCompany(parts: string[]): { role: string; company: string 
   const roleCandidate = [...scored].filter((entry) => entry.role > 0).sort((a, b) => b.role - a.role || a.index - b.index)[0];
   if (roleCandidate) {
     const others = scored.filter((entry) => entry.index !== roleCandidate.index);
-    const companyCandidate = [...others].sort((a, b) => b.company - a.company || a.index - b.index)[0];
+    const companyCandidate = others.toSorted((a, b) => b.company - a.company || a.index - b.index)[0];
     return { role: roleCandidate.part, company: companyCandidate?.part ?? "" };
   }
-  const companyCandidate = [...scored].sort((a, b) => b.company - a.company || a.index - b.index)[0];
+  const companyCandidate = scored.toSorted((a, b) => b.company - a.company || a.index - b.index)[0];
   if (companyCandidate && companyCandidate.company > 0) {
     const role = scored.find((entry) => entry.index !== companyCandidate.index)?.part ?? "";
     return { role, company: companyCandidate.part };

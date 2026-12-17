@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, type ReactNode } from "react";
+import type { FontStyleId } from "@/lib/portal/types";
 import { THEMES, type ThemeId } from "@/lib/themes";
 import type { Resume, ResumeStats } from "@/parser";
 import { AboutSection } from "./about-section";
@@ -19,6 +20,7 @@ export interface PortfolioViewProps {
   resume: Resume;
   stats: ResumeStats;
   themeId: ThemeId;
+  fontStyle?: FontStyleId;
   hideNav?: boolean;
   projectsSlot?: ReactNode;
   heroOverride?: HeroOverride;
@@ -33,6 +35,7 @@ export const PortfolioView = memo(function PortfolioView({
   resume,
   stats,
   themeId,
+  fontStyle = "theme-default",
   hideNav = false,
   projectsSlot,
   heroOverride,
@@ -65,6 +68,7 @@ export const PortfolioView = memo(function PortfolioView({
     <PortfolioThemeContext value={theme}>
       <article
         data-theme={theme.id}
+        data-font={fontStyle === "theme-default" ? undefined : fontStyle}
         className="@container relative isolate min-h-full overflow-x-clip bg-pf-bg font-pf-body text-pf-fg antialiased selection:bg-pf-accent selection:text-pf-accent-fg"
       >
         <Backdrop />

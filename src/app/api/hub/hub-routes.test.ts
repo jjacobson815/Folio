@@ -236,6 +236,14 @@ describe("/api/hub/* route handlers", () => {
         body: JSON.stringify({
           publishedDocumentId: "doc-1",
           defaultTheme: "glass",
+          fontStyle: "editorial-serif",
+          headerVisibility: {
+            sectionNav: true,
+            themeSwitcher: false,
+            printButton: true,
+            tryFolio: false,
+            hubLink: false,
+          },
           heroHeadline: "Hello",
           heroSubheadline: "World",
         }),

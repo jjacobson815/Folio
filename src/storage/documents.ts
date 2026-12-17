@@ -67,7 +67,7 @@ export function toSummary(record: DocumentRecord): DocumentSummary {
 }
 
 export function sortSummaries(summaries: readonly DocumentSummary[]): DocumentSummary[] {
-  return [...summaries].sort((a, b) => b.updatedAt - a.updatedAt);
+  return summaries.toSorted((a, b) => b.updatedAt - a.updatedAt);
 }
 
 /** Label for menus and dialogs: the user's title, else the parsed name, else a placeholder. */

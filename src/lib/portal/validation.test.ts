@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { FALLBACK_SHOWCASE_DATA } from "./fallback-seed";
 import {
+  DEFAULT_HEADER_VISIBILITY,
+  getIframeSandbox,
+  isFontStyleId,
   isSafeHttpUrl,
+  isSafeIframeDemoUrl,
   isSafeInternalPath,
+  isSameOriginUrl,
   isValidSlug,
   validateProjectInput,
   validatePublishSettingsInput,
@@ -103,6 +108,114 @@ describe("portal validation", () => {
     expect(badExternal.ok).toBe(false);
   });
 
+  it("prevents iframe sandbox escape on same-origin and loopback URLs while allowing external HTTPS demos", () => {
+    const appOrigins = ["https://portal.example.com"];
+
+    expect(isSameOriginUrl("https://portal.example.com/hub", appOrigins)).toBe(true);
+    expect(isSameOriginUrl("https://PORTAL.EXAMPLE.COM:443/demos/folio", appOrigins)).toBe(true);
+    expect(isSameOriginUrl("https://localhost:3000/hub", appOrigins)).toBe(true);
+    expect(isSameOriginUrl("https://127.0.0.1:3000/hub", appOrigins)).toBe(true);
+    expect(isSameOriginUrl("https://demo.external.example/app", appOrigins)).toBe(false);
+
+    expect(isSafeIframeDemoUrl("https://portal.example.com/hub", { appOrigins })).toBe(false);
+    expect(isSafeIframeDemoUrl("https://localhost:3000/demos/accretion", { appOrigins })).toBe(false);
+    expect(isSafeIframeDemoUrl("http://demo.external.example/app", { appOrigins })).toBe(false);
+    expect(isSafeIframeDemoUrl("https://demo.external.example/app", { appOrigins })).toBe(true);
+
+    expect(getIframeSandbox("https://portal.example.com/hub", { appOrigins })).toBe(
+      "allow-scripts allow-forms allow-popups",
+    );
+    expect(getIframeSandbox("https://localhost:3000/demos/folio", { appOrigins })).toBe(
+      "allow-scripts allow-forms allow-popups",
+    );
+    expect(getIframeSandbox("https://demo.external.example/app", { appOrigins })).toBe(
+      "allow-scripts allow-same-origin allow-forms allow-popups",
+    );
+
+    const sameOriginIframe = validateProjectInput(
+      {
+        slug: "same-origin-iframe",
+        title: "Same Origin Iframe",
+        tagline: "Tagline",
+        description: "Desc",
+        demoMode: "iframe",
+        demoUrl: "https://portal.example.com/hub",
+        repoUrl: "",
+        tags: ["Security"],
+        status: "live",
+        featured: false,
+        published: true,
+        sortOrder: 0,
+      },
+      { appOrigins },
+    );
+    expect(sameOriginIframe.ok).toBe(false);
+
+    const loopbackIframe = validateProjectInput(
+      {
+        slug: "loopback-iframe",
+        title: "Loopback Iframe",
+        tagline: "Tagline",
+        description: "Desc",
+        demoMode: "iframe",
+        demoUrl: "https://localhost:3000/demos/folio",
+        repoUrl: "",
+        tags: [],
+        status: "live",
+        featured: false,
+        published: true,
+        sortOrder: 0,
+      },
+      { appOrigins },
+    );
+    expect(loopbackIframe.ok).toBe(false);
+
+    const externalIframe = validateProjectInput(
+      {
+        slug: "external-iframe",
+        title: "External Iframe",
+        tagline: "Tagline",
+        description: "Desc",
+        demoMode: "iframe",
+        demoUrl: "https://demo.external.example/app",
+        repoUrl: "",
+        tags: ["Demo"],
+        status: "live",
+        featured: true,
+        published: true,
+        sortOrder: 0,
+      },
+      { appOrigins },
+    );
+    expect(externalIframe.ok).toBe(true);
+
+    // Verify env-configured app origin detection (e.g. VERCEL_URL bare hostname & AUTH_URL)
+    const prevAuthUrl = process.env.AUTH_URL;
+    const prevVercelUrl = process.env.VERCEL_URL;
+    try {
+      process.env.AUTH_URL = "https://folio.example.dev";
+      process.env.VERCEL_URL = "folio-preview-123.vercel.app";
+
+      expect(isSameOriginUrl("https://folio.example.dev/hub")).toBe(true);
+      expect(isSameOriginUrl("https://folio-preview-123.vercel.app/demos/folio")).toBe(true);
+      expect(getIframeSandbox("https://folio-preview-123.vercel.app/hub")).toBe(
+        "allow-scripts allow-forms allow-popups",
+      );
+      expect(isSameOriginUrl("https://other-host.example.dev/demo")).toBe(false);
+    } finally {
+      if (prevAuthUrl === undefined) {
+        delete process.env.AUTH_URL;
+      } else {
+        process.env.AUTH_URL = prevAuthUrl;
+      }
+      if (prevVercelUrl === undefined) {
+        delete process.env.VERCEL_URL;
+      } else {
+        process.env.VERCEL_URL = prevVercelUrl;
+      }
+    }
+  });
+
   it("allows http:// Tailscale/LAN URLs in vault links while rejecting javascript:", () => {
     const lan = validateVaultLinkInput({
       title: "Home Lab",
@@ -132,24 +245,90 @@ describe("portal validation", () => {
     expect(badCategory.ok).toBe(false);
   });
 
-  it("validates publish settings theme and provides valid fallback seed", () => {
-    expect(
-      validatePublishSettingsInput({
-        publishedDocumentId: null,
-        defaultTheme: "glass",
-        heroHeadline: "",
-        heroSubheadline: "",
-      }).ok,
-    ).toBe(true);
+  it("validates publish settings theme, fontStyle, headerVisibility, and provides valid fallback seed", () => {
+    expect(isFontStyleId("theme-default")).toBe(true);
+    expect(isFontStyleId("editorial-serif")).toBe(true);
+    expect(isFontStyleId("modern-sans")).toBe(true);
+    expect(isFontStyleId("grotesk")).toBe(true);
+    expect(isFontStyleId("mono")).toBe(true);
+    expect(isFontStyleId("comic-sans")).toBe(false);
+
+    const valid = validatePublishSettingsInput({
+      publishedDocumentId: null,
+      defaultTheme: "glass",
+      fontStyle: "editorial-serif",
+      headerVisibility: {
+        sectionNav: true,
+        themeSwitcher: false,
+        printButton: true,
+        tryFolio: false,
+        hubLink: false,
+        extraIgnoredKey: true,
+      },
+      heroHeadline: "",
+      heroSubheadline: "",
+    });
+    expect(valid.ok).toBe(true);
+    if (valid.ok) {
+      expect(valid.data.fontStyle).toBe("editorial-serif");
+      expect(valid.data.headerVisibility).toEqual({
+        sectionNav: true,
+        themeSwitcher: false,
+        printButton: true,
+        tryFolio: false,
+        hubLink: false,
+      });
+    }
+
     expect(
       validatePublishSettingsInput({
         publishedDocumentId: null,
         defaultTheme: "neon",
+        fontStyle: "theme-default",
+        headerVisibility: DEFAULT_HEADER_VISIBILITY,
         heroHeadline: "",
         heroSubheadline: "",
       }).ok,
     ).toBe(false);
+
+    expect(
+      validatePublishSettingsInput({
+        publishedDocumentId: null,
+        defaultTheme: "minimal",
+        fontStyle: "invalid-font",
+        headerVisibility: DEFAULT_HEADER_VISIBILITY,
+        heroHeadline: "",
+        heroSubheadline: "",
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validatePublishSettingsInput({
+        publishedDocumentId: null,
+        defaultTheme: "minimal",
+        fontStyle: "mono",
+        headerVisibility: {
+          ...DEFAULT_HEADER_VISIBILITY,
+          hubLink: "false",
+        },
+        heroHeadline: "",
+        heroSubheadline: "",
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validatePublishSettingsInput({
+        publishedDocumentId: null,
+        defaultTheme: "minimal",
+        fontStyle: "mono",
+        headerVisibility: null,
+        heroHeadline: "",
+        heroSubheadline: "",
+      }).ok,
+    ).toBe(false);
+
     expect(FALLBACK_SHOWCASE_DATA.source).toBe("fallback");
+    expect(validatePublishSettingsInput(FALLBACK_SHOWCASE_DATA.settings).ok).toBe(true);
     expect(FALLBACK_SHOWCASE_DATA.projects.some((p) => p.slug === "folio" && p.demoUrl === "/demos/folio")).toBe(true);
     expect(FALLBACK_SHOWCASE_DATA.projects.every((p) => validateProjectInput(p).ok)).toBe(true);
     expect(FALLBACK_SHOWCASE_DATA.resumeSource.length).toBeGreaterThan(0);

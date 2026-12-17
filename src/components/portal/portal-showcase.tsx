@@ -31,6 +31,8 @@ export function PortalShowcase({ data }: { data: PublishedShowcaseData }) {
   ].filter((item): item is { id: string; label: string } => item !== null);
 
   const displayName = data.settings.heroHeadline.trim() || resume.basics.name || "Portfolio";
+  const { sectionNav, themeSwitcher, printButton, tryFolio, hubLink } = data.settings.headerVisibility;
+  const hasHeaderActions = themeSwitcher || printButton || tryFolio || hubLink;
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
@@ -50,70 +52,82 @@ export function PortalShowcase({ data }: { data: PublishedShowcaseData }) {
             <span className="hidden truncate text-sm sm:block">{displayName}</span>
           </a>
 
-          <ul className="hidden items-center gap-1 lg:flex">
-            {navItems.map((item) => (
-              <li key={item.id}>
-                <a
-                  href={`#pf-${item.id}`}
-                  onClick={(event) => scrollToSection(event, `pf-${item.id}`)}
-                  className="rounded-md px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  {item.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-
-          <div className="ml-auto flex items-center gap-2">
-            <div role="group" aria-label="Portfolio theme" className="flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5">
-              {THEME_IDS.map((id) => {
-                const active = themeId === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setThemeId(id)}
-                    className={cn(
-                      "rounded-md px-2 py-1 text-xs font-medium transition-colors",
-                      active
-                        ? "bg-background text-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
+          {sectionNav && navItems.length > 0 ? (
+            <ul className="hidden items-center gap-1 lg:flex">
+              {navItems.map((item) => (
+                <li key={item.id}>
+                  <a
+                    href={`#pf-${item.id}`}
+                    onClick={(event) => scrollToSection(event, `pf-${item.id}`)}
+                    className="rounded-md px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
-                    {THEMES[id].shortName}
-                  </button>
-                );
-              })}
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          {hasHeaderActions ? (
+            <div className="ml-auto flex items-center gap-2">
+              {themeSwitcher ? (
+                <div role="group" aria-label="Portfolio theme" className="flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5">
+                  {THEME_IDS.map((id) => {
+                    const active = themeId === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setThemeId(id)}
+                        className={cn(
+                          "rounded-md px-2 py-1 text-xs font-medium transition-colors",
+                          active
+                            ? "bg-background text-foreground shadow-xs"
+                            : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {THEMES[id].shortName}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              {printButton ? (
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  title="Print or save résumé as PDF"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border/70 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <Printer aria-hidden="true" className="size-3.5" />
+                  <span className="hidden sm:inline">Print / PDF</span>
+                </button>
+              ) : null}
+
+              {tryFolio ? (
+                <Link
+                  href="/demos/folio"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                >
+                  <Sparkles aria-hidden="true" className="size-3.5" />
+                  <span>Try Folio</span>
+                </Link>
+              ) : null}
+
+              {hubLink ? (
+                <Link
+                  href="/hub"
+                  aria-label="Private hub"
+                  title="Private hub"
+                  className="inline-flex size-8 items-center justify-center rounded-md border border-border/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <Lock aria-hidden="true" className="size-3.5" />
+                </Link>
+              ) : null}
             </div>
-
-            <button
-              type="button"
-              onClick={() => window.print()}
-              title="Print or save résumé as PDF"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border/70 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <Printer aria-hidden="true" className="size-3.5" />
-              <span className="hidden sm:inline">Print / PDF</span>
-            </button>
-
-            <Link
-              href="/demos/folio"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-            >
-              <Sparkles aria-hidden="true" className="size-3.5" />
-              <span>Try Folio</span>
-            </Link>
-
-            <Link
-              href="/hub"
-              aria-label="Private hub"
-              title="Private hub"
-              className="inline-flex size-8 items-center justify-center rounded-md border border-border/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <Lock aria-hidden="true" className="size-3.5" />
-            </Link>
-          </div>
+          ) : null}
         </nav>
       </header>
 
@@ -121,6 +135,7 @@ export function PortalShowcase({ data }: { data: PublishedShowcaseData }) {
         resume={resume}
         stats={stats}
         themeId={themeId}
+        fontStyle={data.settings.fontStyle}
         hideNav
         heroOverride={{
           headline: data.settings.heroHeadline,

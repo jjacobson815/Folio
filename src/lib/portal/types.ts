@@ -6,6 +6,21 @@ export type ProjectStatus = "live" | "beta" | "wip" | "archived";
 
 export type VaultCategory = "cloud" | "workflow" | "homelab" | "tool";
 
+export type FontStyleId =
+  | "theme-default"
+  | "editorial-serif"
+  | "modern-sans"
+  | "grotesk"
+  | "mono";
+
+export interface ShowcaseHeaderVisibility {
+  sectionNav: boolean;
+  themeSwitcher: boolean;
+  printButton: boolean;
+  tryFolio: boolean;
+  hubLink: boolean;
+}
+
 export interface PortalProject {
   id: string;
   slug: string;
@@ -38,6 +53,8 @@ export interface VaultLink {
 export interface ShowcaseSettings {
   publishedDocumentId: string | null;
   defaultTheme: ThemeId;
+  fontStyle: FontStyleId;
+  headerVisibility: ShowcaseHeaderVisibility;
   heroHeadline: string;
   heroSubheadline: string;
   updatedAt: number;

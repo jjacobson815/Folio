@@ -8,6 +8,14 @@ export const FALLBACK_SHOWCASE_DATA: PublishedShowcaseData = {
   settings: {
     publishedDocumentId: null,
     defaultTheme: "minimal",
+    fontStyle: "theme-default",
+    headerVisibility: {
+      sectionNav: true,
+      themeSwitcher: true,
+      printButton: true,
+      tryFolio: true,
+      hubLink: true,
+    },
     heroHeadline: "",
     heroSubheadline: "",
     updatedAt: SEED_TIMESTAMP,

@@ -2,7 +2,12 @@ import { ArrowLeft, ArrowUpRight, ExternalLink as ExternalLinkIcon, Play } from 
 import Link from "next/link";
 import { ProfileIcon } from "@/components/icons/profile-icon";
 import type { PortalProject, ProjectStatus } from "@/lib/portal/types";
-import { isSafeHttpUrl, isSafeInternalPath } from "@/lib/portal/validation";
+import {
+  getConfiguredAppOrigins,
+  getIframeSandbox,
+  isSafeHttpUrl,
+  isSafeInternalPath,
+} from "@/lib/portal/validation";
 
 const STATUS_LABELS: Record<ProjectStatus, string> = {
   live: "Live",
@@ -11,10 +16,17 @@ const STATUS_LABELS: Record<ProjectStatus, string> = {
   archived: "Archived",
 };
 
-export function DemoViewer({ project }: { project: PortalProject }) {
+export function DemoViewer({
+  project,
+  appOrigin,
+}: {
+  project: PortalProject;
+  appOrigin?: string | null;
+}) {
   const safeExternalUrl = isSafeHttpUrl(project.demoUrl) ? project.demoUrl : null;
   const safeInternalPath = isSafeInternalPath(project.demoUrl) ? project.demoUrl : null;
   const safeRepoUrl = isSafeHttpUrl(project.repoUrl) ? project.repoUrl : null;
+  const appOrigins = [...(appOrigin ? [appOrigin] : []), ...getConfiguredAppOrigins()];
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
@@ -90,7 +102,9 @@ export function DemoViewer({ project }: { project: PortalProject }) {
                 <iframe
                   title={`${project.title} interactive demo`}
                   src={safeExternalUrl}
-                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                  sandbox={getIframeSandbox(safeExternalUrl, { appOrigins })}
+                  allow=""
+                  loading="lazy"
                   referrerPolicy="no-referrer"
                   className="h-[70vh] w-full border-0 bg-background"
                 />

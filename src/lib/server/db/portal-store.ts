@@ -15,7 +15,13 @@ import type {
   VaultLink,
   VaultLinkInput,
 } from "@/lib/portal/types";
-import { DEMO_MODES, PROJECT_STATUSES, VAULT_CATEGORIES } from "@/lib/portal/validation";
+import {
+  DEFAULT_HEADER_VISIBILITY,
+  DEMO_MODES,
+  isFontStyleId,
+  PROJECT_STATUSES,
+  VAULT_CATEGORIES,
+} from "@/lib/portal/validation";
 import { isThemeId } from "@/lib/themes";
 import {
   isFormatPreference,
@@ -75,11 +81,22 @@ function mapVaultRow(row: typeof vaultLinks.$inferSelect): VaultLink {
 
 function mapSettingsRow(row: typeof portalSettings.$inferSelect | undefined): ShowcaseSettings {
   if (!row) {
-    return { ...FALLBACK_SHOWCASE_DATA.settings };
+    return {
+      ...FALLBACK_SHOWCASE_DATA.settings,
+      headerVisibility: { ...FALLBACK_SHOWCASE_DATA.settings.headerVisibility },
+    };
   }
   return {
     publishedDocumentId: row.publishedDocumentId ?? null,
     defaultTheme: isThemeId(row.defaultTheme) ? row.defaultTheme : FALLBACK_SHOWCASE_DATA.settings.defaultTheme,
+    fontStyle: isFontStyleId(row.fontStyle) ? row.fontStyle : FALLBACK_SHOWCASE_DATA.settings.fontStyle,
+    headerVisibility: {
+      sectionNav: row.showSectionNav ?? DEFAULT_HEADER_VISIBILITY.sectionNav,
+      themeSwitcher: row.showThemeSwitcher ?? DEFAULT_HEADER_VISIBILITY.themeSwitcher,
+      printButton: row.showPrintButton ?? DEFAULT_HEADER_VISIBILITY.printButton,
+      tryFolio: row.showTryFolio ?? DEFAULT_HEADER_VISIBILITY.tryFolio,
+      hubLink: row.showHubLink ?? DEFAULT_HEADER_VISIBILITY.hubLink,
+    },
     heroHeadline: row.heroHeadline,
     heroSubheadline: row.heroSubheadline,
     updatedAt: row.updatedAt,
@@ -169,6 +186,12 @@ export async function setActiveDocumentId(id: string | null): Promise<void> {
       activeDocumentId: id,
       publishedDocumentId: FALLBACK_SHOWCASE_DATA.settings.publishedDocumentId,
       defaultTheme: FALLBACK_SHOWCASE_DATA.settings.defaultTheme,
+      fontStyle: FALLBACK_SHOWCASE_DATA.settings.fontStyle,
+      showSectionNav: FALLBACK_SHOWCASE_DATA.settings.headerVisibility.sectionNav,
+      showThemeSwitcher: FALLBACK_SHOWCASE_DATA.settings.headerVisibility.themeSwitcher,
+      showPrintButton: FALLBACK_SHOWCASE_DATA.settings.headerVisibility.printButton,
+      showTryFolio: FALLBACK_SHOWCASE_DATA.settings.headerVisibility.tryFolio,
+      showHubLink: FALLBACK_SHOWCASE_DATA.settings.headerVisibility.hubLink,
       heroHeadline: FALLBACK_SHOWCASE_DATA.settings.heroHeadline,
       heroSubheadline: FALLBACK_SHOWCASE_DATA.settings.heroSubheadline,
       updatedAt: now,
@@ -340,6 +363,12 @@ export async function updateShowcaseSettings(input: PublishSettingsInput): Promi
       activeDocumentId: null,
       publishedDocumentId: input.publishedDocumentId,
       defaultTheme: input.defaultTheme,
+      fontStyle: input.fontStyle,
+      showSectionNav: input.headerVisibility.sectionNav,
+      showThemeSwitcher: input.headerVisibility.themeSwitcher,
+      showPrintButton: input.headerVisibility.printButton,
+      showTryFolio: input.headerVisibility.tryFolio,
+      showHubLink: input.headerVisibility.hubLink,
       heroHeadline: input.heroHeadline,
       heroSubheadline: input.heroSubheadline,
       updatedAt: now,
@@ -349,6 +378,12 @@ export async function updateShowcaseSettings(input: PublishSettingsInput): Promi
       set: {
         publishedDocumentId: input.publishedDocumentId,
         defaultTheme: input.defaultTheme,
+        fontStyle: input.fontStyle,
+        showSectionNav: input.headerVisibility.sectionNav,
+        showThemeSwitcher: input.headerVisibility.themeSwitcher,
+        showPrintButton: input.headerVisibility.printButton,
+        showTryFolio: input.headerVisibility.tryFolio,
+        showHubLink: input.headerVisibility.hubLink,
         heroHeadline: input.heroHeadline,
         heroSubheadline: input.heroSubheadline,
         updatedAt: now,

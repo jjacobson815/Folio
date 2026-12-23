@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { startTransition, useActionState, useCallback, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { TriangleAlert, X } from "lucide-react";
@@ -13,7 +15,7 @@ import { EditorToolbar } from "./editor-toolbar";
 import { SourceEditor } from "./source-editor";
 import { StatusBar } from "./status-bar";
 
-export function EditorPanel({ result, parsedSource, isStale, jobEdits, editJobControl }: { result: ParseResult; parsedSource: string; isStale: boolean; jobEdits: JobEdit[]; editJobControl: EditJobControl }) {
+export function EditorPanel({ result, parsedSource, isStale, jobEdits, editJobControl, detailsControl }: { result: ParseResult; parsedSource: string; isStale: boolean; jobEdits: JobEdit[]; editJobControl: EditJobControl; detailsControl?: ReactNode }) {
   // React 19 action state: async file reads report pending/success/error without hand-rolled loading flags.
   const [importState, dispatchImport, isImporting] = useActionState(importResumeFile, INITIAL_IMPORT_STATE);
   const importFile = useCallback((file: File) => startTransition(() => dispatchImport(file)), [dispatchImport]);
@@ -50,7 +52,7 @@ export function EditorPanel({ result, parsedSource, isStale, jobEdits, editJobCo
         </div>
       ) : null}
       <SourceEditor onImport={importFile} />
-      <StatusBar result={result} importState={importState} importReview={review} open={reportOpen} onOpenChange={setReportOpen} jobEdits={jobEdits} editJobControl={editJobControl} />
+      <StatusBar result={result} importState={importState} importReview={review} open={reportOpen} onOpenChange={setReportOpen} jobEdits={jobEdits} editJobControl={editJobControl} detailsControl={detailsControl} />
     </section>
   );
 }

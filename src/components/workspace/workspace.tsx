@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { canEditDetails, detailsFields } from "@/parser/details-edit";
+import { DetailsEditor, type OpenDetails } from "./details-editor";
 import { findJobEdits } from "@/parser/job-edit";
 import { JobEditor, matchesDocument, type OpenJob, type JobUndo } from "./job-editor";
 import { recordFirstResumeParsed } from "@/lib/folio-funnel";
@@ -20,6 +22,7 @@ function HydratedWorkspace() {
   const syncDocumentName = usePortfolioStore((state) => state.syncDocumentName);
   const activeDocumentId = usePortfolioStore(state => state.activeDocumentId);
   const preference = usePortfolioStore(state => state.formatPreference);
+  const [openDetails, setOpenDetails] = useState<OpenDetails | null>(null);
   const [openJob, setOpenJob] = useState<OpenJob | null>(null);
   const [undo, setUndo] = useState<JobUndo | null>(null);
   const edits = useMemo(() => findJobEdits(parsedSource, result), [parsedSource, result]);
@@ -33,6 +36,11 @@ function HydratedWorkspace() {
         if (matchesDocument(snapshot)) setOpenJob({ ...snapshot, edit, trigger: event.currentTarget });
       }}>Edit this job</button>;
   }, [edits, isStale, parsedSource, preference, activeDocumentId]);
+  const controls = !isStale && canEditDetails(result);
+  const detailsControl = controls ? <button type="button" className="mt-2 inline-flex rounded-md border border-current px-2 py-1 text-xs font-semibold hover:underline focus-visible:outline-2 print:hidden"
+    onClick={event => { const snapshot = { source: parsedSource, preference, documentId: activeDocumentId }; if (matchesDocument(snapshot)) setOpenDetails({ ...snapshot, fields: detailsFields(result.resume), trigger: event.currentTarget }); }}>Edit your details</button> : null;
+  const addControl = controls ? <button type="button" className="mt-4 inline-flex rounded-md border border-current px-2 py-1 text-xs font-semibold hover:underline focus-visible:outline-2 print:hidden"
+    onClick={event => { const snapshot = { source: parsedSource, preference, documentId: activeDocumentId }; if (matchesDocument(snapshot)) setOpenJob({ ...snapshot, edit: null, trigger: event.currentTarget }); }}>Add a job</button> : null;
   const name = result.resume.basics.name;
   const meaningfulParse = !result.isEmpty && Boolean(name || result.stats.sections);
   // A preloaded built-in sample is not a visitor résumé, and stale deferred results are not new parses.
@@ -52,14 +60,15 @@ function HydratedWorkspace() {
         <TopBar result={result} />
         {undo && !isStale && parsedSource === undo.after && activeDocumentId === undo.documentId && preference === undo.preference ? (
           <div role="status" className="flex shrink-0 items-center justify-between gap-2 border-b bg-brand/10 px-4 py-2 text-sm print:hidden">
-            <span>Job updated.</span>
+            <span>Résumé updated.</span>
             <button className="font-semibold underline underline-offset-2 focus-visible:outline-2" type="button" onClick={() => {
               if (matchesDocument(undo, undo.after)) usePortfolioStore.getState().setSource(undo.source);
               setUndo(null);
             }}>Undo this change</button>
           </div>
         ) : null}
-        <SplitView editor={<EditorPanel result={result} parsedSource={parsedSource} isStale={isStale} jobEdits={edits} editJobControl={editControl} />} preview={<PreviewPanel result={result} isStale={isStale} editJobControl={editControl} />} />
+        <SplitView editor={<EditorPanel result={result} parsedSource={parsedSource} isStale={isStale} jobEdits={edits} editJobControl={editControl} detailsControl={detailsControl} />} preview={<PreviewPanel result={result} isStale={isStale} editJobControl={editControl} detailsControl={detailsControl} addControl={addControl} />} />
+        {openDetails ? <DetailsEditor session={openDetails} onClose={() => setOpenDetails(null)} onSaved={setUndo} /> : null}
         {openJob ? <JobEditor session={openJob} onClose={() => setOpenJob(null)} onSaved={setUndo} /> : null}
       </div>
     </TooltipProvider>

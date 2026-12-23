@@ -3,16 +3,17 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { addJob, emptyJob } from "@/parser/add-job";
 import { rewriteJob, type JobEdit, type JobFields } from "@/parser/job-edit";
 import { usePortfolioStore } from "@/store/portfolio-store";
 import type { FormatPreference } from "@/parser";
 
-interface Snapshot {
+export interface Snapshot {
   source: string;
   preference: FormatPreference;
   documentId: string | null;
 }
-export interface OpenJob extends Snapshot { edit: JobEdit; trigger: HTMLElement }
+export interface OpenJob extends Snapshot { edit: JobEdit | null; trigger: HTMLElement }
 export interface JobUndo extends Snapshot { after: string }
 
 export type EditJobControl = (index: number) => ReactNode;
@@ -26,7 +27,7 @@ const inputClass = "min-w-0 w-full rounded-md border bg-background px-3 py-2 tex
 const fields = [["role", "Job title"], ["company", "Employer"], ["location", "Location"], ["start", "Start date"], ["end", "End date"]] as const;
 
 export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onClose: () => void; onSaved: (undo: JobUndo) => void }) {
-  const [draft, setDraft] = useState<JobFields>(session.edit.fields);
+  const [draft, setDraft] = useState<JobFields>(session.edit?.fields ?? emptyJob());
   const [error, setError] = useState("");
   const [bullets, setBullets] = useState(() => draft.highlights.map((text, id) => ({ id, text })));
   const nextId = useRef(bullets.length);
@@ -42,7 +43,8 @@ export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onC
       setError("The résumé changed while this form was open. Close it and open the job again.");
       return;
     }
-    const result = rewriteJob(session.source, session.preference, session.edit.index, { ...draft, highlights: bullets.map(b => b.text) });
+    const fields = { ...draft, highlights: bullets.map(b => b.text) };
+    const result = session.edit ? rewriteJob(session.source, session.preference, session.edit.index, fields) : addJob(session.source, session.preference, fields);
     if (!result.ok) { setError(result.reason); return; }
     if (result.source !== session.source) {
       const { source, documentId, preference } = session;
@@ -54,11 +56,14 @@ export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onC
   const present = /^(present|current(?:ly)?|now|today|ongoing|to date|till date|date)$/i.test(draft.end);
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain print:hidden"
+      <DialogContent className="flex max-w-lg max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 print:hidden"
         onCloseAutoFocus={e => { e.preventDefault(); session.trigger.focus(); }}>
-        <DialogTitle>Edit this job</DialogTitle>
-        <DialogDescription>Correct the information in your résumé. Other jobs and sections stay the same.</DialogDescription>
-        <form className="grid min-w-0 gap-3" onSubmit={e => { e.preventDefault(); save(); }}>
+        <div className="shrink-0 space-y-2 p-5">
+          <DialogTitle>{session.edit ? "Edit this job" : "Add a job"}</DialogTitle>
+          <DialogDescription>Correct the information in your résumé. Other jobs and sections stay the same.</DialogDescription>
+        </div>
+        <form className="flex min-h-0 min-w-0 flex-col" onSubmit={e => { e.preventDefault(); save(); }}>
+          <div className="grid min-h-0 min-w-0 gap-3 overflow-y-auto overscroll-contain px-5 pb-4">
           {fields.map(([key, label]) => (
             <label key={key} className="grid gap-1 text-sm font-medium">
               {label}
@@ -90,7 +95,8 @@ export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onC
             <Button variant="outline" type="button" onClick={() => { const id = nextId.current++; setBullets(old => [...old, { id, text: "" }]); }}>Add bullet</Button>
           </fieldset>
           {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-          <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t bg-popover py-2">
+          </div>
+          <div className="shrink-0 flex flex-wrap justify-end gap-2 border-t bg-popover p-4">
             <Button variant="outline" type="button" onClick={onClose}>Cancel</Button>
             <Button variant="brand" type="submit">Save job</Button>
           </div>

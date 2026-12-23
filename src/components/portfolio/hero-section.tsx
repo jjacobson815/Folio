@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { ArrowUpRight, Mail, MapPin } from "lucide-react";
 import { ProfileIcon } from "@/components/icons/profile-icon";
 import { cn } from "@/lib/utils";
@@ -69,10 +71,12 @@ export function HeroSection({
   resume,
   stats,
   heroOverride,
+  detailsControl,
 }: {
   resume: Resume;
   stats: ResumeStats;
   heroOverride?: HeroOverride;
+  detailsControl?: ReactNode;
 }) {
   const theme = usePortfolioTheme();
   const { basics } = resume;
@@ -107,6 +111,7 @@ export function HeroSection({
             <h1 className={cn("mt-6 font-pf-display text-[clamp(2.6rem,9.5cqi,6.25rem)] font-bold uppercase leading-[0.86] tracking-[-0.045em] break-words", nameClass)}>
               {name}
             </h1>
+            {detailsControl}
             {headline ? (
               <p className="mt-6 inline-block bg-pf-fg px-3 py-1.5 font-pf-label text-xs font-bold uppercase leading-relaxed tracking-wider text-pf-bg @2xl:text-sm">
                 {headline}
@@ -178,6 +183,7 @@ export function HeroSection({
         >
           {name}
         </Reveal>
+        {detailsControl}
         {headline ? (
           <Reveal
             as="p"
@@ -234,6 +240,7 @@ export function HeroSection({
       <Reveal as="h1" delay={80} className={cn("mt-6 font-pf-display text-[clamp(3rem,11cqi,7.5rem)] leading-[0.92] tracking-[-0.02em] text-balance", nameClass)}>
         {name}
       </Reveal>
+      {detailsControl}
       {headline ? (
         <Reveal as="p" delay={140} className="mt-5 max-w-2xl text-xl text-pf-muted text-balance @3xl:text-2xl">
           {headline}

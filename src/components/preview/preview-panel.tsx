@@ -1,7 +1,7 @@
 "use client";
 
 import { Lock, Monitor, Smartphone, Tablet } from "lucide-react";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { EmptyPortfolio } from "@/components/portfolio/empty-portfolio";
 import { PortfolioView } from "@/components/portfolio/portfolio-view";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -71,7 +71,7 @@ function DeviceSwitcher() {
  * Memoised so the urgent (keystroke) render skips it: `result` is the previous deferred parse by reference and
  * `isStale` only flips at the start/end of a burst. The heavy <PortfolioView> below is memoised separately.
  */
-export const PreviewPanel = memo(function PreviewPanel({ result, isStale, editJobControl }: { result: ParseResult; isStale: boolean; editJobControl?: EditJobControl }) {
+export const PreviewPanel = memo(function PreviewPanel({ result, isStale, editJobControl, detailsControl, addControl }: { result: ParseResult; isStale: boolean; editJobControl?: EditJobControl; detailsControl?: ReactNode; addControl?: ReactNode }) {
   const theme = usePortfolioStore((state) => state.theme);
   const device = usePortfolioStore((state) => state.device);
 
@@ -112,7 +112,7 @@ export const PreviewPanel = memo(function PreviewPanel({ result, isStale, editJo
               <EmptyPortfolio />
             ) : (
               // Keyed by theme: switching design systems remounts the tree so its entry animations replay.
-              <PortfolioView key={theme} resume={result.resume} stats={result.stats} themeId={theme} editJobControl={editJobControl} />
+              <PortfolioView key={theme} resume={result.resume} stats={result.stats} themeId={theme} editJobControl={editJobControl} detailsControl={detailsControl} addControl={addControl} />
             )}
           </div>
         </div>

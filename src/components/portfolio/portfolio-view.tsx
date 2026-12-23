@@ -4,6 +4,7 @@ import { memo, type ReactNode } from "react";
 import type { FontStyleId } from "@/lib/portal/types";
 import { THEMES, type ThemeId } from "@/lib/themes";
 import type { Resume, ResumeStats } from "@/parser";
+import { hasTechnicalSkillMajority } from "@/parser/taxonomy";
 import { AboutSection } from "./about-section";
 import { Backdrop } from "./backdrop";
 import { ContactSection } from "./contact-section";
@@ -60,7 +61,7 @@ export const PortfolioView = memo(function PortfolioView({
     hasAbout ? { id: "about", label: "About" } : null,
     resume.experience.length ? { id: "experience", label: "Experience" } : null,
     hasProjects ? { id: "projects", label: "Work" } : null,
-    resume.skills.length ? { id: "skills", label: "Stack" } : null,
+    resume.skills.length ? { id: "skills", label: hasTechnicalSkillMajority(resume.skills) ? "Stack" : "Skills" } : null,
     hasCredentials ? { id: "credentials", label: resume.education.length ? "Education" : "Credentials" } : null,
   ].filter((item): item is NavItem => item !== null);
 

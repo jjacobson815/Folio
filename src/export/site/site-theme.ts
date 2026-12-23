@@ -52,6 +52,7 @@ footer .contact-list li a { display:inline-block; padding:.45rem .75rem; }
 [data-theme="minimal"] footer .contact-list li a { padding-inline:0; }
 .hero-stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; margin-top: 2rem; border-top: 1px solid var(--rule); padding-top: 1rem; }
 .hero-stats div { display: flex; flex-direction: column-reverse; min-width: 0; }
+.hero-stats > div:last-child:nth-child(odd) { grid-column:1/-1; }
 .hero-stats dd { font-family: var(--display); font-size: clamp(1.4rem, 4vw, 2.6rem); line-height: 1; margin: 0; }
 .hero-stats dt { padding: 0; }
 .exp-row { display: grid; gap: .75rem; }
@@ -63,7 +64,9 @@ footer .contact-list li a { display:inline-block; padding:.45rem .75rem; }
   .exp-row { grid-template-columns: minmax(0, 12rem) minmax(0,1fr); gap: 2rem; }
   .project-grid, .skill-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .project-grid > .entry:first-child:nth-last-child(odd):not(:only-child) { grid-column: 1/-1; }
-  .hero-stats { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .hero-stats:has(> div:nth-child(4)) { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .hero-stats:has(> div:nth-child(3):last-child) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .hero-stats > div:nth-child(3):last-child { grid-column:auto; }
 }
 @media (max-width: 640px) {
   main { padding-top: 1rem; }
@@ -82,6 +85,8 @@ nav { border-bottom:3px solid var(--rule); font: bold .875rem ui-monospace, mono
 .hero-identity .headline { display:inline-block; background:var(--ink); color:var(--page); padding:.4rem .6rem; font:bold .95rem ui-monospace,monospace; text-transform:uppercase; }
 .hero-stats { gap:3px; background:var(--rule); border:0; padding:0; margin-top:0; }
 .hero-stats div { padding:1rem; background:var(--card); }
+.hero-block .hero-stats:has(> div:nth-child(3):last-child), .hero-block .hero-stats:has(> div:nth-child(4)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.hero-block .hero-stats > div:nth-child(3):last-child { grid-column:1/-1; }
 .hero-stats div:nth-child(4n+1) { background:var(--brand); }
 .hero-stats div:nth-child(4n+3) { background:var(--brand3); }
 .hero-stats div:nth-child(4n+4) { background:var(--brand2); }

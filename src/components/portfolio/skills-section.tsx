@@ -2,6 +2,7 @@
 
 import { Sparkles } from "lucide-react";
 import type { SkillGroup } from "@/parser";
+import { hasTechnicalSkillMajority } from "@/parser/taxonomy";
 import { Reveal, Section, Tag } from "./primitives";
 import { usePortfolioTheme } from "./theme-context";
 
@@ -17,10 +18,11 @@ function InferredNote({ groups }: { groups: SkillGroup[] }) {
 
 export function SkillsSection({ groups, index }: { groups: SkillGroup[]; index: number }) {
   const theme = usePortfolioTheme();
+  const technical = hasTechnicalSkillMajority(groups);
 
   if (theme.layout.skills === "blocks") {
     return (
-      <Section id="skills" index={index} title="Tech stack">
+      <Section id="skills" index={index} title={technical ? "Tech stack" : "Skills"}>
         <InferredNote groups={groups} />
         <div className="grid gap-5 @2xl:grid-cols-2 @5xl:grid-cols-3">
           {groups.map((group, position) => (
@@ -42,7 +44,7 @@ export function SkillsSection({ groups, index }: { groups: SkillGroup[]; index: 
 
   if (theme.layout.skills === "pills") {
     return (
-      <Section id="skills" index={index} title="Tech stack">
+      <Section id="skills" index={index} title={technical ? "Tech stack" : "Skills"}>
         <InferredNote groups={groups} />
         <div className="grid gap-4 @2xl:grid-cols-2">
           {groups.map((group, position) => (
@@ -63,7 +65,7 @@ export function SkillsSection({ groups, index }: { groups: SkillGroup[]; index: 
   }
 
   return (
-    <Section id="skills" index={index} title="Toolkit">
+    <Section id="skills" index={index} title={technical ? "Toolkit" : "Skills"}>
       <InferredNote groups={groups} />
       <dl>
         {groups.map((group, position) => (

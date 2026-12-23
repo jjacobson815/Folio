@@ -1,5 +1,6 @@
 import type { Resume, ResumeStats } from "../../parser/types";
 import { formatDate, formatRange } from "../../parser/dates";
+import { hasTechnicalSkillMajority, skillCountLabel } from "../../parser/taxonomy";
 import { THEMES, isThemeId, type ThemeDefinition, type ThemeId } from "../../lib/themes";
 import { sitePrivacyFilter, type SiteAccent, type SitePrivacy } from "./site-options";
 import { siteStyles } from "./site-theme";
@@ -108,13 +109,13 @@ function skillsMarkup(skills: Resume["skills"], layout: ThemeDefinition["layout"
     escapeHtml(value) + '</li>').join("") + '</ul></div>').join("") + '</div>';
 }
 
-function heroStats(stats: ResumeStats | undefined): string {
+function heroStats(stats: ResumeStats | undefined, technical: boolean): string {
   if (!stats) return "";
   const data: Array<[number | null, string, string]> = [
     [stats.yearsOfExperience,"Years experience","+"],
     [stats.roles,stats.roles === 1 ? "Role" : "Roles",""],
     [stats.projects,stats.projects === 1 ? "Project" : "Projects",""],
-    [stats.technologies,stats.technologies === 1 ? "Technology" : "Technologies",""],
+    [stats.technologies,skillCountLabel(technical, stats.technologies),""],
   ];
   const items = data.filter(([n]) => typeof n === "number" && Number.isFinite(n) && n > 0);
   return items.length ? '<dl class="hero-stats">' + items.map(([value,label,suffix]) =>
@@ -136,7 +137,7 @@ function nameFit(name: string): number {
   return Math.ceil(widest);
 }
 
-function heroMarkup(name: string, basics: Resume["basics"], contactLinks: string[], theme: ThemeDefinition, stats?: ResumeStats): string {
+function heroMarkup(name: string, basics: Resume["basics"], contactLinks: string[], theme: ThemeDefinition, technical: boolean, stats?: ResumeStats): string {
   const contact = basics.contact;
   const eyebrow = joinText([basics.availability, contact.location]);
   const identity = '<div class="hero-identity">' + (eyebrow ? '<p class="eyebrow" dir="auto">' + escapeHtml(eyebrow) + '</p>' : '') +
@@ -144,7 +145,7 @@ function heroMarkup(name: string, basics: Resume["basics"], contactLinks: string
     (present(basics.headline) ? '<p class="headline" dir="auto">' + escapeHtml(basics.headline) + '</p>' : '') + '</div>';
   const lead = present(basics.summary[0]) ? '<p class="lead" dir="auto">' + escapeHtml(basics.summary[0]) + '</p>' : '';
   const links = contactLinks.length ? '<ul class="contact-list hero-links">' + contactLinks.slice(0,3).map(markup => '<li dir="auto">' + markup + '</li>').join("") + '</ul>' : '';
-  const counts = heroStats(stats);
+  const counts = heroStats(stats, technical);
   return '<header class="hero hero-' + theme.layout.hero + '">' + (theme.layout.hero === "blocks"
     ? '<div class="hero-block">' + identity + counts + '</div>' + lead + links
     : identity + lead + links + counts) + '</header>';
@@ -155,6 +156,7 @@ export function renderSite(resume: Resume, options: SiteRenderOptions = {}): str
   const filter = sitePrivacyFilter(resume, options.privacy);
   const theme = THEMES[isThemeId(options.theme) ? options.theme : "minimal"];
   const { basics, experience, projects, skills, education, certifications, awards, languages, extras } = filter.sanitizedResume();
+  const technical = hasTechnicalSkillMajority(resume.skills);
   const name = present(basics.name) ? basics.name : "Your Name";
   const sectionBlocks: Array<{ id: string; title: string; html: string }> = [];
   function addSection(id: string, title: string, contents: string) {
@@ -171,7 +173,7 @@ export function renderSite(resume: Resume, options: SiteRenderOptions = {}): str
   )).join("");
   addSection("projects", theme.id === "brutalist" ? "Projects" : "Selected work",
     projectItems && theme.layout.projects === "grid" ? '<div class="project-grid">' + projectItems + '</div>' : projectItems);
-  if (skills.length) addSection("skills", theme.layout.skills === "definition" ? "Toolkit" : "Tech stack", skillsMarkup(skills, theme.layout.skills));
+  if (skills.length) addSection("skills", technical ? theme.layout.skills === "definition" ? "Toolkit" : "Tech stack" : "Skills", skillsMarkup(skills, theme.layout.skills));
 
   const credentialGroups: string[] = [];
   function addGroup(title: string, contents: string) {
@@ -223,7 +225,7 @@ export function renderSite(resume: Resume, options: SiteRenderOptions = {}): str
 <body>
 <main>
 ${nav}
-${heroMarkup(name, basics, contactLinks, theme, options.stats)}
+${heroMarkup(name, basics, contactLinks, theme, technical, options.stats)}
 ${sectionBlocks.map(({ html }) => html).join("\n")}
 ${contactLinks.length ? `<footer id="contact"><p class="contact-kicker">Contact</p><h2>Get in touch</h2><ul class="contact-list">${contactLinks.map((markup) => `<li dir="auto">${markup}</li>`).join("")}</ul></footer>` : ""}
 </main>

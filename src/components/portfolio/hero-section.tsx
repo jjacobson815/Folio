@@ -4,6 +4,7 @@ import { ArrowUpRight, Mail, MapPin } from "lucide-react";
 import { ProfileIcon } from "@/components/icons/profile-icon";
 import { cn } from "@/lib/utils";
 import type { ContactInfo, Resume, ResumeStats } from "@/parser";
+import { hasTechnicalSkillMajority, skillCountLabel } from "@/parser/taxonomy";
 import { ExternalLink, pfButton, Reveal } from "./primitives";
 import { usePortfolioTheme } from "./theme-context";
 
@@ -12,12 +13,12 @@ interface Stat {
   label: string;
 }
 
-function statsFor(stats: ResumeStats): Stat[] {
+function statsFor(stats: ResumeStats, technical: boolean): Stat[] {
   const items: Array<Stat | null> = [
     stats.yearsOfExperience ? { value: `${stats.yearsOfExperience}+`, label: "Years experience" } : null,
     stats.roles ? { value: String(stats.roles), label: stats.roles === 1 ? "Role" : "Roles" } : null,
     stats.projects ? { value: String(stats.projects), label: stats.projects === 1 ? "Project" : "Projects" } : null,
-    stats.technologies ? { value: String(stats.technologies), label: stats.technologies === 1 ? "Technology" : "Technologies" } : null,
+    stats.technologies ? { value: String(stats.technologies), label: skillCountLabel(technical, stats.technologies) } : null,
   ];
   return items.filter((item): item is Stat => item !== null);
 }
@@ -80,7 +81,7 @@ export function HeroSection({
   const name = overrideHeadline || basics.name || "Your Name";
   const headline = overrideSubheadline || basics.headline;
   const lead = basics.summary[0] ?? null;
-  const statItems = statsFor(stats);
+  const statItems = statsFor(stats, hasTechnicalSkillMajority(resume.skills));
   const nameClass = overrideHeadline || basics.name ? "" : "opacity-40";
 
   if (theme.layout.hero === "blocks") {
@@ -120,7 +121,7 @@ export function HeroSection({
                   className={cn(
                     "flex flex-col-reverse justify-between gap-6 p-5 @2xl:p-6",
                     ["bg-pf-accent", "bg-pf-card", "bg-pf-accent-3", "bg-pf-accent-2"][index % 4],
-                    statItems.length === 3 && index === 2 && "col-span-2",
+                    statItems.length % 2 === 1 && index === statItems.length - 1 && "col-span-2",
                   )}
                 >
                   <dt className="pf-label font-bold">{stat.label}</dt>
@@ -203,8 +204,12 @@ export function HeroSection({
               statItems.length >= 4 ? "@2xl:grid-cols-4" : statItems.length === 3 ? "@2xl:grid-cols-3" : "",
             )}
           >
-            {statItems.map((stat) => (
-              <div key={stat.label} className="flex flex-col-reverse gap-1 bg-[#0a0a12]/80 px-4 py-5 backdrop-blur-xl">
+            {statItems.map((stat, index) => (
+              <div key={stat.label} className={cn(
+                "flex flex-col-reverse gap-1 bg-[#0a0a12]/80 px-4 py-5 backdrop-blur-xl",
+                statItems.length === 1 && "col-span-2",
+                statItems.length === 3 && index === 2 && "col-span-2 @2xl:col-span-1",
+              )}>
                 <dt className="text-xs text-pf-muted">{stat.label}</dt>
                 <dd className="bg-linear-to-br from-white to-violet-300 bg-clip-text text-3xl font-semibold tracking-tight text-transparent">{stat.value}</dd>
               </div>
@@ -243,9 +248,14 @@ export function HeroSection({
         <CallsToAction contact={basics.contact} />
       </Reveal>
       {statItems.length ? (
-        <Reveal as="dl" delay={320} className="mt-16 grid grid-cols-2 gap-y-6 pf-border-t @2xl:grid-cols-4">
+        <Reveal as="dl" delay={320} className={cn("mt-16 grid grid-cols-2 gap-y-6 pf-border-t",
+          statItems.length === 4 ? "@2xl:grid-cols-4" : statItems.length === 3 ? "@2xl:grid-cols-3" : "",
+        )}>
           {statItems.map((stat, index) => (
-            <div key={stat.label} className={cn("flex flex-col-reverse gap-2 pt-5 pr-4", index > 0 && "@2xl:border-l @2xl:border-pf-border @2xl:pl-6")}>
+            <div key={stat.label} className={cn("flex flex-col-reverse gap-2 pt-5 pr-4", index > 0 && "@2xl:border-l @2xl:border-pf-border @2xl:pl-6",
+              statItems.length === 1 && "col-span-2",
+              statItems.length === 3 && index === 2 && "col-span-2 @2xl:col-span-1",
+            )}>
               <dt className="pf-label text-pf-muted">{stat.label}</dt>
               <dd className="font-pf-display text-5xl leading-none">{stat.value}</dd>
             </div>

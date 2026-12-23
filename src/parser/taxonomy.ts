@@ -176,6 +176,23 @@ export function techRatio(items: readonly string[]): number {
   return items.filter((item) => lookupTech(item) !== null).length / items.length;
 }
 
+/** The portfolio uses technical wording only for a strict majority of distinct listed skills. */
+export function hasTechnicalSkillMajority(groups: readonly { items: readonly string[] }[]): boolean {
+  const unique = new Map<string, string>();
+  for (const group of groups) {
+    for (const raw of group.items) {
+      const item = raw.trim();
+      if (item) unique.set(item.toLowerCase(), item);
+    }
+  }
+  return techRatio([...unique.values()]) > 0.5;
+}
+
+/** Keep the counted label identical in the preview and the exported website. */
+export function skillCountLabel(technical: boolean, count: number): string {
+  return technical ? (count === 1 ? "Technology" : "Technologies") : (count === 1 ? "Skill" : "Skills");
+}
+
 /** Groups a flat list of skills by taxonomy category; unknown skills land in "Additional". */
 export function groupByCategory(items: readonly string[]): Array<{ category: string; items: string[] }> {
   const buckets = new Map<string, string[]>();

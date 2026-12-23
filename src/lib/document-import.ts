@@ -331,7 +331,10 @@ function linkAtItem(item: PositionedItem, links: readonly LinkBox[]): LinkBox | 
   return links.find(({ rect: [x1, y1, x2, y2] }) => cx >= x1 - 2 && cx <= x2 + 2 && cy >= y1 - 2 && cy <= y2 + 2);
 }
 
+interface PdfChunk { x: number; endX: number; text: string }
+
 interface PdfLine {
+  chunks: PdfChunk[];
   x: number;
   endX: number;
   firstWordWidth: number;
@@ -414,10 +417,22 @@ function groupItemsIntoLines(items: readonly PositionedItem[], links: readonly L
       // inventing continuations when proportional fonts make the estimate uncertain.
       const firstItem = line.items.find(item => item.str.trim());
       const firstWord = firstItem?.str.trimStart().match(/^\S+/u)?.[0];
+      const shortLowercase = firstWord && /^\p{Ll}/u.test(firstWord) && Array.from(firstWord).length <= 5;
       const firstWordWidth = firstItem && firstWord
-        ? firstItem.width * Array.from(firstWord).length / Math.max(1, Array.from(firstItem.str).length) * 0.85
+        ? firstItem.width * Array.from(firstWord).length / Math.max(1, Array.from(firstItem.str).length) * (shortLowercase ? 1 : 0.85)
         : 0;
-      return { x: line.items[0]!.x, endX: Math.max(...line.items.map(item => item.x + item.width)), firstWordWidth, y: line.y, height, text: buffer.replace(/[ \t]+$/g, "") };
+      const chunks: PdfChunk[] = [];
+      for (const item of line.items) {
+        const last = chunks.at(-1);
+        if (last && item.x - last.endX <= Math.max(6, item.height) * 1.5) {
+          const spaced = last.text.endsWith(" ") || item.str.startsWith(" ");
+          last.text += (!spaced && item.x - last.endX > Math.max(6, item.height) * .18 ? " " : "") + item.str;
+          last.endX = Math.max(last.endX, item.x + item.width);
+        } else {
+          chunks.push({ x: item.x, endX: item.x + item.width, text: item.str });
+        }
+      }
+      return { chunks, x: line.items[0]!.x, endX: Math.max(...line.items.map(item => item.x + item.width)), firstWordWidth, y: line.y, height, text: buffer.replace(/[ \t]+$/g, "") };
     })
     .filter((line) => line.text.trim().length > 0);
 }
@@ -437,7 +452,48 @@ function isAlignedDateColumn(left: readonly PositionedItem[], right: readonly Po
 const EXPLICIT_BULLET = /^\s*(?:[-*+•●○◦▪▫■□▸▹►▻‣⁃∙·➢➤➔→✓✔✗☐✅–—]|\d{1,2}[.)])\s+/u;
 const SPOKEN_PROFICIENCY = /[-–—:,(]\s*(?:native|fluent|conversational|bilingual|proficient|intermediate|beginner|basic|professional working|full professional|limited working|[ABC][12])\s*\)?[.!]?\s*$/i;
 
-function linesToParagraphText(lines: readonly PdfLine[]): string {
+interface PdfEntryState { section: string | null; entryX: number | null; employerSeen: boolean }
+function newPdfEntryState(): PdfEntryState { return { section: null, entryX: null, employerSeen: false }; }
+
+function dateOnly(text: string): boolean {
+  const value = text.trim();
+  const date = findDateRange(value);
+  return Boolean(date && date.index === 0 && date.text.length === value.length);
+}
+
+function prepareExperienceLines(lines: readonly PdfLine[], priorSection: string | null): PdfLine[] {
+  const output: PdfLine[] = [];
+  let experience = priorSection === "experience";
+  for (let i = 0; i < lines.length; i++) {
+    const curr = lines[i]!;
+    const heading = classifySectionTitle(curr.text.trim());
+    if (heading?.strength === "strong") experience = heading.kind === "experience";
+    const [left, right] = curr.chunks;
+    const next = lines[i + 1];
+    const following = lines[i + 2];
+    // A separated left date is metadata, not the job's visual indent.
+    if (experience && curr.chunks.length === 2 && left && right && dateOnly(left.text) &&
+        !hasDateRange(right.text) && !curr.text.includes("](")) {
+      output.push({ ...curr, x: right.x, text: right.text.trim() + "  " + left.text.trim() });
+    // An employer and city on the preceding line form a header only if the
+    // adjacent dated title aligns with the employer and an indented bullet follows.
+    } else if (experience && curr.chunks.length === 2 && left && right &&
+        /^[^,]{2,50},\s*[A-Z]{2}$/.test(right.text.trim()) &&
+        !hasDateRange(left.text) && !curr.text.includes("](") && !EXPLICIT_BULLET.test(curr.text) &&
+        next && following && hasDateRange(next.text) && !EXPLICIT_BULLET.test(next.text) &&
+        Math.abs(next.x - left.x) <= 3 && curr.y - next.y <= curr.height * 1.8 &&
+        following.x - next.x >= Math.max(6, following.height * .6)) {
+      // Preserve geometry and emit title before company so the text parser sees
+      // the same canonical header order as the ordinary title-first layout.
+      output.push({ ...next, y: curr.y }, { ...curr, y: next.y, text: left.text.trim() + ", " + right.text.trim() });
+      i++;
+    } else output.push(curr);
+  }
+  return output;
+}
+
+function linesToParagraphText(input: readonly PdfLine[], state = newPdfEntryState()): string {
+  const lines = prepareExperienceLines(input, state.section);
   if (!lines.length) return "";
   const gaps: number[] = [];
   for (let i = 1; i < lines.length; i++) {
@@ -449,9 +505,7 @@ function linesToParagraphText(lines: readonly PdfLine[]): string {
   const rightEdge = Math.max(...lines.map(line => line.endX));
   // PDF text extraction loses drawn list markers. Infer an indented highlight only after
   // a dated entry title and a same-margin employer line, in work-history context.
-  let section: string | null = null;
-  let entryX: number | null = null;
-  let employerSeen = false;
+  let { section, entryX, employerSeen } = state;
   let lastBulletIndex: number | null = null;
   for (let i = 0; i < lines.length; i++) {
     const curr = lines[i]!;
@@ -467,7 +521,13 @@ function linesToParagraphText(lines: readonly PdfLine[]): string {
       const previousTail = prev.text.trimEnd();
       const capitalizedContinuation = /^\p{Lu}/u.test(text);
       const joiningTail = /(?:,|\b(?:and|of|the|with|to|for|in|on|by|or|a|an|from|at))$/i.test(previousTail);
-      const wordWouldNotFit = curr.firstWordWidth > Math.max(0, rightEdge - prev.endX) + 1;
+      const shortLowercase = /^\p{Ll}\S{0,4}(?:\s|$)/u.test(text);
+      const remaining = Math.max(0, rightEdge - prev.endX);
+      // A wrap needs the inter-word space as well as the word. Allow a one
+      // point measurement tolerance only for a short lowercase continuation.
+      const wordWouldNotFit = shortLowercase
+        ? curr.firstWordWidth + curr.height * .33 > remaining - 1
+        : curr.firstWordWidth > remaining + 1;
       if (lastBulletIndex !== null && !EXPLICIT_BULLET.test(text) &&
           !classifySectionTitle(text) && !hasDateRange(text) &&
           Math.abs(curr.x - prev.x) <= 3 && diff <= Math.max(normalStep * 1.25, fontHeight * 1.6) &&
@@ -513,8 +573,15 @@ function linesToParagraphText(lines: readonly PdfLine[]): string {
         entryX = null;
       }
     }
-    output.push(text);
+    // A genuine three-column skills grid has another row at the same
+    // column positions. Split cells, not ordinary internal word spaces.
+    const alignedGrid = section === "skills" && curr.chunks.length >= 3 &&
+      !curr.text.includes("](") && [lines[i - 1], lines[i + 1]].some(other =>
+        other && other.chunks.length === curr.chunks.length &&
+        other.chunks.every((chunk, index) => Math.abs(chunk.x - curr.chunks[index]!.x) <= 3));
+    output.push(alignedGrid ? curr.chunks.map(chunk => chunk.text.trim()).join(", ") : text);
   }
+  Object.assign(state, { section, entryX, employerSeen });
   return output.join("\n");
 }
 
@@ -567,7 +634,7 @@ function splitTwoColumnItems(
     const rightMaxY = Math.max(...right.map((item) => item.y));
     const overlap = Math.min(leftMaxY, rightMaxY) - Math.max(leftMinY, rightMinY);
     const shorterHeight = Math.max(1, Math.min(leftMaxY - leftMinY, rightMaxY - rightMinY));
-    if (overlap / shorterHeight < 0.4 || isAlignedDateColumn(left, right)) continue;
+    if (overlap / shorterHeight < 0.4 || isAlignedDateColumn(left, right) || isAlignedDateColumn(right, left)) continue;
 
     // A sidebar can share a baseline with the title's right-aligned date. Prefer the
     // gutter that keeps those date items in the main column, even if the earlier candidate
@@ -599,21 +666,37 @@ function withoutPageFooter(items: PositionedItem[], bottom: number, top: number,
   return items.filter(item => !numbers.some(line => Math.abs(item.y - line.y) <= Math.max(2.5, item.height * 0.4)));
 }
 
-/** Explicit running résumé headers repeated at the physical top of consecutive pages.
- * Keep the first copy (it may carry identity); strip later exact copies only in the top margin. */
+/** Preserve the first-page identity, but drop short repeated running
+ * headers/footers only at matching physical positions on at least two pages.
+ * Body lines, dates, section labels and explicit list items remain untouched. */
 function removeRunningResumeHeaders(pages: readonly { items: PositionedItem[]; top: number; bottom: number }[]): void {
   if (pages.length < 2) return;
-  const headerLines = pages.map(page => groupItemsIntoLines(
-    page.items.filter(item => item.y >= page.top - Math.min(72, (page.top - page.bottom) * .1)), []
-  ).filter(line => /(?:[-–—|]\s*(?:resume|résumé|curriculum vitae|cv))\s*$/i.test(line.text.trim())));
-  const repeated = new Set(headerLines[0]?.map(line => line.text.trim()) ?? []);
-  for (const lines of headerLines.slice(1)) {
-    for (const text of repeated) if (!lines.some(line => line.text.trim() === text)) repeated.delete(text);
-  }
-  for (let i = 1; i < pages.length; i++) {
+  const candidates = pages.map(page => {
+    const margin = Math.min(72, (page.top - page.bottom) * .1);
+    return groupItemsIntoLines(page.items.filter(item => item.y >= page.top - margin || item.y <= page.bottom + margin), [])
+      .filter(line => {
+        const text = line.text.trim();
+        const top = line.y >= page.top - margin;
+        const pagination = /\b(?:resume|résumé|curriculum vitae|cv|page|confidential)\b/i.test(text);
+        // A bare name, contact block, or short title is not sufficient evidence
+        // of pagination at the top. Preserve the existing whole-contact-block rule.
+        return text.length <= 80 && (!top || pagination) &&
+          !classifySectionTitle(text) && !hasDateRange(text) && !EXPLICIT_BULLET.test(text);
+      })
+      .map(line => ({ line, edge: line.y >= page.top - margin ? "top" : "bottom",
+        distance: line.y >= page.top - margin ? page.top - line.y : line.y - page.bottom }));
+  });
+  for (let i = 0; i < pages.length; i++) {
     const page = pages[i]!;
-    const lines = headerLines[i]!.filter(line => repeated.has(line.text.trim()));
-    page.items = page.items.filter(item => !lines.some(line => Math.abs(item.y - line.y) <= Math.max(2.5, item.height * .4)));
+    const repeated = candidates[i]!.filter(candidate =>
+      // The first page's top header may contain identity/contact.
+      !(i === 0 && candidate.edge === "top") &&
+      candidates.some((otherPage, index) => index !== i && otherPage.some(other =>
+        other.edge === candidate.edge && Math.abs(other.distance - candidate.distance) <= 3 &&
+        Math.abs(other.line.x - candidate.line.x) <= 3 &&
+        other.line.text.trim() === candidate.line.text.trim())));
+    page.items = page.items.filter(item => !repeated.some(({ line }) =>
+      Math.abs(item.y - line.y) <= Math.max(2.5, item.height * .4)));
   }
 }
 
@@ -631,7 +714,7 @@ function columnText(columns: { header: PositionedItem[]; left: PositionedItem[];
   const mainFirst = !header.length && startsWithSidebarSection(left) && experienceIndex > 0 &&
     !classifySectionTitle(right[0]?.text.trim() ?? "");
   return [header, ...(mainFirst ? [right, left] : [left, right])]
-    .map(linesToParagraphText).filter(Boolean).join("\n\n");
+    .map(lines => linesToParagraphText(lines)).filter(Boolean).join("\n\n");
 }
 
 /** A repeated compact contact header is pagination, not a new job.
@@ -694,9 +777,14 @@ export async function extractTextFromPdf(buffer: ArrayBuffer): Promise<string> {
     }
 
     removeRunningResumeHeaders(pages);
+    let state = newPdfEntryState();
     const pageTexts = pages.map(({ items, links }) => {
       const columns = splitTwoColumnItems(items);
-      return columns ? columnText(columns, links) : linesToParagraphText(groupItemsIntoLines(items, links));
+      if (columns) {
+        state = newPdfEntryState();
+        return columnText(columns, links);
+      }
+      return linesToParagraphText(groupItemsIntoLines(items, links), state);
     }).filter(Boolean);
     const joined = removeRepeatedContactHeaders(pageTexts).join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
     if (!joined) {

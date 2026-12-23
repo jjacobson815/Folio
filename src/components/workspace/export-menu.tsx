@@ -9,7 +9,8 @@ import { LICENSE_STORAGE_KEY, verifyWebsiteLicense } from "@/lib/folio-license-c
 import { licenseFailureMessage, normalizedLicenseKey } from "@/lib/folio-license-contract";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { renderSite } from "@/export/site/render-site";
-import { DEFAULT_SITE_PRIVACY, SITE_ACCENTS, sitePrivacyFilter, type SiteAccent, type SitePrivacy } from "@/export/site/site-options";
+import { DEFAULT_SITE_PRIVACY, accentColor, defaultSiteAccent, siteAccentsForTheme, sitePrivacyFilter, type SiteAccent, type SitePrivacy } from "@/export/site/site-options";
+import { THEMES, THEME_IDS, isThemeId, type ThemeId } from "@/lib/themes";
 import { downloadText } from "@/lib/download";
 import { slugify } from "@/lib/utils";
 import { toJsonResume, type ParseResult, type SourceFormat } from "@/parser";
@@ -39,6 +40,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
   const [licenseMessage, setLicenseMessage] = useState("");
   const [licenseBusy, setLicenseBusy] = useState(false);
   const [sitePrivacy, setSitePrivacy] = useState<SitePrivacy>({ ...DEFAULT_SITE_PRIVACY });
+  const [siteTheme, setSiteTheme] = useState<ThemeId>("minimal");
   const [siteAccent, setSiteAccent] = useState<SiteAccent>("ink");
   const licenseRequest = useRef<AbortController | null>(null);
   const licenseInput = useRef<HTMLInputElement>(null);
@@ -72,10 +74,19 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     setLicenseKey(stored);
     setRememberLicense(true);
     setSitePrivacy({ ...DEFAULT_SITE_PRIVACY });
-    setSiteAccent("ink");
+    const theme = usePortfolioStore.getState().theme;
+    setSiteTheme(theme);
+    setSiteAccent(defaultSiteAccent(theme));
     setLicenseMessage("");
     setLicenseOpen(true);
   };
+
+  function changeSiteTheme(value: string) {
+    if (!isThemeId(value)) return;
+    setSiteTheme(value);
+    setSiteAccent(defaultSiteAccent(value));
+    usePortfolioStore.getState().setTheme(value);
+  }
 
   const closeWebsiteLicense = (open: boolean) => {
     setLicenseOpen(open);
@@ -123,7 +134,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
 
       // All résumé content stays in this browser. Re-verify even a remembered key before every export.
       const publicName = sitePrivacyFilter(result.resume, sitePrivacy).text(result.resume.basics.name);
-      downloadText(`${slugify(publicName) || "your-name"}-portfolio.html`, renderSite(result.resume, { privacy: sitePrivacy, accent: siteAccent }), "text/html;charset=utf-8");
+      downloadText(`${slugify(publicName) || "your-name"}-portfolio.html`, renderSite(result.resume, { privacy: sitePrivacy, accent: siteAccent, theme: siteTheme, stats: result.stats }), "text/html;charset=utf-8");
       setFeedback("downloaded");
       closeWebsiteLicense(false);
     } catch {
@@ -213,11 +224,16 @@ export function ExportMenu({ result }: { result: ParseResult }) {
                 </label>
               ))}
               <p className="text-xs text-muted-foreground">Hidden phone and email are removed, including matching links. Hidden location fields are removed, but place names in your own sentences, names and links stay. Review the file before publishing for other personal details.</p>
+              <label htmlFor="folio-design" className="mt-2 text-sm font-medium">Design: {THEMES[siteTheme].shortName}</label>
+              <select id="folio-design" value={siteTheme} onChange={event => changeSiteTheme(event.target.value)} className="w-full rounded-md border bg-background px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                {THEME_IDS.map(id => <option key={id} value={id}>{THEMES[id].shortName}</option>)}
+              </select>
+              <p className="text-xs text-muted-foreground">Changing the design also updates the editor preview.</p>
               <label htmlFor="folio-accent" className="mt-2 text-sm font-medium">Website accent</label>
               <div className="flex items-center gap-2">
-                <span aria-hidden="true" className="size-5 shrink-0 rounded-full border" style={{ backgroundColor: SITE_ACCENTS.find(option => option.id === siteAccent)?.color }} />
+                <span aria-hidden="true" className="size-5 shrink-0 rounded-full border" style={{ backgroundColor: accentColor(siteAccent, siteTheme) }} />
                 <select id="folio-accent" value={siteAccent} onChange={event => setSiteAccent(event.target.value as SiteAccent)} className="w-full rounded-md border bg-background px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                  {SITE_ACCENTS.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+                  {siteAccentsForTheme(siteTheme).map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
                 </select>
               </div>
             </fieldset>

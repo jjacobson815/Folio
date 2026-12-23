@@ -76,11 +76,13 @@ async function run(engineName,engine,width) {
     async function openExport(theme){
       await page.locator('[aria-label="'+themes[theme]+'"]').click();
       await preview("Rowan Example");
-      assert.equal(await article.getAttribute("data-theme"),theme);
+      // The first design change may use an asynchronous browser View Transition.
+      await page.locator('article[data-theme="'+theme+'"]').waitFor({state:"visible"});
+      assert.equal(await article.getAttribute("data-theme"),theme,"preview design after transition");
       await page.getByRole("button",{name:/^(Export|Saved)$/}).click();
       await page.getByRole("menuitem",{name:/Download website/}).click();
       await page.locator("#folio-license-key").waitFor({state:"visible"});
-      assert.equal(await page.locator("#folio-design").inputValue(),theme);
+      assert.equal(await page.locator("#folio-design").inputValue(),theme,"download dialog design");
     }
     async function reject(keyValue){
       await page.locator("#folio-license-key").fill(keyValue);

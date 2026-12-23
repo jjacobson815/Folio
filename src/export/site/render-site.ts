@@ -1,4 +1,5 @@
-import type { DateRange, DateValue, Resume, ResumeStats } from "../../parser/types";
+import type { Resume, ResumeStats } from "../../parser/types";
+import { formatDate, formatRange } from "../../parser/dates";
 import { THEMES, isThemeId, type ThemeDefinition, type ThemeId } from "../../lib/themes";
 import { sitePrivacyFilter, type SiteAccent, type SitePrivacy } from "./site-options";
 import { siteStyles } from "./site-theme";
@@ -22,17 +23,6 @@ function escapeHtml(value: string): string {
 
 function present(value: string | null | undefined): value is string {
   return typeof value === "string" && value.trim().length > 0;
-}
-
-function dateText(value: DateValue | null): string {
-  if (!value) return "";
-  if (value.isPresent) return "Present";
-  return value.raw || (value.year === null ? "" : String(value.year));
-}
-
-function rangeText(period: DateRange | null): string {
-  if (!period) return "";
-  return [dateText(period.start), dateText(period.end)].filter(present).join(" – ");
 }
 
 function joinText(values: Array<string | null | undefined>): string {
@@ -88,12 +78,12 @@ function experienceMarkup(entry: Resume["experience"][number], layout: ThemeDefi
   const role = escapeHtml(entry.role || entry.company);
   const company = entry.company && entry.role ? "<p dir=\"auto\">" + link(entry.company, entry.url) + "</p>" :
     entry.url ? "<p dir=\"auto\">" + link(entry.company || "Company website", entry.url) + "</p>" : "";
-  const dates = rangeText(entry.period);
+  const dates = formatRange(entry.period);
   const details = paragraph(entry.summary) + list(entry.highlights) + paragraph(entry.technologies.join(" · "), true);
   const metadata = joinText([entry.location, entry.employmentType]);
   if (layout === "cards") {
     const heading = entry.company ? link(entry.company, entry.url) : role;
-    const roleLine = entry.company && entry.role ? paragraph(entry.role) : "";
+    const roleLine = entry.company && entry.role ? '<p class="role-line" dir="auto">' + escapeHtml(entry.role) + '</p>' : "";
     return '<article class="entry exp-card"><div class="entry-heading"><h3 dir="auto">' + heading +
       '</h3>' + (dates ? '<p class="entry-date" dir="auto">' + escapeHtml(dates) + '</p>' : '') +
       '</div><div class="entry-content">' + roleLine + (entry.company ? "" : company) + paragraph(metadata,true) + details + '</div></article>';
@@ -160,7 +150,7 @@ export function renderSite(resume: Resume, options: SiteRenderOptions = {}): str
   addSection("experience", "Experience", experience.map(entry => experienceMarkup(entry, theme.layout.experience)).join(""));
   const projectItems = projects.map((project) => item(
     escapeHtml(project.name),
-    joinText([project.role, rangeText(project.period)]),
+    joinText([project.role, formatRange(project.period)]),
     paragraph(project.description) + list(project.highlights) + paragraph(project.technologies.join(" · "), true)
       + (project.links.length ? '<ul class="contact-list">' + project.links.map(entry => '<li dir="auto">' + link(entry.label, entry.url) + '</li>').join("") + '</ul>' : ""),
   )).join("");
@@ -174,15 +164,15 @@ export function renderSite(resume: Resume, options: SiteRenderOptions = {}): str
   }
   addGroup("Education", education.map((entry) => item(
     escapeHtml([entry.degree, entry.field].filter(present).join(" in ") || entry.institution),
-    joinText([entry.degree || entry.field ? entry.institution : null, entry.location, rangeText(entry.period)]),
+    joinText([entry.degree || entry.field ? entry.institution : null, entry.location, formatRange(entry.period)]),
     (entry.score ? paragraph(`GPA ${entry.score}`) : "") + list(entry.details),
   )).join(""));
   addGroup("Certifications", certifications.map((entry) => item(
-    escapeHtml(entry.name), joinText([entry.issuer, dateText(entry.date)]),
+    escapeHtml(entry.name), joinText([entry.issuer, formatDate(entry.date)]),
     entry.url ? `<p dir="auto">${link("Verify", entry.url)}</p>` : "",
   )).join(""));
   addGroup("Awards", awards.map((entry) => item(
-    escapeHtml(entry.title), joinText([entry.issuer, dateText(entry.date)]), paragraph(entry.summary),
+    escapeHtml(entry.title), joinText([entry.issuer, formatDate(entry.date)]), paragraph(entry.summary),
   )).join(""));
   addGroup("Languages", languages.map((entry) => item(escapeHtml(entry.language), entry.fluency || "", "")).join(""));
   if (credentialGroups.length) {
@@ -220,7 +210,7 @@ export function renderSite(resume: Resume, options: SiteRenderOptions = {}): str
 ${nav}
 ${heroMarkup(name, basics, contactLinks, theme, options.stats)}
 ${sectionBlocks.map(({ html }) => html).join("\n")}
-${contactLinks.length ? `<footer id="contact"><h2>Contact</h2><ul class="contact-list">${contactLinks.map((markup) => `<li dir="auto">${markup}</li>`).join("")}</ul></footer>` : ""}
+${contactLinks.length ? `<footer id="contact"><p class="contact-kicker">Contact</p><h2>Get in touch</h2><ul class="contact-list">${contactLinks.map((markup) => `<li dir="auto">${markup}</li>`).join("")}</ul></footer>` : ""}
 </main>
 </body>
 </html>

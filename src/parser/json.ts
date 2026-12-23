@@ -8,6 +8,7 @@ import type {
   Certification,
   ContactInfo,
   DateRange,
+  DateValue,
   Diagnostic,
   Education,
   EmploymentType,
@@ -314,19 +315,30 @@ const START_KEYS = ["startDate", "start", "from", "since", "begin", "started", "
 const END_KEYS = ["endDate", "end", "to", "until", "finished", "ended", "endYear", "graduationDate", "graduated", "graduation"];
 const DATES_KEYS = ["dates", "period", "duration", "date", "timeline", "years", "tenure"];
 
+// A named JSON date field carries intent even when the value is not a recognized date.
+// Keep its text for display without assigning a year, duration or current-employment status.
+function explicitDate(value: unknown): DateValue | null {
+  return coerceDate(value) ?? (typeof value === "string" && value.trim()
+    ? { raw: value.trim(), year: null, month: null, isPresent: false } : null);
+}
+
 function periodFrom(object: JsonObject, tracker?: KeyTracker, openEndedMeansPresent = false): DateRange | null {
   const read = (aliases: readonly string[]) => (tracker ? tracker.pick(object, aliases) : pick(object, aliases));
-  const start = coerceDate(read(START_KEYS));
-  let end = coerceDate(read(END_KEYS));
+  const start = explicitDate(read(START_KEYS));
+  let end = explicitDate(read(END_KEYS));
   const current = read(["current", "isCurrent", "present", "ongoing", "currentlyWorking"]);
   if (asBoolean(current)) end = { raw: "Present", year: null, month: null, isPresent: true };
   if (start || end) {
-    // JSON Resume convention: a start date without an end date means the role is ongoing.
-    if (start && !end && openEndedMeansPresent) end = { raw: "Present", year: null, month: null, isPresent: true };
+    // Infer ongoing only from a recognized start and an absent, not unreadable, end.
+    if (start?.year != null && !end && openEndedMeansPresent) end = { raw: "Present", year: null, month: null, isPresent: true };
     return { start, end };
   }
   const dates = read(DATES_KEYS);
-  if (typeof dates === "string" || typeof dates === "number") return findDateRange(String(dates))?.range ?? null;
+  if (typeof dates === "string" || typeof dates === "number") {
+    const recognized = findDateRange(String(dates))?.range;
+    const raw = explicitDate(dates);
+    return recognized ?? (raw ? { start: raw, end: null } : null);
+  }
   if (isObject(dates)) return periodFrom(dates, undefined, openEndedMeansPresent);
   return null;
 }
@@ -558,7 +570,7 @@ function mapCertifications(value: unknown): Array<Omit<Certification, "id">> {
       return {
         name: asString(pick(item, ["name", "title", "certificate", "certification"])),
         issuer: asString(pick(item, ["issuer", "authority", "organization", "provider", "by", "issuedBy"])) || null,
-        date: coerceDate(pick(item, ["date", "issued", "issueDate", "year", "awarded"])),
+        date: explicitDate(pick(item, ["date", "issued", "issueDate", "year", "awarded"])),
         url: url ? normalizeUrl(url) : null,
       };
     })
@@ -573,7 +585,7 @@ function mapAwards(value: unknown): Array<Omit<Award, "id">> {
     .map((item) => ({
       title: asString(pick(item, ["title", "name", "award"])),
       issuer: asString(pick(item, ["awarder", "issuer", "organization", "by", "from"])) || null,
-      date: coerceDate(pick(item, ["date", "year", "awarded"])),
+      date: explicitDate(pick(item, ["date", "year", "awarded"])),
       summary: asString(pick(item, ["summary", "description", "details"])) || null,
     }))
     .filter((item) => item.title);

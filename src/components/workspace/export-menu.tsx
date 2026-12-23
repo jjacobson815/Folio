@@ -1,8 +1,11 @@
 "use client";
 
 import { Check, ClipboardCopy, Download, FileDown, FileText, Printer } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { LICENSE_STORAGE_KEY, verifyWebsiteLicense } from "@/lib/folio-license-client";
+import { licenseFailureMessage, normalizedLicenseKey } from "@/lib/folio-license-contract";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { renderSite } from "@/export/site/render-site";
 import { downloadText } from "@/lib/download";
@@ -27,6 +30,15 @@ function serialize(result: ParseResult): string {
 
 export function ExportMenu({ result }: { result: ParseResult }) {
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const [licenseOpen, setLicenseOpen] = useState(false);
+  const [licenseKey, setLicenseKey] = useState("");
+  const [rememberLicense, setRememberLicense] = useState(true);
+  const [licenseMessage, setLicenseMessage] = useState("");
+  const [licenseBusy, setLicenseBusy] = useState(false);
+  const licenseRequest = useRef<AbortController | null>(null);
+  const licenseInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => () => licenseRequest.current?.abort(), []);
 
   useEffect(() => {
     if (!feedback) return;
@@ -48,10 +60,72 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     setFeedback("downloaded");
   };
 
-  const downloadWebsite = () => {
+  const openWebsiteLicense = () => {
     if (!SITE_EXPORT_ENABLED) return;
-    downloadText(`${slugify(result.resume.basics.name) || "your-name"}-portfolio.html`, renderSite(result.resume), "text/html;charset=utf-8");
-    setFeedback("downloaded");
+    let stored = "";
+    try { stored = localStorage.getItem(LICENSE_STORAGE_KEY) ?? ""; } catch { /* storage can be disabled */ }
+    setLicenseKey(stored);
+    setRememberLicense(true);
+    setLicenseMessage("");
+    setLicenseOpen(true);
+  };
+
+  const closeWebsiteLicense = (open: boolean) => {
+    setLicenseOpen(open);
+    if (!open) {
+      licenseRequest.current?.abort();
+      licenseRequest.current = null;
+      setLicenseBusy(false);
+      setLicenseKey("");
+      setLicenseMessage("");
+    }
+  };
+
+  const forgetLicense = () => {
+    try { localStorage.removeItem(LICENSE_STORAGE_KEY); } catch { /* storage can be disabled */ }
+    setLicenseKey("");
+    setRememberLicense(false);
+    setLicenseMessage("Saved license removed from this browser.");
+  };
+
+  const verifyAndDownload = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!SITE_EXPORT_ENABLED || licenseBusy || licenseRequest.current) return;
+    const key = normalizedLicenseKey(licenseKey);
+    if (!key) { setLicenseMessage(licenseFailureMessage("invalid")); return; }
+    const controller = new AbortController();
+    licenseRequest.current = controller;
+    setLicenseBusy(true);
+    setLicenseMessage("");
+    try {
+      const answer = await verifyWebsiteLicense(key, controller.signal);
+      if (controller.signal.aborted) return;
+      if (!answer.valid) {
+        if (answer.reason === "invalid" || answer.reason === "disabled") {
+          try {
+            if (localStorage.getItem(LICENSE_STORAGE_KEY) === key) localStorage.removeItem(LICENSE_STORAGE_KEY);
+          } catch { /* storage can be disabled */ }
+        }
+        setLicenseMessage(licenseFailureMessage(answer.reason));
+        return;
+      }
+      try {
+        if (rememberLicense) localStorage.setItem(LICENSE_STORAGE_KEY, key);
+        else localStorage.removeItem(LICENSE_STORAGE_KEY);
+      } catch { /* a verified download still works without local storage */ }
+
+      // All résumé content stays in this browser. Re-verify even a remembered key before every export.
+      downloadText(`${slugify(result.resume.basics.name) || "your-name"}-portfolio.html`, renderSite(result.resume), "text/html;charset=utf-8");
+      setFeedback("downloaded");
+      closeWebsiteLicense(false);
+    } catch {
+      if (!controller.signal.aborted) setLicenseMessage("The website file could not be saved. Please try again.");
+    } finally {
+      if (licenseRequest.current === controller) {
+        licenseRequest.current = null;
+        setLicenseBusy(false);
+      }
+    }
   };
 
   /** The raw text is the canonical copy (the JSON Resume export is lossy), so this is the real backup. */
@@ -66,7 +140,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
   const label = feedback === "copied" ? "Copied" : feedback === "downloaded" ? "Saved" : feedback === "failed" ? "Copy failed" : "Export";
 
   return (
-    <DropdownMenu>
+    <> <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="default" size="sm" className="h-8 min-w-24" disabled={result.isEmpty}>
           {feedback && feedback !== "failed" ? <Check aria-hidden="true" /> : <FileDown aria-hidden="true" />}
@@ -80,7 +154,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
           Print / save as PDF
         </DropdownMenuItem>
         {SITE_EXPORT_ENABLED ? (
-          <DropdownMenuItem onSelect={downloadWebsite}>
+          <DropdownMenuItem onSelect={openWebsiteLicense}>
             <Download aria-hidden="true" />
             Download website (.html)
           </DropdownMenuItem>
@@ -103,5 +177,29 @@ export function ExportMenu({ result }: { result: ParseResult }) {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    {SITE_EXPORT_ENABLED && (
+      <Dialog open={licenseOpen} onOpenChange={closeWebsiteLicense}>
+        <DialogContent onOpenAutoFocus={event => { event.preventDefault(); licenseInput.current?.focus(); }}>
+          <DialogTitle>Unlock website download</DialogTitle>
+          <DialogDescription>Enter your purchase license key to save the standalone HTML file. Your résumé stays in this browser.</DialogDescription>
+          <form onSubmit={verifyAndDownload} className="grid gap-3">
+            <label htmlFor="folio-license-key" className="text-sm font-medium">License key</label>
+            <input id="folio-license-key" ref={licenseInput} type="password" autoComplete="off" spellCheck={false} maxLength={100} value={licenseKey}
+              onChange={event => setLicenseKey(event.target.value)} disabled={licenseBusy} required
+              className="min-w-0 rounded-md border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" />
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <input type="checkbox" checked={rememberLicense} onChange={event => setRememberLicense(event.target.checked)} disabled={licenseBusy} />
+              Remember the verified key on this browser only
+            </label>
+            {licenseMessage && <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{licenseMessage}</p>}
+            <div className="flex flex-wrap justify-between gap-2">
+              <Button type="button" variant="ghost" disabled={licenseBusy} onClick={forgetLicense}>Forget saved key</Button>
+              <Button type="submit" disabled={licenseBusy || !normalizedLicenseKey(licenseKey)}>{licenseBusy ? "Verifying…" : "Verify and download"}</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    )}
+    </>
   );
 }

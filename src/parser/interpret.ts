@@ -36,7 +36,7 @@ type Draft<T> = Omit<T, "id">;
 const PART_SEPARATOR = /\s+[|•·∙‧]\s+|\s+[—–]\s+|\s+-{1,2}\s+|\s{3,}|\s*\|\s*/;
 
 const ROLE_WORDS =
-  /\b(engineer(?:ing)?|developer|dev|programmer|architect|designer|manager|lead|leader|head|director|vp|vice president|president|chief|cto|ceo|coo|cfo|cpo|founder|co-?founder|owner|intern|apprentice|scientist|analyst|consultant|advisor|adviser|specialist|administrator|officer|coordinator|associate|assistant|researcher|fellow|instructor|teacher|professor|lecturer|writer|editor|advocate|evangelist|strategist|product|sre|devops|qa|tester|technician|principal|staff|senior|sr|junior|jr|contractor|freelancer|partner|volunteer|mentor|executive|producer|artist|member of technical staff)\b/gi;
+  /\b(engineer(?:ing)?|developer|dev|programmer|architect|designer|manager|lead|leader|head|director|vp|vice president|president|chief|cto|ceo|coo|cfo|cpo|founder|co-?founder|owner|intern|apprentice|scientist|analyst|consultant|advisor|adviser|specialist|administrator|officer|coordinator|associate|assistant|researcher|fellow|instructor|teacher|professor|lecturer|writer|editor|advocate|evangelist|strategist|product|sre|devops|qa|tester|technician|principal|staff|senior|sr|junior|jr|contractor|freelancer|partner|volunteer|mentor|executive|producer|artist|nurse|cook|chef|welder|electrician|plumber|carpenter|cashier|barista|server|driver|mechanic|gardener|custodian|receptionist|bookkeeper|hygienist|sonographer|paramedic|machinist|baker|tailor|member of technical staff)\b/gi;
 const COMPANY_HINTS =
   /\b(inc|llc|ltd|limited|corp|corporation|co|company|gmbh|ag|plc|pty|labs?|technologies|systems|solutions|software|studios?|group|holdings|ventures|capital|agency|consulting|bank|hospital|health|media|games|networks?|foundation|university|college|institute|ai|hq)\b\.?|\.(?:com|io|ai|dev|co)\b/i;
 
@@ -133,7 +133,7 @@ function peelQualifier(part: string): { value: string; location: string | null; 
   return { value: part, location: null, type: null };
 }
 
-function assignRoleAndCompany(parts: string[]): { role: string; company: string } {
+function assignRoleAndCompany(parts: string[], datedComma: boolean): { role: string; company: string } {
   if (parts.length === 0) return { role: "", company: "" };
   if (parts.length === 1) {
     const only = parts[0] ?? "";
@@ -141,6 +141,19 @@ function assignRoleAndCompany(parts: string[]): { role: string; company: string 
     if (comma && !/^(inc|llc|ltd|corp|gmbh|co)\.?$/i.test((comma[2] ?? "").trim())) {
       const left = (comma[1] ?? "").trim();
       const right = (comma[2] ?? "").trim();
+      // A two-part header whose date was on this same line is commonly "Title, Employer".
+      // Keep company-first, suffix and location forms intact, and do not guess multi-comma entries.
+      if (datedComma && !right.includes(",") && roleScore(left) > 0 && roleScore(right) > 0) {
+        // A company word can also occur within a title (e.g. Software Engineer).
+        // Use an explicit business name or trailing company noun to break role-score ties.
+        const companyEnding = /\b(?:inc|llc|ltd|corp|corporation|company|systems|solutions|group|technologies)\.?$/i;
+        if (companyEnding.test(left) && !companyEnding.test(right)) return { role: right, company: left };
+        if (companyEnding.test(right) && !companyEnding.test(left)) return { role: left, company: right };
+      }
+      if (datedComma && !right.includes(",") && !COMPANY_HINTS.test(left) &&
+          !isLocationLike(right) && (roleScore(left) > 0 || roleScore(right) === 0 || COMPANY_HINTS.test(right))) {
+        return { role: left, company: right };
+      }
       if (roleScore(left) > roleScore(right)) return { role: left, company: right };
       if (roleScore(right) > roleScore(left)) return { role: right, company: left };
     }
@@ -205,7 +218,13 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
   }
 
   if (!role && !company) {
-    const assigned = assignRoleAndCompany(remaining);
+    const datedComma = entry.header.some(line => {
+      const found = findDateRange(line.text);
+      if (!found) return false;
+      const withoutDate = trimDecorations(removeDateText(line.text, found));
+      return /^[^,]+,\s*[^,]+$/.test(withoutDate);
+    });
+    const assigned = assignRoleAndCompany(remaining, datedComma);
     role = assigned.role;
     company = assigned.company;
   } else if (!company && remaining.length) {
@@ -451,8 +470,21 @@ function splitNameIssuer(text: string): { name: string; issuer: string | null } 
 }
 
 export function interpretCertifications(section: RawSection): Array<Draft<Certification>> {
+  const inlineCredentials = new Set(section.lines.filter(line => /^\s*(?:certifications|credentials)\s*:/i.test(line.raw)).map(line => line.number));
   return sectionItems(section.lines)
     .filter((item) => item.text.length > 1)
+    .flatMap(item => {
+      // Split a clearly labelled list of three or more recognizable credentials, not
+      // a single credential followed by its issuer, date or verification link.
+      const pieces = item.text.split(/\s*,\s*/).map(trimDecorations).filter(Boolean);
+      const credentialLike = (piece: string) => !findDateRange(piece) &&
+        (/^[A-Z][A-Z0-9+&-]{1,14}(?:\s+v?\d{1,2})?$/.test(piece) ||
+          (wordCount(piece) <= 8 && ISSUER_HINTS.some(([pattern]) => pattern.test(piece))));
+      if (inlineCredentials.has(item.line) && item.links.length === 0 && pieces.length >= 3 && pieces.every(credentialLike)) {
+        return pieces.map(text => ({ ...item, text }));
+      }
+      return [item];
+    })
     .map((item) => {
       const found = findDateRange(item.text);
       const text = trimDecorations(found ? removeDateText(item.text, found) : item.text);

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { formatRange, rangeDuration, type WorkExperience } from "@/parser";
 import { ExternalLink, Reveal, Section, Tag } from "./primitives";
@@ -42,7 +43,7 @@ function Highlights({ items, marker }: { items: string[]; marker: "dash" | "arro
 
 const CARD_ACCENTS = ["bg-pf-accent", "bg-pf-accent-3", "bg-pf-accent-2"] as const;
 
-export function ExperienceSection({ items, index }: { items: WorkExperience[]; index: number }) {
+export function ExperienceSection({ items, index, editJobControl }: { items: WorkExperience[]; index: number; editJobControl?: (index: number) => ReactNode }) {
   const theme = usePortfolioTheme();
 
   if (theme.layout.experience === "cards") {
@@ -73,6 +74,7 @@ export function ExperienceSection({ items, index }: { items: WorkExperience[]; i
                   ) : null}
                   {entry.summary ? <p className="mt-3 leading-relaxed text-pf-muted">{entry.summary}</p> : null}
                   <Highlights items={entry.highlights} marker="arrow" />
+                  {editJobControl?.(position)}
                 </div>
                 {entry.technologies.length ? (
                   <aside className="pf-border-t bg-pf-subtle p-5 @3xl:border-t-0 @3xl:border-l-[3px] @3xl:border-l-pf-border">
@@ -125,6 +127,7 @@ export function ExperienceSection({ items, index }: { items: WorkExperience[]; i
                 ) : null}
                 {entry.summary ? <p className="mt-4 leading-relaxed text-pf-muted">{entry.summary}</p> : null}
                 <Highlights items={entry.highlights} marker="dot" />
+                {editJobControl?.(position)}
                 {entry.technologies.length ? (
                   <div className="mt-5 flex flex-wrap gap-1.5">
                     {entry.technologies.map((tech) => (
@@ -162,6 +165,7 @@ export function ExperienceSection({ items, index }: { items: WorkExperience[]; i
               {meta(entry) ? <p className="mt-1 text-sm text-pf-muted">{meta(entry)}</p> : null}
               {entry.summary ? <p className="mt-4 leading-relaxed text-pf-fg/85">{entry.summary}</p> : null}
               <Highlights items={entry.highlights} marker="dash" />
+              {editJobControl?.(position)}
               {entry.technologies.length ? <p className="mt-5 pf-label leading-relaxed text-pf-muted">{entry.technologies.join(" / ")}</p> : null}
             </div>
           </Reveal>

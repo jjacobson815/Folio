@@ -1,6 +1,6 @@
-import { hasDateRange } from "./dates";
+import { findDateRange, hasDateRange } from "./dates";
 import { isContentLine, syntheticLine, type SourceLine } from "./lines";
-import { classifySectionTitle, ENTRY_SECTIONS, type SectionKind, type SectionMatch } from "./sections";
+import { classifySectionTitle, ENTRY_SECTIONS, isBilingualSectionTitle, isPublicationSectionTitle, type SectionKind, type SectionMatch } from "./sections";
 import { smartCase, wordCount } from "./text";
 
 export interface RawSection {
@@ -32,10 +32,10 @@ function cleanTitle(text: string): string {
  * there must be separated from the previous content by a blank line.
  */
 function opensSection(line: SourceLine, match: SectionMatch, current: RawSection | null, separated: boolean): boolean {
-  if (current && match.kind === current.kind) return false;
+  if (current && match.kind === current.kind) return match.strength === "strong" && ENTRY_SECTIONS.has(current.kind);
   // "Languages" under Skills is a category label, not the spoken-languages section.
   if (current?.kind === "skills" && match.kind === "languages") return false;
-  if (current === null || line.style === "caps") return true;
+  if (current === null || line.style === "caps" || isBilingualSectionTitle(line.text)) return true;
   if (current.kind === "skills") return match.strength === "strong";
   if (ENTRY_SECTIONS.has(current.kind)) return match.strength === "strong" && separated;
   return true;
@@ -85,6 +85,10 @@ export function segment(lines: readonly SourceLine[]): Outline {
     }
 
     if (line.kind === "text") {
+      if (active && isPublicationSectionTitle(line.text)) {
+        open("other", line.text, line, null);
+        continue;
+      }
       const headingLike = line.style !== null || (wordCount(line.text) <= 4 && !/[.,;]$/.test(line.text));
       if (headingLike) {
         const match = classifySectionTitle(line.text);
@@ -117,7 +121,7 @@ export function segment(lines: readonly SourceLine[]): Outline {
         const blocked =
           active !== null &&
           (active.kind === match?.kind ||
-            (ENTRY_SECTIONS.has(active.kind) && !(separated && match?.strength === "strong" && match.kind !== "skills")) ||
+            (ENTRY_SECTIONS.has(active.kind) && !(match?.strength === "strong" && ((separated && match.kind !== "skills") || (active.kind === "education" && match.kind === "certifications")))) ||
             (active.kind === "skills" && match?.strength !== "strong"));
         const allowed = match && !blocked && (match.strength === "strong" || active === null || active.kind !== "summary");
         if (match && allowed) {
@@ -131,8 +135,36 @@ export function segment(lines: readonly SourceLine[]): Outline {
     push(line);
   }
 
+  // Compact resumes sometimes omit work/education labels before a "Skills:" line.
+  // Recover only the trailing, explicitly dated comma-delimited entries, never the identity/contact header.
+  if (sections[0]?.kind === "skills" && !sections.some(s => s.kind === "experience" || s.kind === "education")) {
+    const compact = recoverCompactEntries(header);
+    if (compact.length) return { header, sections: [...compact, ...sections], inferred: true };
+  }
   if (sections.length === 0) return inferSections(header);
   return { header, sections, inferred: false };
+}
+
+function recoverCompactEntries(header: SourceLine[]): RawSection[] {
+  const recovered: RawSection[] = [];
+  let start = header.length;
+  while (start > 0) {
+    const line = header[start - 1]!;
+    if (line.kind === "blank" || line.kind === "rule") { start--; continue; }
+    if (line.kind !== "text" || line.links.length || /@/.test(line.text)) break;
+    const date = findDateRange(line.text);
+    if (!date || date.index + date.text.length !== line.text.length) break;
+    const prefix = line.text.slice(0, date.index).trim();
+    if (!/^[^,]{2,80},\s*[^,]{2,100},$/.test(prefix)) break;
+    const degree = /^(?:[BM]\.?(?:A|S|Sc|Eng|Tech)\.?|M\.?B\.?A\.?|Ph\.?\s?D\.?|Bachelors?|Masters?|Doctorate|Diploma)\s+/i.test(prefix);
+    const institution = /\b(?:university|college|institute|school|academy|polytechnic|hochschule)\b/i.test(prefix);
+    const kind = degree && institution ? "education" : hasDateRange(line.text) ? "experience" : null;
+    if (!kind) break;
+    recovered.unshift({ kind, title: kind === "experience" ? "Experience" : "Education", lines: [line], level: null, line: line.number });
+    start--;
+  }
+  if (recovered.length) header.splice(start);
+  return recovered;
 }
 
 /**

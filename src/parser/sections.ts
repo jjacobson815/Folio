@@ -52,14 +52,14 @@ const SECTION_ALIASES: Record<KnownSectionKind, { strong: readonly string[]; wea
       "skills", "technical skills", "core competencies", "competencies", "areas of expertise", "expertise",
       "skills & tools", "skills and tools", "technical proficiencies", "proficiencies", "skill set", "skillset",
       "key skills", "core skills", "technical expertise", "tools & technologies", "tools and technologies",
-      "skills & technologies", "skills and technologies", "tech stack", "technology stack",
+      "skills & technologies", "skills and technologies", "tech stack", "technology stack", "skills & tooling",
     ],
     weak: ["technologies", "stack", "toolbox", "toolkit", "tools", "tech", "software"],
   },
   education: {
     strong: [
       "education", "academic background", "academics", "education & training", "education and training",
-      "academic history", "degrees", "formal education", "education & certifications",
+      "academic history", "degrees", "formal education", "education & certifications", "education & credentials",
     ],
     weak: ["training", "qualifications"],
   },
@@ -132,13 +132,32 @@ export function normalizeHeading(title: string): string {
 export function classifySectionTitle(title: string, options: { allowKeywords?: boolean } = {}): SectionMatch | null {
   const normalized = normalizeHeading(title);
   if (!normalized || normalized.length > 48) return null;
-  const exact = ALIAS_INDEX.get(normalized) ?? ALIAS_INDEX.get(normalized.replace(/\s*\(.*\)$/, ""));
+  const exact = ALIAS_INDEX.get(normalized) ?? ALIAS_INDEX.get(normalized.replace(/\s*\(.*\)$/, "")) ??
+    bilingualSectionMatch(normalized);
   if (exact) return exact;
   if (!options.allowKeywords || wordCount(normalized) > 4) return null;
   for (const [pattern, kind] of KEYWORD_RULES) {
     if (pattern.test(normalized)) return { kind, strength: "weak" };
   }
   return null;
+}
+
+/** A known section title followed by a translated label in another script. */
+function bilingualSectionMatch(normalized: string): SectionMatch | undefined {
+  const [primary = "", translated, ...rest] = normalized.split(/\s+\/\s+/);
+  if (!translated || rest.length || !/^[\p{L}\p{M} ]+$/u.test(translated)) return undefined;
+  const anotherScript = Array.from(translated).some(c => /\p{L}/u.test(c) && !/\p{Script_Extensions=Latin}/u.test(c));
+  return anotherScript ? ALIAS_INDEX.get(primary) : undefined;
+}
+
+export function isBilingualSectionTitle(title: string): boolean {
+  return Boolean(bilingualSectionMatch(normalizeHeading(title)));
+}
+
+/** Unambiguous custom headings that must not be swallowed by dated entries. */
+export function isPublicationSectionTitle(title: string): boolean {
+  const normalized = normalizeHeading(title).replace(/\s*\([^)]*\)$/, "");
+  return /^(?:selected )?(?:publications(?:,? patents)?(?: & (?:whitepapers|white papers|patents))?|patents)$/.test(normalized);
 }
 
 export const SECTION_TITLES: Record<KnownSectionKind, string> = {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Resume } from "../../parser/types";
 import { renderSite } from "./render-site";
+import { SITE_ACCENTS, accentColor, sitePrivacyFilter, type SiteAccent } from "./site-options";
 
 const date = (raw: string) => ({ raw, year: null, month: null, isPresent: false });
 
@@ -33,7 +34,7 @@ function tags(html: string): string[] {
 
 describe("offline website export", () => {
   it("renders every section in portfolio order, with safe working contact and project links", () => {
-    const html = renderSite(fixture());
+    const html = renderSite(fixture(), { privacy: { phone: true } });
     const markers = ["<h1", 'id="about"', 'id="experience"', 'id="projects"', 'id="skills"', 'id="credentials"', 'id="extra-1"', 'id="contact"'];
     expect(markers.map((marker) => html.indexOf(marker))).toEqual([...markers.map((marker) => html.indexOf(marker))].sort((a, b) => a - b));
     for (const marker of markers) expect(html).toContain(marker);
@@ -73,7 +74,7 @@ describe("offline website export", () => {
     resume.awards = [{ id: attack, title: attack, issuer: attack, date: date(attack), summary: attack }];
     resume.languages = [{ id: attack, language: attack, fluency: attack }];
     resume.extras = [{ id: attack, title: attack, items: [attack] }];
-    const html = renderSite(resume, { documentTitle: attack });
+    const html = renderSite(resume, { documentTitle: attack, privacy: { phone: true } });
     expect(html).toContain("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");
     expect(html).toContain("&amp;&#39;");
     expect(html).not.toContain(attack);
@@ -89,7 +90,7 @@ describe("offline website export", () => {
       { kind: "link", label: "HTTPS", url: "HTTPS://example.test/b" },
       { kind: "link", label: "mail", url: "mailto:hello@example.test" },
       { kind: "link", label: "phone", url: "tel:+15550199" });
-    const html = renderSite(resume);
+    const html = renderSite(resume, { privacy: { phone: true } });
     const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((match) => match[1]);
     expect(hrefs.every((href) => /^(?:https?:\/\/|mailto:|tel:|#)/i.test(href ?? ""))).toBe(true);
     unsafe.forEach((_, index) => expect(html).toContain("unsafe-" + index));
@@ -122,5 +123,138 @@ describe("offline website export", () => {
     expect(html).toContain('dir="auto">مهندس برمجيات');
     expect(html).toContain('dir="auto">العربية');
     expect(html).toContain(long);
+  });
+});
+
+describe("D09 export privacy", () => {
+  it("defaults phone off but preserves email and location; explicit opt-in restores telephone link", () => {
+    const html = renderSite(fixture());
+    expect(html).not.toContain("+1 555 0100");
+    expect(html).not.toContain("tel:+15550100");
+    expect(html).toContain("mara@example.test");
+    expect(html).toContain("Sample city");
+    expect(renderSite(fixture(), { privacy: { phone: true } })).toContain('href="tel:+15550100"');
+  });
+  it("removes hidden email and telephone from all emitted strings, links and title; locations only from structured fields", () => {
+    const resume = fixture();
+    resume.basics.headline = "Public design | mara@example.test | +1 (555) 0100 | Sample city";
+    resume.basics.summary = ["Email MARA@EXAMPLE.TEST and call +1-555-0100", "Sample city"];
+    resume.basics.contact.website = "https://example.test/?email=mara%40example.test";
+    resume.basics.contact.profiles.push({ network: "website", label: "Phone", handle: "+15550100", url: "tel:+15550100" });
+    resume.projects[0]!.links.push({ kind: "link", label: "Map", url: "https://example.test/Sample%20city" });
+    resume.certifications[0]!.url = "mailto:mara@example.test";
+    resume.extras[0]!.items.push("See Sample city or mara@example.test or +1 555 0100");
+    const before = JSON.stringify(resume);
+    const html = renderSite(resume, { privacy: { phone: false, email: false, location: false }, documentTitle: "Mara | mara@example.test | +15550100 | Sample city" });
+    for (const value of ["mara@example.test", "mara%40example.test", "+1 555 0100", "+15550100", "+1-555-0100", "+1 (555) 0100", "mailto:", "tel:"]) {
+      expect(html.toLowerCase()).not.toContain(value.toLowerCase());
+    }
+    expect(html).not.toContain("Remote");
+    expect(html).toContain("Sample city");
+    expect(html).toContain("https://example.test/Sample%20city");
+    expect(html).toContain("Replay Ledger");
+    expect(html).toContain("Northline Dispatch");
+    expect(JSON.stringify(resume)).toBe(before);
+  });
+  it("never lets a disabled category leak through a different link scheme or percent-encoded text", () => {
+    const resume = fixture();
+    resume.projects[0]!.links.push({kind:"link",label:"Contact",url:"mailto:other@example.test"},{kind:"link",label:"Direct",url:"tel:+15550199"});
+    resume.basics.headline = "Reference mara%2540example.test";
+    const html = renderSite(resume,{privacy:{email:false,phone:false,location:true}});
+    expect(html).not.toMatch(/mailto:|tel:|mara%2540example\.test|other@example\.test/i);
+    expect(html).toContain("Sample city");
+  });
+  it("does not hide unrelated values when only one category is off", () => {
+    const html = renderSite(fixture(), {privacy:{email:false,phone:true,location:true}});
+    expect(html).not.toContain("mara@example.test");
+    expect(html).toContain("tel:+15550100");
+    expect(html).toContain("Sample city");
+  });
+});
+describe("D09 fixed accent palette and precise privacy boundaries", () => {
+  it("every accent meets WCAG AA normal-text contrast against the page background", () => {
+    function luminance(hex: string) {
+      const rgb = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)/255)
+        .map(c => c <= 0.04045 ? c/12.92 : ((c+0.055)/1.055)**2.4);
+      return rgb[0]!*0.2126 + rgb[1]!*0.7152 + rgb[2]!*0.0722;
+    }
+    expect(SITE_ACCENTS).toHaveLength(5);
+    expect(new Set(SITE_ACCENTS.map(a=>a.color)).size).toBe(5);
+    for (const accent of SITE_ACCENTS) {
+      expect((luminance("#fcfcfc")+0.05)/(luminance(accent.color)+0.05)).toBeGreaterThanOrEqual(4.5);
+      expect(renderSite(fixture(),{accent:accent.id})).toContain("--accent: "+accent.color);
+    }
+    expect(accentColor("invalid" as SiteAccent)).toBe(SITE_ACCENTS[0].color);
+    expect(renderSite(fixture(),{accent:"red; background:url(https://evil.test)" as SiteAccent})).not.toContain("evil.test");
+  });
+  it("preserves ordinary short place words and surrounding text", () => {
+    const resume = fixture();
+    resume.basics.contact.location = "US";
+    resume.basics.summary = ["Business status US +1 (555) 0100; preserve this text."];
+    const html = renderSite(resume,{privacy:{location:false,phone:false}});
+    expect(html).toContain("Business status");
+    expect(html).toContain("preserve this text");
+    expect(html).not.toContain("+1 (555) 0100");
+    expect(html).toContain("Business status US");
+  });
+});
+it("blocks the common national phone form but preserves place-name URLs", () => {
+  const resume = fixture();
+  resume.basics.contact.phone = "+1 202-555-0142";
+  resume.basics.summary = ["Call 202-555-0142 to reach me.", "See https://example.test/sample-city"];
+  resume.projects[0]!.links.push({kind:"link",label:"map",url:"https://example.test/sample_city"});
+  const html = renderSite(resume,{privacy:{phone:false,location:false}});
+  expect(html).not.toMatch(/202[\s().-]*555[\s().-]*0142/i);
+  expect(html).toContain("https://example.test/sample-city");
+  expect(html).toContain("https://example.test/sample_city");
+  expect(html).toContain("Call ");
+  expect(html).toContain("to reach me.");
+});
+describe("D09 Claude review: location is a field, not a global string deletion", () => {
+  it("preserves Austin Reed, employer/school titles, email, links and prose while removing structured locations", () => {
+    const resume = fixture();
+    resume.basics.name = "Austin Reed";
+    resume.basics.contact = { ...resume.basics.contact, email:"austin@example.com", location:"Austin",
+      website:"https://example.test/austin", profiles:[] };
+    resume.experience[0] = { ...resume.experience[0]!, role:"Remote Engineer", company:"Boston Consulting Works", location:"Boston",
+      summary:"Built Bostonian access tools and a Remote Desktop client in Austin.", url:"https://example.test/boston" };
+    resume.experience.push({...resume.experience[0]!, id:"e2", role:"Remote Developer", company:"Sample Employer", location:"Remote", summary:"Ordinary sentence about Chicago."});
+    resume.education[0] = {...resume.education[0]!, institution:"University of Chicago", location:"Chicago", details:["Studied in Chicago."]};
+    const before=JSON.stringify(resume);
+    const html=renderSite(resume,{privacy:{location:false,email:true,phone:false}});
+    for(const phrase of ["Austin Reed","Boston Consulting Works","University of Chicago","Remote Engineer","Remote Developer","austin@example.com","https://example.test/austin","https://example.test/boston","Built Bostonian access tools and a Remote Desktop client in Austin.","Ordinary sentence about Chicago.","Studied in Chicago."]) expect(html).toContain(phrase);
+    expect(html).not.toContain('Open to new roles · Austin');
+    expect(html).not.toContain('Boston · Full-time');
+    expect(html).not.toContain('Remote · Full-time');
+    expect(html).not.toContain('University of Chicago · Chicago');
+    const projected=sitePrivacyFilter(resume,{location:false,phone:false,email:true}).sanitizedResume();
+    expect(projected.basics.contact.location).toBeNull();
+    expect(projected.experience.every(e=>e.location===null)).toBe(true);
+    expect(projected.education.every(e=>e.location===null)).toBe(true);
+    expect(projected.basics).toMatchObject({name:"Austin Reed", contact:{email:"austin@example.com", website:"https://example.test/austin"}});
+    expect(JSON.stringify(resume)).toBe(before);
+  });
+  it.each(["Austin, TX", "123 Example Street, Austin, TX"])("removes a verbatim full contact line %s in prose only", location => {
+    const resume=fixture();
+    resume.basics.contact.location=location;
+    resume.basics.summary=["Public intro: "+location+". Built in Austin."];
+    resume.experience[0]!.company="Example Austin Company";
+    resume.experience[0]!.summary="Contact "+location+" for details.";
+    resume.projects[0]!.description="Ordinary Austin words.";
+    const html=renderSite(resume,{privacy:{location:false,email:true}});
+    expect(html).not.toContain(location);
+    expect(html).toContain("Built in Austin.");
+    expect(html).toContain("Example Austin Company");
+    expect(html).toContain("Ordinary Austin words.");
+  });
+  it("leaves a short ambiguous place and location-slug links in prose when the location checkbox is off", () => {
+    const resume=fixture();
+    resume.basics.contact.location="US";
+    resume.basics.summary=["Business status US and US-based work."];
+    resume.projects[0]!.links.push({kind:"link",label:"Map",url:"https://example.test/US"});
+    const html=renderSite(resume,{privacy:{location:false}});
+    expect(html).toContain("Business status US and US-based work.");
+    expect(html).toContain("https://example.test/US");
+    expect(html).not.toContain("Open to new roles · US");
   });
 });

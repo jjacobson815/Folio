@@ -2,6 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/server/auth";
 import { FOLIO_HOST_HEADER, folioRoute, matchesFolioHost, normalizeFolioHost } from "@/lib/folio-host";
 
+import { telemetryPaths } from "@/lib/folio-telemetry";
+
+const productTelemetryPaths = telemetryPaths(process.env.NEXT_PUBLIC_VERCEL_OBSERVABILITY_CLIENT_CONFIG, process.env.NEXT_PUBLIC_VERCEL_OBSERVABILITY_BASEPATH);
+
 function isHubPath(pathname: string): boolean {
   return pathname === "/hub" || pathname.startsWith("/hub/");
 }
@@ -60,7 +64,7 @@ export function proxy(request: NextRequest) {
   const configured = process.env.NEXT_PUBLIC_FOLIO_HOST;
   const requestHost = request.headers.get("host");
   const productHost = matchesFolioHost(requestHost, configured) ? normalizeFolioHost(configured) : null;
-  const route = folioRoute(requestHost, configured, path);
+  const route = folioRoute(requestHost, configured, path, productTelemetryPaths);
   if (route.kind === "deny") {
     return new NextResponse("Not found", { status: 404 });
   }
@@ -77,6 +81,9 @@ export function proxy(request: NextRequest) {
   if (path.startsWith("/_next/static/") || path === "/favicon.ico") return NextResponse.next();
   // Preserve the old matcher exclusions for non-product image and platform assets.
   if (!productHost && (path.startsWith("/_next/image") || path.startsWith("/_vercel"))) return NextResponse.next();
+
+  // Exact telemetry paths do not need a page nonce or product marker.
+  if (productHost && productTelemetryPaths.has(path)) return NextResponse.next();
 
   // Forward only the host we validated,
   // never a client-supplied product marker, so the server page can choose canonical metadata.
@@ -99,5 +106,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Include API and prefetch requests; neither may bypass the product-host allowlist.
-  matcher: ["/:path*"],
+  matcher: ["/((?!_next/static(?:/|$)|favicon\\.ico$).*)"],
 };

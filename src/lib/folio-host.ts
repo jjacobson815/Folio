@@ -1,3 +1,5 @@
+import { DEFAULT_TELEMETRY_PATHS } from "./folio-telemetry";
+
 // Proxy sets this only after checking the incoming Host and removes any client-supplied value.
 export const FOLIO_HOST_HEADER = "x-folio-product-host";
 
@@ -15,12 +17,12 @@ export function matchesFolioHost(requestHost: string | null | undefined, configu
 
 export type FolioRoute = { kind: "pass" } | { kind: "deny" } | { kind: "redirect"; pathname: string };
 
-export function folioRoute(requestHost: string | null, configured: string | undefined, pathname: string): FolioRoute {
+export function folioRoute(requestHost: string | null, configured: string | undefined, pathname: string, telemetry: ReadonlySet<string> = new Set(DEFAULT_TELEMETRY_PATHS)): FolioRoute {
   if (!matchesFolioHost(requestHost, configured)) return { kind: "pass" };
   // The product host is an allowlist, not a growing list of portfolio routes to block.
   if (pathname === "/folio") return { kind: "redirect", pathname: "/" };
   if (pathname === "/demos/folio") return { kind: "redirect", pathname: "/create" };
-  if (["/", "/create", "/folio/opengraph-image", "/api/folio/license", "/refunds", "/privacy", "/favicon.ico"].includes(pathname) ||
-      pathname.startsWith("/_next/static/")) return { kind: "pass" };
+  if (["/", "/create", "/folio/opengraph-image", "/api/folio/license", "/refunds", "/privacy", "/robots.txt", "/sitemap.xml", "/favicon.ico"].includes(pathname) ||
+      pathname.startsWith("/_next/static/") || telemetry.has(pathname)) return { kind: "pass" };
   return { kind: "deny" };
 }

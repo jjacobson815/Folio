@@ -13,7 +13,13 @@ const SHORT_YEAR = String.raw`'\d{2}(?!\d)`;
 const MONTH_NUMBER = String.raw`(?:0?[1-9]|1[0-2])`;
 const PRESENT = String.raw`(?:present|current(?:ly)?|now|today|ongoing|to\s+date|till\s+date|date)`;
 
+const QUARTER = String.raw`Q[1-4]\s+${YEAR}`;
+const US_FULL_DATE = String.raw`${MONTH_NUMBER}/(?:1[3-9]|2\d|3[01])/${YEAR}`;
+const UNKNOWN_END = String.raw`(?:\?{1,3}(?!\?)|unknown|tbd)`;
+
 const TOKEN = [
+  QUARTER,
+  US_FULL_DATE,
   String.raw`(?:${MONTH}|${SEASON})\s*,?\s*(?:${YEAR}|${SHORT_YEAR})`,
   String.raw`${YEAR}\s*[-/.]\s*${MONTH_NUMBER}(?:\s*[-/.]\s*(?:0?[1-9]|[12]\d|3[01]))?(?![\d])`,
   String.raw`${MONTH_NUMBER}\s*[/.]\s*${YEAR}`,
@@ -23,7 +29,7 @@ const TOKEN = [
 
 const SEPARATOR = String.raw`\s*(?:-{1,2}|–|—|―|‒|to|until|till|through|thru|→|->|~)\s*`;
 
-const RANGE_RE = new RegExp(String.raw`(?<![\w'])(${TOKEN})${SEPARATOR}(${TOKEN}|${PRESENT})(?![\w])`, "i");
+const RANGE_RE = new RegExp(String.raw`(?<![\w'])(${TOKEN})${SEPARATOR}(${TOKEN}|${PRESENT}|${UNKNOWN_END})(?![\w])`, "i");
 const SINCE_RE = new RegExp(String.raw`(?<![\w])(?:since|from)\s+(${TOKEN})(?![\w])`, "i");
 const OPEN_RANGE_RE = new RegExp(String.raw`(?<![\w'])(${TOKEN})\s*(?:-|–|—)\s*(?=$|[)\]|,])`, "i");
 const SINGLE_RE = new RegExp(String.raw`(?<![\w'])(${TOKEN})(?![\w])`, "i");
@@ -47,6 +53,13 @@ export function parseDateToken(input: string): DateValue | null {
   const raw = input.trim().replace(/[.,]$/, "");
   if (!raw) return null;
   if (PRESENT_ONLY.test(raw)) return { raw, year: null, month: null, isPresent: true };
+
+  if (/^(?:\?{1,3}|unknown|tbd)$/i.test(raw)) return { raw, year: null, month: null, isPresent: false };
+  const quarter = /^Q([1-4])\s+((?:19|20)\d{2})$/i.exec(raw);
+  if (quarter) return { raw, year: Number(quarter[2]), month: null, isPresent: false };
+  // Only recognize an unambiguous month/day/year (day > 12). Do not guess an ambiguous locale.
+  const usDate = /^(0?[1-9]|1[0-2])\/(1[3-9]|2\d|3[01])\/((?:19|20)\d{2})$/.exec(raw);
+  if (usDate) return { raw, year: Number(usDate[3]), month: Number(usDate[1]), isPresent: false };
 
   let match = /^([a-z]+)\.?\s*,?\s*('?\d{2}|\d{4})$/i.exec(raw);
   if (match) {
@@ -150,6 +163,7 @@ export function coerceDate(value: unknown): DateValue | null {
 export function formatDate(value: DateValue | null): string {
   if (!value) return "";
   if (value.isPresent) return "Present";
+  if (/^Q[1-4]\s+(?:19|20)\d{2}$/i.test(value.raw)) return value.raw.toUpperCase();
   const season = /^(spring|summer|fall|autumn|winter)\b/i.exec(value.raw);
   if (season && value.year !== null) return `${(season[1] ?? "").charAt(0).toUpperCase()}${(season[1] ?? "").slice(1).toLowerCase()} ${value.year}`;
   if (value.year !== null && value.month !== null) return `${MONTH_LABELS[value.month - 1] ?? ""} ${value.year}`.trim();
@@ -168,6 +182,8 @@ export function formatRange(range: DateRange | null): string {
 function toMonthIndex(value: DateValue, fallbackMonth: number, now: Date): number | null {
   if (value.isPresent) return now.getFullYear() * 12 + now.getMonth();
   if (value.year === null) return null;
+  const quarter = /^Q([1-4])\s+(?:19|20)\d{2}$/i.exec(value.raw);
+  if (quarter) return value.year * 12 + (Number(quarter[1]) - 1) * 3 + (fallbackMonth === 12 ? 2 : 0);
   return value.year * 12 + ((value.month ?? fallbackMonth) - 1);
 }
 

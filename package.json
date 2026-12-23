@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/sync-db-schema.mjs --vercel-only && next build",
+    "vercel-build": "node scripts/sync-db-schema.mjs --apply && next build",
+    "db:sync": "node scripts/sync-db-schema.mjs --apply",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
@@ -13,6 +15,8 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",

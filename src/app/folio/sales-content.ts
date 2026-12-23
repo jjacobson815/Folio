@@ -3,8 +3,8 @@ import { renderSite } from "@/export/site/render-site";
 import { parseResume } from "@/parser";
 import { checkoutHref } from "@/lib/folio-checkout";
 
-export const SALES_TITLE = "Turn your résumé into a website you own";
-export const SALES_DESCRIPTION = "Try Folio's free résumé preview, then download a standalone portfolio website for $19 once. Host the file wherever you choose.";
+export const SALES_TITLE = "A portfolio website you can keep.";
+export const SALES_DESCRIPTION = "Turn your résumé into a portfolio you can preview for free. Download one standalone HTML file for a one-time price of $19, and host it wherever you choose.";
 
 export function isSalesEnabled(flag: string | undefined): boolean {
   return flag === "true";
@@ -33,7 +33,7 @@ export function salesMetadata(productHost: string | null): Metadata {
   return {
     metadataBase: productHost ? new URL("https://" + productHost) : salesMetadataBase(process.env.NEXT_PUBLIC_SITE_URL),
     alternates: { canonical: productHost ? "/" : "/folio" },
-    title: "Folio | Download your own portfolio website",
+    title: "Folio | A portfolio website you can keep",
     description: SALES_DESCRIPTION,
     openGraph: { title: SALES_TITLE, description: SALES_DESCRIPTION, type: "website", images: [image] },
     twitter: { card: "summary_large_image", title: SALES_TITLE, description: SALES_DESCRIPTION, images: [image.url] },

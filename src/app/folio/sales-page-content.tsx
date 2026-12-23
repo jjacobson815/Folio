@@ -3,18 +3,18 @@ import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { checkoutHref, isSalesEnabled, SAMPLE_RESUME, sampleWebsite, SALES_TITLE, BUYER_STEPS, POLICY_LINKS } from "./sales-content";
 const features = [
-  ["One HTML file", "A complete, standalone website made from your résumé, with a clean minimal design."],
-  ["Keep your copy", "Save the file, edit it yourself or move it to a different host. It works offline."],
-  ["Phone and print ready", "The exported layout adapts to smaller screens and printing."],
+  ["One ready-to-open file", "Your experience, projects, skills and contact details, organized into a standalone HTML portfolio. Open it in a browser."],
+  ["Yours to keep", "Save your website, edit its HTML or move it to another static host. The file works offline."],
+  ["Made to be read", "A clean layout that adapts to small screens and print, with no scripts or remote styles in the exported file."],
 ];
 
 const faq = [
-  ["Can I try it before paying?", "Yes. Open the free demo, paste your résumé or use a sample, and see the portfolio preview."],
-  ["What am I buying?", "A standalone HTML website download, not a subscription or managed hosting plan."],
-  ["Can I host it anywhere?", "You can upload the HTML file to a static web host or your own server. Hosting and custom domains are separate from Folio."],
-  ["Does the file work without the internet?", "Yes. The exported HTML includes its styles and uses system fonts; external links themselves still need an internet connection."],
-  ["Can I update my website?", "You own the downloaded file and can edit its HTML yourself. Review what you want to share before publishing."],
-  ["Will this guarantee a job?", "No. Folio helps you present what you have done; it cannot guarantee interviews, offers or other outcomes."],
+  ["Can I see mine before paying?", "Yes. Paste your résumé into the free editor or try a sample. Check the result and edit the text before buying."],
+  ["What does $19 pay for?", "The one-time website download, not a subscription, hosting plan or managed update service."],
+  ["Where can I put the file?", "Open it on your device, upload it to a static web host or put it on your own server. Hosting and domains are separate from Folio."],
+  ["Will the file work offline?", "Yes. The HTML contains its styles and uses system fonts. Following an external link still requires an internet connection."],
+  ["Can I keep it up to date?", "Edit the file yourself or use Folio to prepare another download with an active license. Review your information before you publish it."],
+  ["Does it guarantee a job?", "No. Folio helps present your experience; it does not promise interviews, job offers or other outcomes."],
 ];
 
 function DemoLink({ href, className = "" }: { href: "/create" | "/demos/folio"; className?: string }) {
@@ -34,14 +34,14 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
           <Button asChild variant="outline"><Link href={demoHref}>Free preview</Link></Button>
         </header>
         <section className="py-14 sm:py-20" aria-labelledby="hero-title">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Résumés into real websites</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">One file. One-time purchase.</p>
           <h1 id="hero-title" className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl">{SALES_TITLE}</h1>
-          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">Paste your résumé, see a real portfolio, and take the website file with you when you are ready. No hosting subscription required.</p>
+          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">Start with your résumé. See your portfolio for free, then download one HTML file for $19 once. Open it on your device or host it wherever you choose.</p>
           <div className="mt-7 flex flex-wrap items-center gap-4"><DemoLink href={demoHref} /><a className="text-sm font-medium underline decoration-border underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring" href="#example">See the example</a></div>
         </section>
         <section id="example" className="border-t py-12" aria-labelledby="example-title">
-          <h2 id="example-title" className="text-2xl font-semibold tracking-tight">From résumé text to website</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">One invented example, rendered using Folio&apos;s actual website export.</p>
+          <h2 id="example-title" className="text-2xl font-semibold tracking-tight">See what changes</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">A fictional résumé, followed by the actual Folio HTML export.</p>
           <div className="mt-6 grid min-w-0 gap-4 md:grid-cols-2">
             <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
               <h3 className="border-b bg-muted px-4 py-3 text-sm font-medium">Before · plain text</h3>
@@ -55,20 +55,21 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
         </section>
         <section className="border-t py-12" aria-labelledby="includes-title">
           <h2 id="includes-title" className="text-2xl font-semibold tracking-tight">What you get</h2>
+          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">For job seekers and independent professionals, including people in education, health care, trades or design as well as software. Your résumé is processed locally in the public editor; the purchase key is verified separately.</p>
           <ul className="mt-6 grid gap-4 sm:grid-cols-3">{features.map(([title, detail]) => <li key={title} className="rounded-xl border bg-card p-5"><h3 className="font-semibold">{title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{detail}</p></li>)}</ul>
         </section>
         <section className="border-t py-12" aria-labelledby="hosting-title">
-          <h2 id="hosting-title" className="text-2xl font-semibold tracking-tight">Your file. Your hosting.</h2>
+          <h2 id="hosting-title" className="text-2xl font-semibold tracking-tight">Put your own file to work</h2>
           <ol className="mt-5 grid gap-4 sm:grid-cols-3">
             {["Paste your résumé and check the preview.", "Download the standalone website file.", "Open it locally or upload it to a static host."].map((step, i) => <li key={step} className="flex items-start gap-3 rounded-xl border p-4"><span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold">{i + 1}</span><span className="text-sm leading-relaxed">{step}</span></li>)}
           </ol>
-          <p className="mt-4 text-sm text-muted-foreground">A hosting account or custom domain may cost extra, depending on your chosen provider.</p>
+          <p className="mt-4 text-sm text-muted-foreground">Folio does not supply hosting or a domain. Your chosen provider may charge separately.</p>
         </section>
         <section className="border-t py-12" aria-labelledby="price-title">
           <div className="rounded-2xl border bg-card p-6 sm:p-9">
-            <h2 id="price-title" className="text-2xl font-semibold tracking-tight">One-time website download</h2>
+            <h2 id="price-title" className="text-2xl font-semibold tracking-tight">One purchase. Your website file.</h2>
             <p className="mt-5 text-5xl font-semibold tracking-tight">$19<span className="ml-2 text-base font-normal text-muted-foreground">one time</span></p>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Try the preview for free first. The purchase is for the standalone HTML download. Hosting is not included.</p>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Preview before paying. You are buying the standalone file, not hosting, an update service or a promise of a job.</p>
             <div className="mt-6 flex flex-wrap gap-3">
               {checkout && <Button asChild className="h-auto min-h-11 px-5 py-3"><a href={checkout} rel="noreferrer">Buy the website download</a></Button>}
               <DemoLink href={demoHref} />
@@ -84,10 +85,10 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
           <p className="mt-4 text-sm text-muted-foreground">Already have a key? <Link href={demoHref} className="font-medium underline underline-offset-4">Open the editor</Link> to download your website.</p>
         </section>
         <section className="border-t py-12" aria-labelledby="faq-title">
-          <h2 id="faq-title" className="text-2xl font-semibold tracking-tight">Common questions</h2>
+          <h2 id="faq-title" className="text-2xl font-semibold tracking-tight">Before you buy</h2>
           <div className="mt-6 divide-y rounded-xl border">{faq.map(([q,a]) => <details key={q} className="px-5 py-4"><summary className="cursor-pointer font-medium focus-visible:ring-2 focus-visible:ring-ring">{q}</summary><p className="mt-3 text-sm leading-relaxed text-muted-foreground">{a}</p></details>)}</div>
         </section>
-        <footer className="flex flex-wrap items-center justify-between gap-4 border-t py-8"><p className="text-sm text-muted-foreground">See what your résumé can become.</p><div className="flex flex-wrap items-center gap-4">{POLICY_LINKS.map(({href, label}) => <Link key={href} href={href} className="text-sm underline underline-offset-4">{label}</Link>)}<DemoLink href={demoHref} /></div></footer>
+        <footer className="flex flex-wrap items-center justify-between gap-4 border-t py-8"><p className="text-sm text-muted-foreground">Start with your experience. Keep the result.</p><div className="flex flex-wrap items-center gap-4">{POLICY_LINKS.map(({href, label}) => <Link key={href} href={href} className="text-sm underline underline-offset-4">{label}</Link>)}<DemoLink href={demoHref} /></div></footer>
       </div>
     </main>
   );

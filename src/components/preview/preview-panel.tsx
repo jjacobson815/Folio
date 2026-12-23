@@ -7,6 +7,7 @@ import { PortfolioView } from "@/components/portfolio/portfolio-view";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn, vanityDomain } from "@/lib/utils";
+import type { EditJobControl } from "@/components/workspace/job-editor";
 import type { ParseResult } from "@/parser";
 import { usePortfolioStore, type PreviewDevice } from "@/store/portfolio-store";
 
@@ -70,7 +71,7 @@ function DeviceSwitcher() {
  * Memoised so the urgent (keystroke) render skips it: `result` is the previous deferred parse by reference and
  * `isStale` only flips at the start/end of a burst. The heavy <PortfolioView> below is memoised separately.
  */
-export const PreviewPanel = memo(function PreviewPanel({ result, isStale }: { result: ParseResult; isStale: boolean }) {
+export const PreviewPanel = memo(function PreviewPanel({ result, isStale, editJobControl }: { result: ParseResult; isStale: boolean; editJobControl?: EditJobControl }) {
   const theme = usePortfolioStore((state) => state.theme);
   const device = usePortfolioStore((state) => state.device);
 
@@ -111,7 +112,7 @@ export const PreviewPanel = memo(function PreviewPanel({ result, isStale }: { re
               <EmptyPortfolio />
             ) : (
               // Keyed by theme: switching design systems remounts the tree so its entry animations replay.
-              <PortfolioView key={theme} resume={result.resume} stats={result.stats} themeId={theme} />
+              <PortfolioView key={theme} resume={result.resume} stats={result.stats} themeId={theme} editJobControl={editJobControl} />
             )}
           </div>
         </div>

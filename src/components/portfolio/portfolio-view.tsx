@@ -25,6 +25,7 @@ export interface PortfolioViewProps {
   hideNav?: boolean;
   projectsSlot?: ReactNode;
   heroOverride?: HeroOverride;
+  editJobControl?: (index: number) => ReactNode;
 }
 
 /**
@@ -40,6 +41,7 @@ export const PortfolioView = memo(function PortfolioView({
   hideNav = false,
   projectsSlot,
   heroOverride,
+  editJobControl,
 }: PortfolioViewProps) {
   const theme = THEMES[themeId];
   const hasAbout = resume.basics.summary.length > 1;
@@ -77,7 +79,7 @@ export const PortfolioView = memo(function PortfolioView({
         <main className="mx-auto max-w-5xl px-5 @3xl:px-10">
           <HeroSection resume={resume} stats={stats} heroOverride={heroOverride} />
           {hasAbout ? <AboutSection resume={resume} index={numberOf("about")} /> : null}
-          {resume.experience.length ? <ExperienceSection items={resume.experience} index={numberOf("experience")} /> : null}
+          {resume.experience.length ? <ExperienceSection items={resume.experience} index={numberOf("experience")} editJobControl={editJobControl} /> : null}
           {projectsSlot ?? (resume.projects.length ? <ProjectsSection items={resume.projects} index={numberOf("projects")} /> : null)}
           {resume.skills.length ? <SkillsSection groups={resume.skills} index={numberOf("skills")} /> : null}
           {hasCredentials ? <CredentialsSection resume={resume} index={numberOf("credentials")} /> : null}

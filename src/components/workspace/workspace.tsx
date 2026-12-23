@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { findJobEdits } from "@/parser/job-edit";
+import { JobEditor, matchesDocument, type OpenJob, type JobUndo } from "./job-editor";
 import { recordFirstResumeParsed } from "@/lib/folio-funnel";
 import { SAMPLES } from "@/lib/samples";
 import { EditorPanel } from "@/components/editor/editor-panel";
@@ -16,6 +18,21 @@ function HydratedWorkspace() {
   // One parse per deferred source value; both panes receive the same immutable ParseResult.
   const { result, parsedSource, isStale } = useResumeDocument();
   const syncDocumentName = usePortfolioStore((state) => state.syncDocumentName);
+  const activeDocumentId = usePortfolioStore(state => state.activeDocumentId);
+  const preference = usePortfolioStore(state => state.formatPreference);
+  const [openJob, setOpenJob] = useState<OpenJob | null>(null);
+  const [undo, setUndo] = useState<JobUndo | null>(null);
+  const edits = useMemo(() => findJobEdits(parsedSource, result), [parsedSource, result]);
+  const editControl = useCallback((index: number) => {
+    const edit = edits.find(job => job.index === index);
+    if (!edit || isStale) return null;
+    return <button type="button" className="mt-2 inline-flex rounded-md border border-current px-2 py-1 text-xs font-semibold underline-offset-2 hover:underline focus-visible:outline-2 print:hidden"
+      aria-label={`Edit this job: ${edit.fields.role || edit.fields.company || "Job " + (index + 1)}`}
+      onClick={event => {
+        const snapshot = { source: parsedSource, preference, documentId: activeDocumentId };
+        if (matchesDocument(snapshot)) setOpenJob({ ...snapshot, edit, trigger: event.currentTarget });
+      }}>Edit this job</button>;
+  }, [edits, isStale, parsedSource, preference, activeDocumentId]);
   const name = result.resume.basics.name;
   const meaningfulParse = !result.isEmpty && Boolean(name || result.stats.sections);
   // A preloaded built-in sample is not a visitor résumé, and stale deferred results are not new parses.
@@ -33,7 +50,17 @@ function HydratedWorkspace() {
     <TooltipProvider delayDuration={350} skipDelayDuration={150}>
       <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
         <TopBar result={result} />
-        <SplitView editor={<EditorPanel result={result} parsedSource={parsedSource} isStale={isStale} />} preview={<PreviewPanel result={result} isStale={isStale} />} />
+        {undo && !isStale && parsedSource === undo.after && activeDocumentId === undo.documentId && preference === undo.preference ? (
+          <div role="status" className="flex shrink-0 items-center justify-between gap-2 border-b bg-brand/10 px-4 py-2 text-sm print:hidden">
+            <span>Job updated.</span>
+            <button className="font-semibold underline underline-offset-2 focus-visible:outline-2" type="button" onClick={() => {
+              if (matchesDocument(undo, undo.after)) usePortfolioStore.getState().setSource(undo.source);
+              setUndo(null);
+            }}>Undo this change</button>
+          </div>
+        ) : null}
+        <SplitView editor={<EditorPanel result={result} parsedSource={parsedSource} isStale={isStale} jobEdits={edits} editJobControl={editControl} />} preview={<PreviewPanel result={result} isStale={isStale} editJobControl={editControl} />} />
+        {openJob ? <JobEditor session={openJob} onClose={() => setOpenJob(null)} onSaved={setUndo} /> : null}
       </div>
     </TooltipProvider>
   );

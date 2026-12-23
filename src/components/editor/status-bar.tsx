@@ -3,6 +3,8 @@
 import { CircleAlert, CircleCheck, CircleX, Info, Lightbulb, RotateCcw, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import type { JobEdit } from "@/parser/job-edit";
+import type { EditJobControl } from "@/components/workspace/job-editor";
 import type { Diagnostic, ParseResult } from "@/parser";
 import type { ImportState } from "@/store/import-action";
 import { usePortfolioStore } from "@/store/portfolio-store";
@@ -110,7 +112,7 @@ function ImportErrorBanner({ state }: { state: ImportState }) {
   );
 }
 
-export function StatusBar({ result, importState, importReview, open, onOpenChange }: { result: ParseResult; importState: ImportState; importReview: Diagnostic[]; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function StatusBar({ result, importState, importReview, open, onOpenChange, jobEdits, editJobControl }: { result: ParseResult; importState: ImportState; importReview: Diagnostic[]; open: boolean; onOpenChange: (open: boolean) => void; jobEdits: JobEdit[]; editJobControl: EditJobControl }) {
   const diagnostics = [...importReview, ...result.diagnostics];
   const focusLine = usePortfolioStore((state) => state.focusLine);
   const problems = diagnostics.filter((diagnostic) => diagnostic.level !== "info");
@@ -160,6 +162,8 @@ export function StatusBar({ result, importState, importReview, open, onOpenChang
                   {diagnostics.map((diagnostic, index) => {
                     const { icon: Icon, className } = LEVEL_STYLES[diagnostic.level];
                     const line = diagnostic.line;
+                    const job = line !== null && /^import-review-(employer|dates|title|company|bullets)$/.test(diagnostic.code)
+                      ? jobEdits.find(edit => line >= edit.firstLine && line <= edit.lastLine) : undefined;
                     return (
                       <li key={`${diagnostic.code}-${index}`}>
                         <button
@@ -173,6 +177,7 @@ export function StatusBar({ result, importState, importReview, open, onOpenChang
                           <span className="min-w-0 flex-1 leading-relaxed">{diagnostic.message}</span>
                           {line !== null ? <span className="shrink-0 font-mono text-muted-foreground">L{line}</span> : null}
                         </button>
+                        {job ? <div className="px-8">{editJobControl(job.index)}</div> : null}
                       </li>
                     );
                   })}

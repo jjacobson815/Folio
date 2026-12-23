@@ -1,0 +1,101 @@
+"use client";
+
+import { useRef, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { rewriteJob, type JobEdit, type JobFields } from "@/parser/job-edit";
+import { usePortfolioStore } from "@/store/portfolio-store";
+import type { FormatPreference } from "@/parser";
+
+interface Snapshot {
+  source: string;
+  preference: FormatPreference;
+  documentId: string | null;
+}
+export interface OpenJob extends Snapshot { edit: JobEdit; trigger: HTMLElement }
+export interface JobUndo extends Snapshot { after: string }
+
+export type EditJobControl = (index: number) => ReactNode;
+
+export function matchesDocument(snapshot: Snapshot, source = snapshot.source) {
+  const state = usePortfolioStore.getState();
+  return state.source === source && state.activeDocumentId === snapshot.documentId && state.formatPreference === snapshot.preference;
+}
+
+const inputClass = "min-w-0 w-full rounded-md border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const fields = [["role", "Job title"], ["company", "Employer"], ["location", "Location"], ["start", "Start date"], ["end", "End date"]] as const;
+
+export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onClose: () => void; onSaved: (undo: JobUndo) => void }) {
+  const [draft, setDraft] = useState<JobFields>(session.edit.fields);
+  const [error, setError] = useState("");
+  const [bullets, setBullets] = useState(() => draft.highlights.map((text, id) => ({ id, text })));
+  const nextId = useRef(bullets.length);
+  function move(index: number, offset: number) {
+    setBullets(previous => {
+      const next = [...previous];
+      [next[index], next[index + offset]] = [next[index + offset]!, next[index]!];
+      return next;
+    });
+  }
+  function save() {
+    if (!matchesDocument(session)) {
+      setError("The résumé changed while this form was open. Close it and open the job again.");
+      return;
+    }
+    const result = rewriteJob(session.source, session.preference, session.edit.index, { ...draft, highlights: bullets.map(b => b.text) });
+    if (!result.ok) { setError(result.reason); return; }
+    if (result.source !== session.source) {
+      const { source, documentId, preference } = session;
+      usePortfolioStore.getState().setSource(result.source);
+      onSaved({ source, documentId, preference, after: result.source });
+    }
+    onClose();
+  }
+  const present = /^(present|current(?:ly)?|now|today|ongoing|to date|till date|date)$/i.test(draft.end);
+  return (
+    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+      <DialogContent className="max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain print:hidden"
+        onCloseAutoFocus={e => { e.preventDefault(); session.trigger.focus(); }}>
+        <DialogTitle>Edit this job</DialogTitle>
+        <DialogDescription>Correct the information in your résumé. Other jobs and sections stay the same.</DialogDescription>
+        <form className="grid min-w-0 gap-3" onSubmit={e => { e.preventDefault(); save(); }}>
+          {fields.map(([key, label]) => (
+            <label key={key} className="grid gap-1 text-sm font-medium">
+              {label}
+              <input className={inputClass} value={draft[key]} disabled={key === "end" && present}
+                placeholder={key === "start" || key === "end" ? "e.g. Jan 2020" : undefined}
+                onChange={e => setDraft(old => ({ ...old, [key]: e.target.value }))} />
+            </label>
+          ))}
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={present} onChange={e => setDraft(old => ({ ...old, end: e.target.checked ? "Present" : "" }))} />
+            I still work here (Present)
+          </label>
+          <fieldset className="min-w-0 space-y-3">
+            <legend className="text-sm font-semibold">Bullet points</legend>
+            {bullets.map((bullet, index) => (
+              <div key={bullet.id} className="min-w-0 rounded-md border p-2">
+                <label className="grid gap-1 text-xs font-medium">
+                  Bullet {index + 1}
+                  <textarea rows={2} className={inputClass} value={bullet.text}
+                    onChange={e => setBullets(old => old.map(b => b.id === bullet.id ? { ...b, text: e.target.value.replace(/[\r\n]+/g, " ") } : b))} />
+                </label>
+                <div className="mt-2 flex flex-wrap gap-1">
+                  <Button size="sm" variant="outline" type="button" aria-label={"Move bullet " + (index + 1) + " up"} disabled={index === 0} onClick={() => move(index, -1)}>Move up</Button>
+                  <Button size="sm" variant="outline" type="button" aria-label={"Move bullet " + (index + 1) + " down"} disabled={index === bullets.length - 1} onClick={() => move(index, 1)}>Move down</Button>
+                  <Button size="sm" variant="ghost" type="button" aria-label={"Remove bullet " + (index + 1)} onClick={() => setBullets(old => old.filter(b => b.id !== bullet.id))}>Remove</Button>
+                </div>
+              </div>
+            ))}
+            <Button variant="outline" type="button" onClick={() => { const id = nextId.current++; setBullets(old => [...old, { id, text: "" }]); }}>Add bullet</Button>
+          </fieldset>
+          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+          <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t bg-popover py-2">
+            <Button variant="outline" type="button" onClick={onClose}>Cancel</Button>
+            <Button variant="brand" type="submit">Save job</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

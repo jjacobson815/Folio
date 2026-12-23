@@ -488,6 +488,30 @@ function splitTwoColumnItems(
   return bestGutter ? { header: bestGutter.header, left: bestGutter.left, right: bestGutter.right } : null;
 }
 
+/** Drop only an explicit page-number line in the physical footer of a multi-page PDF.
+ * Numeric dates, body text and ambiguous bare numbers are intentionally retained. */
+function withoutPageFooter(items: PositionedItem[], bottom: number, top: number, page: number, total: number): PositionedItem[] {
+  if (total < 2) return items;
+  const footer = items.filter(item => item.y <= bottom + Math.min(72, (top - bottom) * 0.1));
+  const numbers = groupItemsIntoLines(footer, []).filter(line => {
+    const text = line.text.trim();
+    return new RegExp(`^page\\s+${page}(?:\\s+(?:of|/)\\s*${total})?$`, "i").test(text)
+      || new RegExp(`^${page}\\s*/\\s*${total}$`).test(text);
+  });
+  return items.filter(item => !numbers.some(line => Math.abs(item.y - line.y) <= Math.max(2.5, item.height * 0.4)));
+}
+
+/** A repeated compact contact header is pagination, not a new job.
+ * Keep page one's header; remove subsequent exact copies only at the start of a page.
+ * Never guess based on a name alone, or remove similarly worded body text. */
+function removeRepeatedContactHeaders(pages: readonly string[]): string[] {
+  const header = pages[0]?.split("\n\n")[0] ?? "";
+  const lines = header.split("\n");
+  if (lines.length < 2 || lines.length > 4 || !/[^\s@]+@[^\s@]+\.[^\s@]+/.test(header)) return [...pages];
+  return pages.map((page, index) => index > 0 && page.startsWith(header + "\n\n")
+    ? page.slice(header.length).trimStart() : page);
+}
+
 /** Extracts layout-aware text (preserving lines, section breaks, links and columns) from a `.pdf` ArrayBuffer. */
 export async function extractTextFromPdf(buffer: ArrayBuffer): Promise<string> {
   if (buffer.byteLength === 0) throw new DocumentImportError("no-text", "PDF file is empty.");
@@ -519,7 +543,7 @@ export async function extractTextFromPdf(buffer: ArrayBuffer): Promise<string> {
         links.push({ rect, url: annot.url });
       }
 
-      const items: PositionedItem[] = [];
+      let items: PositionedItem[] = [];
       for (const rawItem of textContent.items) {
         if (!("str" in rawItem) || !rawItem.str.trim()) continue;
         const transform = rawItem.transform;
@@ -530,6 +554,7 @@ export async function extractTextFromPdf(buffer: ArrayBuffer): Promise<string> {
         items.push({ str: rawItem.str, x, y, width, height });
       }
 
+      items = withoutPageFooter(items, page.view[1] ?? 0, page.view[3] ?? 792, pageNumber, pdf.numPages);
       if (!items.length) continue;
 
       const columns = splitTwoColumnItems(items);
@@ -546,7 +571,7 @@ export async function extractTextFromPdf(buffer: ArrayBuffer): Promise<string> {
       }
     }
 
-    const joined = pageTexts.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
+    const joined = removeRepeatedContactHeaders(pageTexts).join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
     if (!joined) {
       throw new DocumentImportError("no-text", "No selectable text found in PDF.");
     }

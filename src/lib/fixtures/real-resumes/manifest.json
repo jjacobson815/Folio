@@ -1,0 +1,422 @@
+[
+  {
+    "file": "01-single.pdf",
+    "layout": "single",
+    "name": "Avery Sample",
+    "email": "avery@example.test",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Backend Engineer",
+        "company": "Example Studio",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Developer",
+        "company": "Sample Systems",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Example College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "React"
+    ],
+    "scanned": false,
+    "phone": null,
+    "website": null
+  },
+  {
+    "file": "02-sidebar.pdf",
+    "layout": "sidebar",
+    "name": "Morgan Sample",
+    "email": "morgan@example.test",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Nurse",
+        "company": "Example Hospital",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Care Assistant",
+        "company": "Sample Clinic",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Example College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Care planning"
+    ],
+    "scanned": false,
+    "phone": null,
+    "website": null
+  },
+  {
+    "file": "03-right-aligned.pdf",
+    "layout": "right-aligned",
+    "name": "Casey Sample",
+    "email": "casey@example.test",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Cook",
+        "company": "Example Diner",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Chef",
+        "company": "Sample Kitchen",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Example College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Food safety",
+      "Menu planning",
+      "Inventory"
+    ],
+    "scanned": false,
+    "phone": null,
+    "website": null
+  },
+  {
+    "file": "04-two-page.pdf",
+    "layout": "two-page",
+    "name": "Riley Sample",
+    "email": "riley@example.test",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Welder",
+        "company": "Example Steel Works",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Fabricator",
+        "company": "Sample Metal Works",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Example College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Arc welding",
+      "Blueprint reading",
+      "Quality inspection"
+    ],
+    "scanned": false,
+    "phone": null,
+    "website": null
+  },
+  {
+    "file": "05-unusual-bullets.pdf",
+    "layout": "unusual-bullets",
+    "name": "Jordan Sample",
+    "email": "jordan@example.test",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Teacher",
+        "company": "Example School",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Tutor",
+        "company": "Sample Academy",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Example College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Lesson planning",
+      "Classroom management",
+      "Assessment"
+    ],
+    "scanned": false,
+    "phone": null,
+    "website": null
+  },
+  {
+    "file": "06-scanned.pdf",
+    "layout": "scanned",
+    "name": "Taylor Sample",
+    "email": "taylor@example.test",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Driver",
+        "company": "Example Logistics",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Delivery Driver",
+        "company": "Sample Transport",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Example College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Route planning",
+      "Vehicle inspection",
+      "Customer service"
+    ],
+    "scanned": true,
+    "phone": null,
+    "website": null
+  },
+  {
+    "file": "07-single.docx",
+    "layout": "single",
+    "name": "Cameron Sample",
+    "email": "cameron@example.test",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Accountant",
+        "company": "Example Finance Group",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Bookkeeper",
+        "company": "Sample Accounts",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Example College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Budgeting",
+      "Reconciliation",
+      "Excel"
+    ],
+    "scanned": false,
+    "phone": null,
+    "website": null
+  },
+  {
+    "file": "08-two-column-table.docx",
+    "layout": "two-column-table",
+    "name": "Drew Sample",
+    "email": "drew@example.test",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Nurse",
+        "company": "Example Hospital",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Care Assistant",
+        "company": "Sample Clinic",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Example College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Care planning"
+    ],
+    "scanned": false,
+    "phone": null,
+    "website": null
+  },
+  {
+    "file": "09-row-table.docx",
+    "layout": "row-table",
+    "name": "Hayden Sample",
+    "email": "hayden@example.test",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Developer",
+        "company": "Example Systems",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Engineer",
+        "company": "Sample Studio",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Example College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "TypeScript",
+      "React",
+      "PostgreSQL"
+    ],
+    "scanned": false,
+    "phone": null,
+    "website": null
+  },
+  {
+    "file": "10-two-page.docx",
+    "layout": "two-page",
+    "name": "Quinn Sample",
+    "email": "quinn@example.test",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Chef",
+        "company": "Example Restaurant",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Cook",
+        "company": "Sample Caf\u00e9",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Example College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Food safety",
+      "Menu planning",
+      "Inventory"
+    ],
+    "scanned": false,
+    "phone": null,
+    "website": null
+  },
+  {
+    "file": "11-right-aligned.docx",
+    "layout": "right-aligned",
+    "name": "Parker Sample",
+    "email": "parker@example.test",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Welder",
+        "company": "Example Steel Works",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Fabricator",
+        "company": "Sample Metal Works",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Example College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Arc welding",
+      "Blueprint reading",
+      "Quality inspection"
+    ],
+    "scanned": false,
+    "phone": null,
+    "website": null
+  },
+  {
+    "file": "12-unusual-bullets.docx",
+    "layout": "unusual-bullets",
+    "name": "Robin Sample",
+    "email": "robin@example.test",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Teacher",
+        "company": "Example School",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Tutor",
+        "company": "Sample Academy",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Example College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Lesson planning",
+      "Classroom management",
+      "Assessment"
+    ],
+    "scanned": false,
+    "phone": null,
+    "website": null
+  }
+]

@@ -33,7 +33,7 @@ function HydratedWorkspace() {
     <TooltipProvider delayDuration={350} skipDelayDuration={150}>
       <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
         <TopBar result={result} />
-        <SplitView editor={<EditorPanel result={result} />} preview={<PreviewPanel result={result} isStale={isStale} />} />
+        <SplitView editor={<EditorPanel result={result} parsedSource={parsedSource} isStale={isStale} />} preview={<PreviewPanel result={result} isStale={isStale} />} />
       </div>
     </TooltipProvider>
   );

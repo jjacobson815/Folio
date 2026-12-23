@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FolioSalesEvents } from "./sales-events";
 import { Button } from "@/components/ui/button";
 import { checkoutHref, isSalesEnabled, SAMPLE_RESUME, sampleWebsiteFrame, SALES_TITLE, BUYER_STEPS, POLICY_LINKS } from "./sales-content";
 const features = [
@@ -18,7 +19,7 @@ const faq = [
 ];
 
 function DemoLink({ href, className = "" }: { href: "/create" | "/demos/folio"; className?: string }) {
-  return <Button asChild variant="brand" className={`h-auto min-h-11 px-5 py-3 ${className}`}><Link href={href}>Try the free preview</Link></Button>;
+  return <Button asChild variant="brand" className={`h-auto min-h-11 px-5 py-3 ${className}`}><Link href={href} data-folio-funnel="editor">Try the free preview</Link></Button>;
 }
 
 export function FolioSalesContent({ productHost }: { productHost: boolean }) {
@@ -28,10 +29,11 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
   const demoHref = productHost ? "/create" : "/demos/folio";
   return (
     <main className="min-h-screen bg-background text-foreground">
+      {productHost && <FolioSalesEvents />}
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-8">
         <header className="flex items-center justify-between border-b py-5">
           <Link href={productHost ? "/" : "/folio"} aria-label="Folio sales page" className="font-semibold tracking-tight focus-visible:ring-2 focus-visible:ring-ring">Folio<span className="text-brand">.</span></Link>
-          <Button asChild variant="outline"><Link href={demoHref}>Free preview</Link></Button>
+          <Button asChild variant="outline"><Link href={demoHref} data-folio-funnel="editor">Free preview</Link></Button>
         </header>
         <section className="py-14 sm:py-20" aria-labelledby="hero-title">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">One file. One-time purchase.</p>
@@ -71,7 +73,7 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
             <p className="mt-5 text-5xl font-semibold tracking-tight">$19<span className="ml-2 text-base font-normal text-muted-foreground">one time</span></p>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Preview before paying. You are buying the standalone file, not hosting, an update service or a promise of a job.</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              {checkout && <Button asChild className="h-auto min-h-11 px-5 py-3"><a href={checkout} rel="noreferrer">Buy the website download</a></Button>}
+              {checkout && <Button asChild className="h-auto min-h-11 px-5 py-3"><a href={checkout} rel="noreferrer" data-folio-funnel="buy">Buy the website download</a></Button>}
               <DemoLink href={demoHref} />
             </div>
             {!checkout && <p className="mt-4 text-xs text-muted-foreground">Checkout is not open yet.</p>}
@@ -82,7 +84,7 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
           <ol className="mt-5 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-muted-foreground">
             {BUYER_STEPS.map(step => <li key={step}>{step}</li>)}
           </ol>
-          <p className="mt-4 text-sm text-muted-foreground">Already have a key? <Link href={demoHref} className="font-medium underline underline-offset-4">Open the editor</Link> to download your website.</p>
+          <p className="mt-4 text-sm text-muted-foreground">Already have a key? <Link href={demoHref} data-folio-funnel="editor" className="font-medium underline underline-offset-4">Open the editor</Link> to download your website.</p>
         </section>
         <section className="border-t py-12" aria-labelledby="faq-title">
           <h2 id="faq-title" className="text-2xl font-semibold tracking-tight">Before you buy</h2>

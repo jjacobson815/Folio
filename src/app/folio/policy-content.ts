@@ -79,6 +79,7 @@ const policies: Record<PolicyKind, Policy> = {
         heading: "Site traffic and performance",
         paragraphs: [
           "The site includes Vercel Web Analytics and Speed Insights. When enabled and available, Web Analytics measures visits, pages and referrers, country and device/browser/operating-system information. Vercel describes its analytics as cookie-free and uses daily-changing request hashes rather than tracking visitors across days or sites.",
+          "We count button presses, such as Buy and Download, but never your résumé text, name or license key.",
           "Speed Insights measures browser performance, including page load and responsiveness metrics and the page URL. Vercel uses a daily-changing device hash specific to the site. These integrations measure site use and performance, not the résumé text typed into the editor.",
         ],
         links: [

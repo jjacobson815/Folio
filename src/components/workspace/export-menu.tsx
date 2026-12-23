@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { checkoutHref } from "@/lib/folio-checkout";
+import { FOLIO_EVENTS, recordFolioEvent } from "@/lib/folio-funnel";
 import { LICENSE_STORAGE_KEY, verifyWebsiteLicense } from "@/lib/folio-license-client";
 import { licenseFailureMessage, normalizedLicenseKey } from "@/lib/folio-license-contract";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -68,7 +69,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
   };
 
   const openWebsiteLicense = () => {
-    if (!SITE_EXPORT_ENABLED) return;
+    if (!SITE_EXPORT_ENABLED || licenseOpen) return;
     let stored = "";
     try { stored = localStorage.getItem(LICENSE_STORAGE_KEY) ?? ""; } catch { /* storage can be disabled */ }
     setLicenseKey(stored);
@@ -79,6 +80,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     setSiteAccent(defaultSiteAccent(theme));
     setLicenseMessage("");
     setLicenseOpen(true);
+    recordFolioEvent(FOLIO_EVENTS.unlockOpened, theme);
   };
 
   function changeSiteTheme(value: string) {
@@ -127,6 +129,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
         setLicenseMessage(licenseFailureMessage(answer.reason));
         return;
       }
+      recordFolioEvent(FOLIO_EVENTS.keyAccepted, siteTheme);
       try {
         if (rememberLicense) localStorage.setItem(LICENSE_STORAGE_KEY, key);
         else localStorage.removeItem(LICENSE_STORAGE_KEY);
@@ -135,6 +138,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
       // All résumé content stays in this browser. Re-verify even a remembered key before every export.
       const publicName = sitePrivacyFilter(result.resume, sitePrivacy).text(result.resume.basics.name);
       downloadText(`${slugify(publicName) || "your-name"}-portfolio.html`, renderSite(result.resume, { privacy: sitePrivacy, accent: siteAccent, theme: siteTheme, stats: result.stats }), "text/html;charset=utf-8");
+      recordFolioEvent(FOLIO_EVENTS.fileDownloaded, siteTheme);
       setFeedback("downloaded");
       closeWebsiteLicense(false);
     } catch {
@@ -201,7 +205,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
         <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" onOpenAutoFocus={event => { event.preventDefault(); licenseInput.current?.focus(); }}>
           <DialogTitle>Unlock website download</DialogTitle>
           <DialogDescription>Enter your purchase license key to save the standalone HTML file. Your résumé stays in this browser.</DialogDescription>
-          {CHECKOUT_HREF && <p className="text-sm text-muted-foreground">Don&apos;t have a key? <a href={CHECKOUT_HREF} rel="noreferrer" className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Buy the website download</a></p>}
+          {CHECKOUT_HREF && <p className="text-sm text-muted-foreground">Don&apos;t have a key? <a href={CHECKOUT_HREF} rel="noreferrer" onClick={() => recordFolioEvent(FOLIO_EVENTS.buyPressed)} className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Buy the website download</a></p>}
           <form onSubmit={verifyAndDownload} className="grid gap-3">
             <label htmlFor="folio-license-key" className="text-sm font-medium">License key</label>
             <input id="folio-license-key" ref={licenseInput} type="password" autoComplete="off" spellCheck={false} maxLength={100} value={licenseKey}

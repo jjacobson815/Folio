@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { checkoutHref, isSalesEnabled, sampleWebsite, SAMPLE_RESUME } from "./sales-content";
+
+describe("Folio gated sales page", () => {
+  it("is disabled unless the public flag is exactly true", () => {
+    expect(isSalesEnabled(undefined)).toBe(false);
+    expect(isSalesEnabled("false")).toBe(false);
+    expect(isSalesEnabled("TRUE")).toBe(false);
+    expect(isSalesEnabled("true")).toBe(true);
+  });
+  it("only displays a checkout destination for a valid HTTPS URL without credentials", () => {
+    for (const bad of [undefined, "", " ", "javascript:alert(1)", "http://example.invalid", "//example.invalid", "https://user:pass@example.invalid"]) {
+      expect(checkoutHref(bad)).toBeNull();
+    }
+    expect(checkoutHref("https://example.invalid/checkout")).toBe("https://example.invalid/checkout");
+  });
+  it("renders the actual standalone example from its fictional résumé", () => {
+    const html = sampleWebsite();
+    expect(SAMPLE_RESUME).toContain("Mara Vale");
+    expect(html).toContain("Mara Vale");
+    expect(html).toContain("Northline Dispatch");
+    expect(html).toContain("Replay Ledger");
+    expect(html).not.toMatch(/<script\b|<link\b[^>]*href=/i);
+  });
+});

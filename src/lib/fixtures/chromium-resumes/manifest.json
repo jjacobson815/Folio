@@ -1,0 +1,690 @@
+[
+  {
+    "file": "cook-drawn.pdf",
+    "layout": "cook",
+    "style": "drawn",
+    "name": "Riley Sample",
+    "email": "riley@example.test",
+    "location": "Portland, OR",
+    "jobs": [
+      {
+        "role": "Cook",
+        "company": "Harbor Grill",
+        "location": "Portland, OR",
+        "start": 2021,
+        "end": 2024,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Chef",
+        "company": "Sample Kitchen",
+        "location": "Salem, OR",
+        "start": 2018,
+        "end": 2021,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [],
+    "skills": [
+      "Planning",
+      "Scheduling"
+    ],
+    "languages": []
+  },
+  {
+    "file": "cook-typed.pdf",
+    "layout": "cook",
+    "style": "typed",
+    "name": "Riley Sample",
+    "email": "riley@example.test",
+    "location": "Portland, OR",
+    "jobs": [
+      {
+        "role": "Cook",
+        "company": "Harbor Grill",
+        "location": "Portland, OR",
+        "start": 2021,
+        "end": 2024,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Chef",
+        "company": "Sample Kitchen",
+        "location": "Salem, OR",
+        "start": 2018,
+        "end": 2021,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [],
+    "skills": [
+      "Planning",
+      "Scheduling"
+    ],
+    "languages": []
+  },
+  {
+    "file": "sidebar-drawn.pdf",
+    "layout": "sidebar",
+    "style": "drawn",
+    "name": "Morgan Sample",
+    "email": "morgan@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Nurse",
+        "company": "Example Hospital",
+        "location": "Dayton, OH",
+        "start": 2021,
+        "end": 2024,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Care Assistant",
+        "company": "Sample Clinic",
+        "location": "Dayton, OH",
+        "start": 2018,
+        "end": 2021,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [
+      "Example College"
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Care planning"
+    ],
+    "languages": [
+      "French"
+    ]
+  },
+  {
+    "file": "sidebar-typed.pdf",
+    "layout": "sidebar",
+    "style": "typed",
+    "name": "Morgan Sample",
+    "email": "morgan@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Nurse",
+        "company": "Example Hospital",
+        "location": "Dayton, OH",
+        "start": 2021,
+        "end": 2024,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Care Assistant",
+        "company": "Sample Clinic",
+        "location": "Dayton, OH",
+        "start": 2018,
+        "end": 2021,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [
+      "Example College"
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Care planning"
+    ],
+    "languages": [
+      "French"
+    ]
+  },
+  {
+    "file": "long7-drawn.pdf",
+    "layout": "long7",
+    "style": "drawn",
+    "name": "Dale Hartman",
+    "email": "dale@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Manager",
+        "company": "Example Employer A",
+        "location": "",
+        "start": 2025,
+        "end": 2026,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Supervisor",
+        "company": "Example Employer B",
+        "location": "",
+        "start": 2024,
+        "end": 2025,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Coordinator",
+        "company": "Example Employer C",
+        "location": "",
+        "start": 2023,
+        "end": 2024,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Analyst",
+        "company": "Example Employer D",
+        "location": "",
+        "start": 2022,
+        "end": 2023,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Specialist",
+        "company": "Example Employer E",
+        "location": "",
+        "start": 2021,
+        "end": 2022,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Administrator",
+        "company": "Example Employer F",
+        "location": "",
+        "start": 2020,
+        "end": 2021,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Assistant",
+        "company": "Example Employer G",
+        "location": "",
+        "start": 2019,
+        "end": 2020,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [],
+    "skills": [
+      "Planning",
+      "Scheduling"
+    ],
+    "languages": []
+  },
+  {
+    "file": "long7-typed.pdf",
+    "layout": "long7",
+    "style": "typed",
+    "name": "Dale Hartman",
+    "email": "dale@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Manager",
+        "company": "Example Employer A",
+        "location": "",
+        "start": 2025,
+        "end": 2026,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Supervisor",
+        "company": "Example Employer B",
+        "location": "",
+        "start": 2024,
+        "end": 2025,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Coordinator",
+        "company": "Example Employer C",
+        "location": "",
+        "start": 2023,
+        "end": 2024,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Analyst",
+        "company": "Example Employer D",
+        "location": "",
+        "start": 2022,
+        "end": 2023,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Specialist",
+        "company": "Example Employer E",
+        "location": "",
+        "start": 2021,
+        "end": 2022,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Administrator",
+        "company": "Example Employer F",
+        "location": "",
+        "start": 2020,
+        "end": 2021,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Assistant",
+        "company": "Example Employer G",
+        "location": "",
+        "start": 2019,
+        "end": 2020,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [],
+    "skills": [
+      "Planning",
+      "Scheduling"
+    ],
+    "languages": []
+  },
+  {
+    "file": "long14-drawn.pdf",
+    "layout": "long14",
+    "style": "drawn",
+    "name": "Dale Hartman",
+    "email": "dale@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Manager",
+        "company": "Example Employer A",
+        "location": "",
+        "start": 2025,
+        "end": 2026,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Supervisor",
+        "company": "Example Employer B",
+        "location": "",
+        "start": 2024,
+        "end": 2025,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Coordinator",
+        "company": "Example Employer C",
+        "location": "",
+        "start": 2023,
+        "end": 2024,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Analyst",
+        "company": "Example Employer D",
+        "location": "",
+        "start": 2022,
+        "end": 2023,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Specialist",
+        "company": "Example Employer E",
+        "location": "",
+        "start": 2021,
+        "end": 2022,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Administrator",
+        "company": "Example Employer F",
+        "location": "",
+        "start": 2020,
+        "end": 2021,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Assistant",
+        "company": "Example Employer G",
+        "location": "",
+        "start": 2019,
+        "end": 2020,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Teacher",
+        "company": "Example Employer H",
+        "location": "",
+        "start": 2018,
+        "end": 2019,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Tutor",
+        "company": "Example Employer I",
+        "location": "",
+        "start": 2017,
+        "end": 2018,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Driver",
+        "company": "Example Employer J",
+        "location": "",
+        "start": 2016,
+        "end": 2017,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Welder",
+        "company": "Example Employer K",
+        "location": "",
+        "start": 2015,
+        "end": 2016,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Cook",
+        "company": "Example Employer L",
+        "location": "",
+        "start": 2014,
+        "end": 2015,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Nurse",
+        "company": "Example Employer M",
+        "location": "",
+        "start": 2013,
+        "end": 2014,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Bookkeeper",
+        "company": "Example Employer N",
+        "location": "",
+        "start": 2012,
+        "end": 2013,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [],
+    "skills": [
+      "Planning",
+      "Scheduling"
+    ],
+    "languages": []
+  },
+  {
+    "file": "long14-typed.pdf",
+    "layout": "long14",
+    "style": "typed",
+    "name": "Dale Hartman",
+    "email": "dale@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Manager",
+        "company": "Example Employer A",
+        "location": "",
+        "start": 2025,
+        "end": 2026,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Supervisor",
+        "company": "Example Employer B",
+        "location": "",
+        "start": 2024,
+        "end": 2025,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Coordinator",
+        "company": "Example Employer C",
+        "location": "",
+        "start": 2023,
+        "end": 2024,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Analyst",
+        "company": "Example Employer D",
+        "location": "",
+        "start": 2022,
+        "end": 2023,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Specialist",
+        "company": "Example Employer E",
+        "location": "",
+        "start": 2021,
+        "end": 2022,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Administrator",
+        "company": "Example Employer F",
+        "location": "",
+        "start": 2020,
+        "end": 2021,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Assistant",
+        "company": "Example Employer G",
+        "location": "",
+        "start": 2019,
+        "end": 2020,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Teacher",
+        "company": "Example Employer H",
+        "location": "",
+        "start": 2018,
+        "end": 2019,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Tutor",
+        "company": "Example Employer I",
+        "location": "",
+        "start": 2017,
+        "end": 2018,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Driver",
+        "company": "Example Employer J",
+        "location": "",
+        "start": 2016,
+        "end": 2017,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Welder",
+        "company": "Example Employer K",
+        "location": "",
+        "start": 2015,
+        "end": 2016,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Cook",
+        "company": "Example Employer L",
+        "location": "",
+        "start": 2014,
+        "end": 2015,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Nurse",
+        "company": "Example Employer M",
+        "location": "",
+        "start": 2013,
+        "end": 2014,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Bookkeeper",
+        "company": "Example Employer N",
+        "location": "",
+        "start": 2012,
+        "end": 2013,
+        "bullets": [
+          "Improved daily service quality.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [],
+    "skills": [
+      "Planning",
+      "Scheduling"
+    ],
+    "languages": []
+  }
+]

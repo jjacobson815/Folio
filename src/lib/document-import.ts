@@ -1,3 +1,6 @@
+import { findDateRange, hasDateRange } from "@/parser/dates";
+import { classifySectionTitle } from "@/parser/sections";
+
 export type DocumentImportErrorCode = "password" | "no-text" | "corrupt";
 
 export class DocumentImportError extends Error {
@@ -329,6 +332,7 @@ function linkAtItem(item: PositionedItem, links: readonly LinkBox[]): LinkBox | 
 }
 
 interface PdfLine {
+  x: number;
   y: number;
   height: number;
   text: string;
@@ -403,10 +407,25 @@ function groupItemsIntoLines(items: readonly PositionedItem[], links: readonly L
         line.items.map((item) => item.height).filter((h) => h > 0),
         10,
       );
-      return { y: line.y, height, text: buffer.replace(/[ \t]+$/g, "") };
+      return { x: line.items[0]!.x, y: line.y, height, text: buffer.replace(/[ \t]+$/g, "") };
     })
     .filter((line) => line.text.trim().length > 0);
 }
+
+/** A date-only column that aligns with text on the left is metadata, not a reading-order column. */
+function isAlignedDateColumn(left: readonly PositionedItem[], right: readonly PositionedItem[]): boolean {
+  const dates = groupItemsIntoLines(right, []);
+  if (dates.length < 2) return false;
+  const titles = groupItemsIntoLines(left, []);
+  return dates.every(line => {
+    const date = findDateRange(line.text.trim());
+    return Boolean(date && date.index === 0 && date.text.length === line.text.trim().length &&
+      hasDateRange(line.text) && titles.some(title => Math.abs(title.y - line.y) <= Math.max(3, line.height * .4)));
+  });
+}
+
+const EXPLICIT_BULLET = /^\s*(?:[-*+•●○◦▪▫■□▸▹►▻‣⁃∙·➢➤➔→✓✔✗☐✅–—]|\d{1,2}[.)])\s+/u;
+const SPOKEN_PROFICIENCY = /[-–—:,(]\s*(?:native|fluent|conversational|bilingual|proficient|intermediate|beginner|basic|professional working|full professional|limited working|[ABC][12])\s*\)?[.!]?\s*$/i;
 
 function linesToParagraphText(lines: readonly PdfLine[]): string {
   if (!lines.length) return "";
@@ -416,15 +435,50 @@ function linesToParagraphText(lines: readonly PdfLine[]): string {
     if (diff > 2) gaps.push(diff);
   }
   const normalStep = median(gaps, lines[0]!.height * 1.25);
-
-  const output: string[] = [lines[0]!.text.trimStart()];
-  for (let i = 1; i < lines.length; i++) {
-    const prev = lines[i - 1]!;
+  const output: string[] = [];
+  // PDF text extraction loses drawn list markers. Infer an indented highlight only after
+  // a dated entry title and a same-margin employer line, in work-history context.
+  let section: string | null = null;
+  let entryX: number | null = null;
+  let employerSeen = false;
+  for (let i = 0; i < lines.length; i++) {
     const curr = lines[i]!;
-    const diff = prev.y - curr.y;
-    const fontHeight = Math.max(prev.height, curr.height, 8);
-    if (diff > Math.max(normalStep * 1.35, fontHeight * 1.7)) output.push("");
-    output.push(curr.text.trimStart());
+    const text = curr.text.trimStart();
+    if (i > 0) {
+      const prev = lines[i - 1]!;
+      const diff = prev.y - curr.y;
+      const fontHeight = Math.max(prev.height, curr.height, 8);
+      if (diff > Math.max(normalStep * 1.35, fontHeight * 1.7)) output.push("");
+    }
+    const heading = classifySectionTitle(text);
+    if (heading?.strength === "strong" && text.split(/\s+/).length <= 4) {
+      section = heading.kind;
+      entryX = null;
+      employerSeen = false;
+      // Keep section text intact; the section state only limits inferred highlights.
+      output.push(text);
+      continue;
+    }
+    if (/^languages$/i.test(text.trim()) && lines[i + 1] && SPOKEN_PROFICIENCY.test(lines[i + 1]!.text)) {
+      output.push("## Spoken languages");
+      section = "languages";
+      entryX = null;
+      continue;
+    }
+    if ((section === null || section === "experience") && hasDateRange(text) && !EXPLICIT_BULLET.test(text)) {
+      entryX = curr.x;
+      employerSeen = false;
+    } else if (entryX !== null && !EXPLICIT_BULLET.test(text)) {
+      const offset = curr.x - entryX;
+      if (!employerSeen && Math.abs(offset) <= 3) employerSeen = true;
+      else if (employerSeen && offset >= Math.max(6, curr.height * .6) && offset <= 60) {
+        output.push("- " + text);
+        continue;
+      } else if (Math.abs(offset) <= 3 && employerSeen) {
+        entryX = null;
+      }
+    }
+    output.push(text);
   }
   return output.join("\n");
 }
@@ -478,7 +532,7 @@ function splitTwoColumnItems(
     const rightMaxY = Math.max(...right.map((item) => item.y));
     const overlap = Math.min(leftMaxY, rightMaxY) - Math.max(leftMinY, rightMinY);
     const shorterHeight = Math.max(1, Math.min(leftMaxY - leftMinY, rightMaxY - rightMinY));
-    if (overlap / shorterHeight < 0.4) continue;
+    if (overlap / shorterHeight < 0.4 || isAlignedDateColumn(left, right)) continue;
 
     if (!bestGutter || headerItems.length < bestGutter.header.length) {
       bestGutter = { x: candidateX, splitY: lowestCrossingY, left, right, header: headerItems };
@@ -488,17 +542,51 @@ function splitTwoColumnItems(
   return bestGutter ? { header: bestGutter.header, left: bestGutter.left, right: bestGutter.right } : null;
 }
 
-/** Drop only an explicit page-number line in the physical footer of a multi-page PDF.
+/** Drop only a matching page-number line in the physical footer; a single-page PDF requires an explicit page label and total.
  * Numeric dates, body text and ambiguous bare numbers are intentionally retained. */
 function withoutPageFooter(items: PositionedItem[], bottom: number, top: number, page: number, total: number): PositionedItem[] {
-  if (total < 2) return items;
   const footer = items.filter(item => item.y <= bottom + Math.min(72, (top - bottom) * 0.1));
   const numbers = groupItemsIntoLines(footer, []).filter(line => {
     const text = line.text.trim();
-    return new RegExp(`^page\\s+${page}(?:\\s+(?:of|/)\\s*${total})?$`, "i").test(text)
-      || new RegExp(`^${page}\\s*/\\s*${total}$`).test(text);
+    return new RegExp(`^page\\s+${page}${total > 1 ? "(?:\\s+(?:of|/)\\s*" + total + ")?" : "\\s+(?:of|/)\\s*" + total}$`, "i").test(text)
+      || (total > 1 && new RegExp(`^${page}\\s*/\\s*${total}$`).test(text));
   });
   return items.filter(item => !numbers.some(line => Math.abs(item.y - line.y) <= Math.max(2.5, item.height * 0.4)));
+}
+
+/** Explicit running résumé headers repeated at the physical top of consecutive pages.
+ * Keep the first copy (it may carry identity); strip later exact copies only in the top margin. */
+function removeRunningResumeHeaders(pages: readonly { items: PositionedItem[]; top: number; bottom: number }[]): void {
+  if (pages.length < 2) return;
+  const headerLines = pages.map(page => groupItemsIntoLines(
+    page.items.filter(item => item.y >= page.top - Math.min(72, (page.top - page.bottom) * .1)), []
+  ).filter(line => /(?:[-–—|]\s*(?:resume|résumé|curriculum vitae|cv))\s*$/i.test(line.text.trim())));
+  const repeated = new Set(headerLines[0]?.map(line => line.text.trim()) ?? []);
+  for (const lines of headerLines.slice(1)) {
+    for (const text of repeated) if (!lines.some(line => line.text.trim() === text)) repeated.delete(text);
+  }
+  for (let i = 1; i < pages.length; i++) {
+    const page = pages[i]!;
+    const lines = headerLines[i]!.filter(line => repeated.has(line.text.trim()));
+    page.items = page.items.filter(item => !lines.some(line => Math.abs(item.y - line.y) <= Math.max(2.5, item.height * .4)));
+  }
+}
+
+function startsWithSidebarSection(lines: readonly PdfLine[]): boolean {
+  return /^(?:contact(?: information| details)?|skills|languages)\s*:?$/i.test(lines[0]?.text.trim() ?? "");
+}
+
+/** In a clear sidebar-first layout, emit the main column first when it has
+ * an identity/title before its experience section. A left-side name stays first. */
+function columnText(columns: { header: PositionedItem[]; left: PositionedItem[]; right: PositionedItem[] }, links: readonly LinkBox[]): string {
+  const header = groupItemsIntoLines(columns.header, links);
+  const left = groupItemsIntoLines(columns.left, links);
+  const right = groupItemsIntoLines(columns.right, links);
+  const experienceIndex = right.findIndex(line => classifySectionTitle(line.text.trim())?.kind === "experience");
+  const mainFirst = !header.length && startsWithSidebarSection(left) && experienceIndex > 0 &&
+    !classifySectionTitle(right[0]?.text.trim() ?? "");
+  return [header, ...(mainFirst ? [right, left] : [left, right])]
+    .map(linesToParagraphText).filter(Boolean).join("\n\n");
 }
 
 /** A repeated compact contact header is pagination, not a new job.
@@ -526,7 +614,7 @@ export async function extractTextFromPdf(buffer: ArrayBuffer): Promise<string> {
     });
     const pdf = await task.promise;
 
-    const pageTexts: string[] = [];
+    const pages: Array<{ items: PositionedItem[]; links: LinkBox[]; top: number; bottom: number }> = [];
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
       const page = await pdf.getPage(pageNumber);
       const [textContent, annotations] = await Promise.all([
@@ -554,23 +642,17 @@ export async function extractTextFromPdf(buffer: ArrayBuffer): Promise<string> {
         items.push({ str: rawItem.str, x, y, width, height });
       }
 
-      items = withoutPageFooter(items, page.view[1] ?? 0, page.view[3] ?? 792, pageNumber, pdf.numPages);
-      if (!items.length) continue;
-
-      const columns = splitTwoColumnItems(items);
-      if (columns) {
-        const sections = [
-          linesToParagraphText(groupItemsIntoLines(columns.header, links)),
-          linesToParagraphText(groupItemsIntoLines(columns.left, links)),
-          linesToParagraphText(groupItemsIntoLines(columns.right, links)),
-        ].filter(Boolean);
-        if (sections.length) pageTexts.push(sections.join("\n\n"));
-      } else {
-        const pageText = linesToParagraphText(groupItemsIntoLines(items, links));
-        if (pageText) pageTexts.push(pageText);
-      }
+      const bottom = page.view[1] ?? 0;
+      const top = page.view[3] ?? 792;
+      items = withoutPageFooter(items, bottom, top, pageNumber, pdf.numPages);
+      pages.push({ items, links, top, bottom });
     }
 
+    removeRunningResumeHeaders(pages);
+    const pageTexts = pages.map(({ items, links }) => {
+      const columns = splitTwoColumnItems(items);
+      return columns ? columnText(columns, links) : linesToParagraphText(groupItemsIntoLines(items, links));
+    }).filter(Boolean);
     const joined = removeRepeatedContactHeaders(pageTexts).join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
     if (!joined) {
       throw new DocumentImportError("no-text", "No selectable text found in PDF.");

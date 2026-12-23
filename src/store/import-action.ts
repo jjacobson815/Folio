@@ -6,6 +6,8 @@ export interface ImportState {
   message: string | null;
   /** Timestamp so identical consecutive messages still re-trigger UI feedback. */
   at: number;
+  /** Keep review feedback associated with the document that received the import. */
+  documentId?: string | null;
 }
 
 export const INITIAL_IMPORT_STATE: ImportState = { status: "idle", message: null, at: 0 };
@@ -76,7 +78,7 @@ export async function importResumeFile(_previous: ImportState, file: File): Prom
     }
 
     usePortfolioStore.getState().replaceSource(text, `Imported ${file.name}`);
-    return { status: "success", message: `Imported ${file.name}`, at: Date.now() };
+    return { status: "success", message: `Imported ${file.name}`, at: Date.now(), documentId: usePortfolioStore.getState().activeDocumentId };
   } catch (error) {
     if (error instanceof DocumentImportError) {
       if (error.code === "password") {

@@ -110,10 +110,10 @@ function ImportErrorBanner({ state }: { state: ImportState }) {
   );
 }
 
-export function StatusBar({ result, importState }: { result: ParseResult; importState: ImportState }) {
-  const [open, setOpen] = useState(false);
+export function StatusBar({ result, importState, importReview, open, onOpenChange }: { result: ParseResult; importState: ImportState; importReview: Diagnostic[]; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const diagnostics = [...importReview, ...result.diagnostics];
   const focusLine = usePortfolioStore((state) => state.focusLine);
-  const problems = result.diagnostics.filter((diagnostic) => diagnostic.level !== "info");
+  const problems = diagnostics.filter((diagnostic) => diagnostic.level !== "info");
   const suggestions = result.completeness.checks.filter((check) => !check.passed);
   const hasError = problems.some((diagnostic) => diagnostic.level === "error");
   const skillCount = result.resume.skills.reduce((total, group) => total + group.items.length, 0);
@@ -126,7 +126,7 @@ export function StatusBar({ result, importState }: { result: ParseResult; import
       <ImportErrorBanner state={importState} />
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => onOpenChange(!open)}
         aria-expanded={open}
         aria-controls="parse-report"
         className="flex h-10 w-full items-center gap-2.5 px-3 text-left text-xs outline-none hover:bg-accent/50 focus-visible:bg-accent/60 sm:px-4"
@@ -150,20 +150,21 @@ export function StatusBar({ result, importState }: { result: ParseResult; import
         </span>
       </button>
 
-      <div id="parse-report" className={cn("grid transition-[grid-template-rows] duration-300 ease-out-expo", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+      <div id="parse-report" inert={!open} aria-hidden={!open} className={cn("grid transition-[grid-template-rows] duration-300 ease-out-expo", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
         <div className="min-h-0 overflow-hidden">
           <div className="max-h-60 space-y-4 overflow-y-auto px-3 pt-1 pb-4 text-xs scrollbar-thin sm:px-4">
             <section>
               <h3 className="mb-2 font-semibold text-muted-foreground">Parser report</h3>
-              {result.diagnostics.length ? (
+              {diagnostics.length ? (
                 <ul className="space-y-1">
-                  {result.diagnostics.map((diagnostic, index) => {
+                  {diagnostics.map((diagnostic, index) => {
                     const { icon: Icon, className } = LEVEL_STYLES[diagnostic.level];
                     const line = diagnostic.line;
                     return (
                       <li key={`${diagnostic.code}-${index}`}>
                         <button
                           type="button"
+                          id={index === 0 && importReview.length ? "import-review-first" : undefined}
                           disabled={line === null}
                           onClick={() => line !== null && focusLine(line)}
                           className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left enabled:hover:bg-accent disabled:cursor-default"

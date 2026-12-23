@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { CircleAlert, CircleCheck, CircleX, Info, Lightbulb, RotateCcw, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -112,7 +114,7 @@ function ImportErrorBanner({ state }: { state: ImportState }) {
   );
 }
 
-export function StatusBar({ result, importState, importReview, open, onOpenChange, jobEdits, editJobControl }: { result: ParseResult; importState: ImportState; importReview: Diagnostic[]; open: boolean; onOpenChange: (open: boolean) => void; jobEdits: JobEdit[]; editJobControl: EditJobControl }) {
+export function StatusBar({ result, importState, importReview, open, onOpenChange, jobEdits, editJobControl, detailsControl }: { result: ParseResult; importState: ImportState; importReview: Diagnostic[]; open: boolean; onOpenChange: (open: boolean) => void; jobEdits: JobEdit[]; editJobControl: EditJobControl; detailsControl?: ReactNode }) {
   const diagnostics = [...importReview, ...result.diagnostics];
   const focusLine = usePortfolioStore((state) => state.focusLine);
   const problems = diagnostics.filter((diagnostic) => diagnostic.level !== "info");
@@ -178,6 +180,7 @@ export function StatusBar({ result, importState, importReview, open, onOpenChang
                           {line !== null ? <span className="shrink-0 font-mono text-muted-foreground">L{line}</span> : null}
                         </button>
                         {job ? <div className="px-8">{editJobControl(job.index)}</div> : null}
+                        {diagnostic.code === "import-review-name" ? <div className="px-8">{detailsControl}</div> : null}
                       </li>
                     );
                   })}

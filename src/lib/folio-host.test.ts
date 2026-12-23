@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { folioRoute, matchesFolioHost, normalizeFolioHost } from "./folio-host";
+
+describe("Folio host routing", () => {
+  const configured = "folio.example";
+  it("matches only the configured host root, with port and case normalization", () => {
+    expect(matchesFolioHost("FOLIO.EXAMPLE:443", configured)).toBe(true);
+    expect(folioRoute("folio.example", configured, "/folio")).toEqual({kind:"redirect", pathname:"/"});
+    expect(folioRoute("folio.example", configured, "/demos/folio")).toEqual({kind:"redirect", pathname:"/create"});
+    expect(folioRoute("folio.example", configured, "/create")).toEqual({kind:"pass"});
+    expect(folioRoute("folio.example", configured, "/folio/opengraph-image")).toEqual({kind:"pass"});
+  });
+  it.each(["portfolio.example","unknown.example","folio.example.evil.example","evil-folio.example"])("preserves the portfolio or unknown host %s", host => {
+    expect(folioRoute(host, configured, "/")).toEqual({kind:"pass"});
+    expect(folioRoute(host, configured, "/demos/folio")).toEqual({kind:"pass"});
+    expect(matchesFolioHost(host, configured)).toBe(false);
+  });
+  it("does not route when the setting is empty or invalid", () => {
+    for (const value of [undefined,"","https://folio.example","folio.example/path","user@folio.example"]) {
+      expect(folioRoute("folio.example", value, "/")).toEqual({kind:"pass"});
+      expect(folioRoute("folio.example", value, "/hub")).toEqual({kind:"pass"});
+    }
+    expect(normalizeFolioHost("folio.example,evil.example")).toBeNull();
+  });
+  it.each(["/hub","/hub/projects","/login","/login/extra","/api/hub/documents","/api/auth/session"])("blocks private route %s only on the Folio host", path => {
+    expect(folioRoute("folio.example", configured, path)).toEqual({kind:"deny"});
+    expect(folioRoute("portfolio.example", configured, path)).toEqual({kind:"pass"});
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkoutHref, isSalesEnabled, sampleWebsite, salesMetadataBase, SAMPLE_RESUME, BUYER_STEPS, POLICY_LINKS } from "./sales-content";
+import { checkoutHref, isSalesEnabled, sampleWebsite, sampleWebsiteFrame, salesMetadataBase, SAMPLE_RESUME, BUYER_STEPS, POLICY_LINKS } from "./sales-content";
 
 describe("Folio gated sales page", () => {
   it("is disabled unless the public flag is exactly true", () => {
@@ -18,6 +18,15 @@ describe("Folio gated sales page", () => {
     expect(salesMetadataBase(undefined).origin).toBe("https://folio-delta-pearl.vercel.app");
     expect(salesMetadataBase("http://invalid.example").origin).toBe("https://folio-delta-pearl.vercel.app");
     expect(salesMetadataBase("https://example.invalid/path").origin).toBe("https://example.invalid");
+  });
+  it("keeps the framed sample's section links inside the frame without changing the real export", () => {
+    const html = sampleWebsite();
+    const framed = sampleWebsiteFrame();
+    expect(html).toContain('<a href="#experience">');
+    expect(html).not.toContain("<base");
+    expect(framed.match(/<base\b[^>]*>/g)).toEqual(['<base href="about:srcdoc">']);
+    expect(framed.indexOf("<base")).toBeLessThan(framed.indexOf("href=\"#"));
+    expect(framed.replace('<base href="about:srcdoc">', "")).toBe(html);
   });
   it("renders the actual standalone example from its fictional résumé", () => {
     const html = sampleWebsite();

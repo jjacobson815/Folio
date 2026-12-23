@@ -444,6 +444,22 @@ describe("extractTextFromPdf", () => {
     expect(parseResume(text).resume.skills.flatMap(s => s.items)).toEqual(expect.arrayContaining(["Go", "Rust", "TypeScript"]));
   });
 
+  it("keeps complete neighboring bullets distinct even if the first reaches the right margin", async () => {
+    const pdf = buildPdf([{ items: [
+      { x: 54, y: 740, text: "Morgan Sample" },
+      { x: 54, y: 701, text: "EXPERIENCE" },
+      { x: 54, y: 680, text: "Nurse, Example Hospital" },
+      { x: 430, y: 680, text: "2021 - 2024" },
+      { x: 72, y: 666, text: "Improved patient care quality across the ward and coordinated with clinical team." },
+      { x: 72, y: 652, text: "Prepared daily shift handoff notes." },
+    ] }]);
+    const parsed = parseResume(await extractTextFromPdf(pdf));
+    expect(parsed.resume.experience[0]?.highlights).toEqual([
+      "Improved patient care quality across the ward and coordinated with clinical team.",
+      "Prepared daily shift handoff notes.",
+    ]);
+  });
+
   it("throws DocumentImportError with code 'no-text' when PDF pages contain no selectable text", async () => {
     const emptyPdf = buildPdf([{ items: [] }]);
     await expect(extractTextFromPdf(emptyPdf)).rejects.toMatchObject({

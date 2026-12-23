@@ -1,0 +1,422 @@
+[
+  {
+    "file": "wrapped-drawn.pdf",
+    "layout": "wrapped",
+    "style": "drawn",
+    "name": "Morgan Sample",
+    "email": "morgan@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Charge Nurse",
+        "company": "Lakeside Hospital",
+        "start": 2021,
+        "end": 2024,
+        "bullets": [
+          "Coordinated shift handoffs with clinical staff and completed detailed patient care records, improving communication between departments and reducing duplicate work across the ward.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Nurse",
+        "company": "Sample Clinic",
+        "start": 2018,
+        "end": 2021,
+        "bullets": [
+          "Coordinated shift handoffs with clinical staff and completed detailed patient care records, improving communication between departments and reducing duplicate work across the ward.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [
+      "Example College"
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Care planning"
+    ]
+  },
+  {
+    "file": "wrapped-typed.pdf",
+    "layout": "wrapped",
+    "style": "typed",
+    "name": "Morgan Sample",
+    "email": "morgan@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Charge Nurse",
+        "company": "Lakeside Hospital",
+        "start": 2021,
+        "end": 2024,
+        "bullets": [
+          "Coordinated shift handoffs with clinical staff and completed detailed patient care records, improving communication between departments and reducing duplicate work across the ward.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Nurse",
+        "company": "Sample Clinic",
+        "start": 2018,
+        "end": 2021,
+        "bullets": [
+          "Coordinated shift handoffs with clinical staff and completed detailed patient care records, improving communication between departments and reducing duplicate work across the ward.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [
+      "Example College"
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Care planning"
+    ]
+  },
+  {
+    "file": "inline-drawn.pdf",
+    "layout": "inline",
+    "style": "drawn",
+    "name": "Morgan Sample",
+    "email": "morgan@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Charge Nurse",
+        "company": "Lakeside Hospital",
+        "start": 2021,
+        "end": 2024,
+        "bullets": [
+          "Improved patient care quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Nurse",
+        "company": "Sample Clinic",
+        "start": 2018,
+        "end": 2021,
+        "bullets": [
+          "Improved patient care quality.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [
+      "Example College"
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Care planning"
+    ]
+  },
+  {
+    "file": "inline-typed.pdf",
+    "layout": "inline",
+    "style": "typed",
+    "name": "Morgan Sample",
+    "email": "morgan@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Charge Nurse",
+        "company": "Lakeside Hospital",
+        "start": 2021,
+        "end": 2024,
+        "bullets": [
+          "Improved patient care quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Nurse",
+        "company": "Sample Clinic",
+        "start": 2018,
+        "end": 2021,
+        "bullets": [
+          "Improved patient care quality.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [
+      "Example College"
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Care planning"
+    ]
+  },
+  {
+    "file": "summary-drawn.pdf",
+    "layout": "summary",
+    "style": "drawn",
+    "name": "Morgan Sample",
+    "email": "morgan@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Charge Nurse",
+        "company": "Lakeside Hospital",
+        "start": 2021,
+        "end": 2024,
+        "bullets": [
+          "Improved patient care quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Nurse",
+        "company": "Sample Clinic",
+        "start": 2018,
+        "end": 2021,
+        "bullets": [
+          "Improved patient care quality.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [
+      "Example College"
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Care planning"
+    ]
+  },
+  {
+    "file": "summary-typed.pdf",
+    "layout": "summary",
+    "style": "typed",
+    "name": "Morgan Sample",
+    "email": "morgan@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Charge Nurse",
+        "company": "Lakeside Hospital",
+        "start": 2021,
+        "end": 2024,
+        "bullets": [
+          "Improved patient care quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Nurse",
+        "company": "Sample Clinic",
+        "start": 2018,
+        "end": 2021,
+        "bullets": [
+          "Improved patient care quality.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [
+      "Example College"
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Care planning"
+    ]
+  },
+  {
+    "file": "right-sidebar-drawn.pdf",
+    "layout": "right-sidebar",
+    "style": "drawn",
+    "name": "Morgan Sample",
+    "email": "morgan@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Charge Nurse",
+        "company": "Lakeside Hospital",
+        "start": 2021,
+        "end": 2024,
+        "bullets": [
+          "Improved patient care quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Nurse",
+        "company": "Sample Clinic",
+        "start": 2018,
+        "end": 2021,
+        "bullets": [
+          "Improved patient care quality.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [
+      "Example College"
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Care planning"
+    ]
+  },
+  {
+    "file": "right-sidebar-typed.pdf",
+    "layout": "right-sidebar",
+    "style": "typed",
+    "name": "Morgan Sample",
+    "email": "morgan@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Charge Nurse",
+        "company": "Lakeside Hospital",
+        "start": 2021,
+        "end": 2024,
+        "bullets": [
+          "Improved patient care quality.",
+          "Coordinated team scheduling."
+        ]
+      },
+      {
+        "role": "Nurse",
+        "company": "Sample Clinic",
+        "start": 2018,
+        "end": 2021,
+        "bullets": [
+          "Improved patient care quality.",
+          "Coordinated team scheduling."
+        ]
+      }
+    ],
+    "education": [
+      "Example College"
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Care planning"
+    ]
+  },
+  {
+    "file": "distinct-no-punctuation-drawn.pdf",
+    "layout": "distinct",
+    "style": "drawn",
+    "name": "Morgan Sample",
+    "email": "morgan@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Charge Nurse",
+        "company": "Lakeside Hospital",
+        "start": 2021,
+        "end": 2024,
+        "bullets": [
+          "Managed the evening medication round for thirty two patients with zero missed doses in 2023",
+          "Trained eight new graduate nurses on the ward computer system and the shift handover form",
+          "Won a team award"
+        ]
+      },
+      {
+        "role": "Nurse",
+        "company": "Sample Clinic",
+        "start": 2018,
+        "end": 2021,
+        "bullets": [
+          "Managed the evening medication round for thirty two patients with zero missed doses in 2023",
+          "Trained eight new graduate nurses on the ward computer system and the shift handover form",
+          "Won a team award"
+        ]
+      }
+    ],
+    "education": [
+      "Example College"
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Care planning"
+    ]
+  },
+  {
+    "file": "distinct-sidebar-drawn.pdf",
+    "layout": "distinct-sidebar",
+    "style": "drawn",
+    "name": "Morgan Sample",
+    "email": "morgan@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Charge Nurse",
+        "company": "Lakeside Hospital",
+        "start": 2021,
+        "end": 2024,
+        "bullets": [
+          "Wrote the training guide that new staff still use in their first week",
+          "Kept medication records"
+        ]
+      },
+      {
+        "role": "Nurse",
+        "company": "Sample Clinic",
+        "start": 2018,
+        "end": 2021,
+        "bullets": [
+          "Wrote the training guide that new staff still use in their first week",
+          "Kept medication records"
+        ]
+      }
+    ],
+    "education": [
+      "Example College"
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Care planning"
+    ]
+  },
+  {
+    "file": "distinct-sidebar-lowercase-drawn.pdf",
+    "layout": "distinct-sidebar",
+    "style": "drawn",
+    "name": "Morgan Sample",
+    "email": "morgan@example.test",
+    "location": "Dayton, OH",
+    "jobs": [
+      {
+        "role": "Charge Nurse",
+        "company": "Lakeside Hospital",
+        "start": 2021,
+        "end": 2024,
+        "bullets": [
+          "Wrote the training guide that new staff still use in their first week",
+          "kept medication records"
+        ]
+      },
+      {
+        "role": "Nurse",
+        "company": "Sample Clinic",
+        "start": 2018,
+        "end": 2021,
+        "bullets": [
+          "Wrote the training guide that new staff still use in their first week",
+          "kept medication records"
+        ]
+      }
+    ],
+    "education": [
+      "Example College"
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Care planning"
+    ]
+  }
+]

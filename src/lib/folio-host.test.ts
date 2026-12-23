@@ -49,3 +49,17 @@ describe("D18 policy pages", () => {
     expect(folioRoute("folio.example","folio.example",path)).toEqual({kind:"deny"});
   });
 });
+describe("D19 exact product observability and crawler paths", () => {
+  const paths = ["/_vercel/insights/script.js", "/_vercel/insights/view", "/_vercel/insights/event",
+    "/_vercel/speed-insights/script.js", "/_vercel/speed-insights/vitals", "/robots.txt", "/sitemap.xml"];
+  it.each(paths)("allows required exact path %s", path => {
+    for (const host of ["folio.example","portfolio.example","unknown.example"]) {
+      expect(folioRoute(host,"folio.example",path)).toEqual({kind:"pass"});
+    }
+  });
+  it.each(["/_vercel","/_vercel/insights","/_vercel/insights/other","/_vercel/insights/view/extra","/_vercel/speed-insights/other","/robots.txt/extra","/sitemap.xml/extra"])("does not broaden product paths: %s", path => {
+    expect(folioRoute("folio.example","folio.example",path)).toEqual({kind:"deny"});
+    expect(folioRoute("portfolio.example","folio.example",path)).toEqual({kind:"pass"});
+    expect(folioRoute("unknown.example","folio.example",path)).toEqual({kind:"pass"});
+  });
+});

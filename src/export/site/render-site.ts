@@ -1,11 +1,15 @@
-import type { DateRange, DateValue, Resume } from "../../parser/types";
-import { accentColor, sitePrivacyFilter, type SiteAccent, type SitePrivacy } from "./site-options";
+import type { DateRange, DateValue, Resume, ResumeStats } from "../../parser/types";
+import { THEMES, isThemeId, type ThemeDefinition, type ThemeId } from "../../lib/themes";
+import { sitePrivacyFilter, type SiteAccent, type SitePrivacy } from "./site-options";
+import { siteStyles } from "./site-theme";
 
 export interface SiteRenderOptions {
   /** Optional browser-tab title. All supplied text is escaped. */
   documentTitle?: string;
   privacy?: Partial<SitePrivacy>;
   accent?: SiteAccent;
+  theme?: ThemeId;
+  stats?: ResumeStats;
 }
 
 /** Use this for all resume-derived text and attribute values, never raw HTML. */
@@ -80,64 +84,71 @@ function item(titleMarkup: string, metadata: string, details: string): string {
   return `<article class="entry">${titleMarkup ? `<h3 dir="auto">${titleMarkup}</h3>` : ""}${paragraph(metadata, true)}${details}</article>`;
 }
 
-const STYLES = (accent: string) => `
-:root { color-scheme: light; --ink: #111111; --muted: #505050; --rule: #dedede; --accent: ${accent}; }
-* { box-sizing: border-box; }
-body { margin: 0; color: var(--ink); background: #fcfcfc; font: 1rem/1.65 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; overflow-wrap: anywhere; }
-main { width: min(100%, 64rem); margin-inline: auto; padding: 2rem clamp(1rem, 4vw, 2.75rem) 3rem; }
-header { padding-block: 2rem 3rem; }
-.eyebrow, .meta, nav { color: var(--muted); font-size: .875rem; }
-.eyebrow { letter-spacing: .08em; text-transform: uppercase; }
-h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; line-height: 1.15; margin: 0; }
-h1 { font-size: clamp(2.6rem, 7vw, 5rem); letter-spacing: -.045em; margin-block: .7rem; }
-h2 { color: var(--accent); font-size: clamp(1.8rem, 3.6vw, 2.5rem); letter-spacing: -.03em; }
-h3 { font-size: 1.5rem; }
-.headline { font-size: clamp(1.1rem, 3vw, 1.55rem); color: var(--muted); margin: .5rem 0; }
-.lead { font-size: 1.15rem; max-width: 60ch; }
-p { margin: .5rem 0; }
-a { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
-a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-nav { display: flex; flex-wrap: wrap; gap: .65rem 1.2rem; padding-block: 1rem; border-bottom: 1px solid var(--rule); }
-section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 1.5rem 2rem; padding-block: 2.5rem; border-top: 1px solid var(--rule); }
-.section-body, .entry, dd { min-width: 0; }
-.entry { border-bottom: 1px solid var(--rule); padding-block: 1.15rem; }
-.entry:first-child { padding-top: 0; }
-.entry:last-child { border-bottom: 0; padding-bottom: 0; }
-ul { margin: .7rem 0; padding-inline-start: 1.3rem; }
-li + li { margin-top: .3rem; }
-dl { margin: 0; }
-dt { color: var(--muted); font-size: .875rem; font-weight: 600; padding-top: .7rem; }
-dd { margin: 0 0 .75rem; }
-.credentials > h3 { margin-block: 1.2rem .65rem; }
-.credentials > h3:first-child { margin-top: 0; }
-.contact-list { display: flex; flex-wrap: wrap; gap: .6rem 1.25rem; list-style: none; padding: 0; }
-.contact-list li { margin: 0; min-width: 0; }
-footer { border-top: 1px solid var(--rule); padding-block: 2rem 0; }
-@media (max-width: 640px) {
-  main { padding-top: 1rem; }
-  header { padding-block: 1.2rem 2rem; }
-  section { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-block: 1.8rem; }
+function experienceMarkup(entry: Resume["experience"][number], layout: ThemeDefinition["layout"]["experience"]): string {
+  const role = escapeHtml(entry.role || entry.company);
+  const company = entry.company && entry.role ? "<p dir=\"auto\">" + link(entry.company, entry.url) + "</p>" :
+    entry.url ? "<p dir=\"auto\">" + link(entry.company || "Company website", entry.url) + "</p>" : "";
+  const dates = rangeText(entry.period);
+  const details = paragraph(entry.summary) + list(entry.highlights) + paragraph(entry.technologies.join(" · "), true);
+  const metadata = joinText([entry.location, entry.employmentType]);
+  if (layout === "cards") {
+    const heading = entry.company ? link(entry.company, entry.url) : role;
+    const roleLine = entry.company && entry.role ? paragraph(entry.role) : "";
+    return '<article class="entry exp-card"><div class="entry-heading"><h3 dir="auto">' + heading +
+      '</h3>' + (dates ? '<p class="entry-date" dir="auto">' + escapeHtml(dates) + '</p>' : '') +
+      '</div><div class="entry-content">' + roleLine + (entry.company ? "" : company) + paragraph(metadata,true) + details + '</div></article>';
+  }
+  if (layout === "timeline") {
+    return '<article class="entry exp-timeline"><div class="entry-content"><h3 dir="auto">' + role +
+      '</h3>' + company + paragraph(joinText([metadata,dates]),true) + details + '</div></article>';
+  }
+  return '<article class="entry exp-row"><p class="entry-date" dir="auto">' + escapeHtml(dates) +
+    '</p><div class="entry-content"><h3 dir="auto">' + role + '</h3>' + company + paragraph(metadata,true) + details + '</div></article>';
 }
-@page { margin: 14mm; }
-@media print {
-  body { background: white; font-size: 10.5pt; }
-  main { width: 100%; padding: 0; }
-  nav { display: none; }
-  header { padding-block: 0 1rem; }
-  h1 { font-size: 32pt; }
-  h2 { font-size: 19pt; }
-  h3 { font-size: 13pt; }
-  section { display: block; padding-block: 1rem; }
-  section > h2 { margin-bottom: .75rem; }
-  h1, h2, h3, dt { break-after: avoid; }
-  p, li { orphans: 3; widows: 3; }
-  a { color: #111111; }
-}
-`;
 
-/** Render one self-contained, offline Minimal-style portfolio document. */
+function skillsMarkup(skills: Resume["skills"], layout: ThemeDefinition["layout"]["skills"]): string {
+  const note = skills.some(group => group.inferred) ? paragraph("Inferred from experience and projects.", true) : "";
+  if (layout === "definition") {
+    return note + "<dl>" + skills.map(group => '<dt dir="auto">' + escapeHtml(group.category) +
+      '</dt><dd dir="auto">' + escapeHtml(group.items.join(", ")) + '</dd>').join("") + "</dl>";
+  }
+  const className = layout === "blocks" ? "skill-block" : "skill-pill";
+  return note + '<div class="skill-grid">' + skills.map(group => '<div class="' + className + '"><h3 dir="auto">' +
+    escapeHtml(group.category) + '</h3><ul class="skill-tags">' + group.items.filter(present).map(value => '<li dir="auto">' +
+    escapeHtml(value) + '</li>').join("") + '</ul></div>').join("") + '</div>';
+}
+
+function heroStats(stats: ResumeStats | undefined): string {
+  if (!stats) return "";
+  const data: Array<[number | null, string, string]> = [
+    [stats.yearsOfExperience,"Years experience","+"],
+    [stats.roles,stats.roles === 1 ? "Role" : "Roles",""],
+    [stats.projects,stats.projects === 1 ? "Project" : "Projects",""],
+    [stats.technologies,stats.technologies === 1 ? "Technology" : "Technologies",""],
+  ];
+  const items = data.filter(([n]) => typeof n === "number" && Number.isFinite(n) && n > 0);
+  return items.length ? '<dl class="hero-stats">' + items.map(([value,label,suffix]) =>
+    "<div><dt>" + label + "</dt><dd>" + String(value) + suffix + "</dd></div>").join("") + "</dl>" : "";
+}
+
+function heroMarkup(name: string, basics: Resume["basics"], contactLinks: string[], theme: ThemeDefinition, stats?: ResumeStats): string {
+  const contact = basics.contact;
+  const eyebrow = joinText([basics.availability, contact.location]);
+  const identity = '<div class="hero-identity">' + (eyebrow ? '<p class="eyebrow" dir="auto">' + escapeHtml(eyebrow) + '</p>' : '') +
+    '<h1 dir="auto">' + escapeHtml(name) + '</h1>' +
+    (present(basics.headline) ? '<p class="headline" dir="auto">' + escapeHtml(basics.headline) + '</p>' : '') + '</div>';
+  const lead = present(basics.summary[0]) ? '<p class="lead" dir="auto">' + escapeHtml(basics.summary[0]) + '</p>' : '';
+  const links = contactLinks.length ? '<ul class="contact-list hero-links">' + contactLinks.slice(0,3).map(markup => '<li dir="auto">' + markup + '</li>').join("") + '</ul>' : '';
+  const counts = heroStats(stats);
+  return '<header class="hero hero-' + theme.layout.hero + '">' + (theme.layout.hero === "blocks"
+    ? '<div class="hero-block">' + identity + counts + '</div>' + lead + links
+    : identity + lead + links + counts) + '</header>';
+}
+
+/** Render one self-contained, offline portfolio document in the selected design. */
 export function renderSite(resume: Resume, options: SiteRenderOptions = {}): string {
   const filter = sitePrivacyFilter(resume, options.privacy);
+  const theme = THEMES[isThemeId(options.theme) ? options.theme : "minimal"];
   const { basics, experience, projects, skills, education, certifications, awards, languages, extras } = filter.sanitizedResume();
   const name = present(basics.name) ? basics.name : "Your Name";
   const sectionBlocks: Array<{ id: string; title: string; html: string }> = [];
@@ -146,21 +157,16 @@ export function renderSite(resume: Resume, options: SiteRenderOptions = {}): str
   }
 
   if (basics.summary.length > 1) addSection("about", "About", basics.summary.slice(1).map((value) => paragraph(value)).join(""));
-  addSection("experience", "Experience", experience.map((entry) => item(
-    escapeHtml(entry.role || entry.company),
-    joinText([entry.location, entry.employmentType, rangeText(entry.period)]),
-    (entry.company && entry.role ? `<p dir="auto">${link(entry.company, entry.url)}</p>` : entry.url ? `<p dir="auto">${link(entry.company || "Company website", entry.url)}</p>` : "")
-      + paragraph(entry.summary) + list(entry.highlights) + paragraph(entry.technologies.join(" · "), true),
-  )).join(""));
-  addSection("projects", "Selected work", projects.map((project) => item(
+  addSection("experience", "Experience", experience.map(entry => experienceMarkup(entry, theme.layout.experience)).join(""));
+  const projectItems = projects.map((project) => item(
     escapeHtml(project.name),
     joinText([project.role, rangeText(project.period)]),
     paragraph(project.description) + list(project.highlights) + paragraph(project.technologies.join(" · "), true)
-      + (project.links.length ? `<ul class="contact-list">${project.links.map((entry) => `<li dir="auto">${link(entry.label, entry.url)}</li>`).join("")}</ul>` : ""),
-  )).join(""));
-  if (skills.length) addSection("skills", "Toolkit",
-    (skills.some((group) => group.inferred) ? paragraph("Inferred from experience and projects.", true) : "")
-    + `<dl>${skills.map((group) => `<dt dir="auto">${escapeHtml(group.category)}</dt><dd dir="auto">${escapeHtml(group.items.join(", "))}</dd>`).join("")}</dl>`);
+      + (project.links.length ? '<ul class="contact-list">' + project.links.map(entry => '<li dir="auto">' + link(entry.label, entry.url) + '</li>').join("") + '</ul>' : ""),
+  )).join("");
+  addSection("projects", theme.id === "brutalist" ? "Projects" : "Selected work",
+    projectItems && theme.layout.projects === "grid" ? '<div class="project-grid">' + projectItems + '</div>' : projectItems);
+  if (skills.length) addSection("skills", theme.layout.skills === "definition" ? "Toolkit" : "Tech stack", skillsMarkup(skills, theme.layout.skills));
 
   const credentialGroups: string[] = [];
   function addGroup(title: string, contents: string) {
@@ -201,23 +207,18 @@ export function renderSite(resume: Resume, options: SiteRenderOptions = {}): str
     ? `<nav aria-label="Portfolio sections">${sectionBlocks.map(({ id, title }) => `<a href="#${escapeHtml(id)}">${escapeHtml(title)}</a>`).join("")}${contactLinks.length ? '<a href="#contact">Contact</a>' : ""}</nav>`
     : "";
   return `<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="${theme.id}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
 <title>${escapeHtml(present(options.documentTitle) ? (filter.text(options.documentTitle).trim() || name) : name)}</title>
-<style>${STYLES(accentColor(options.accent))}</style>
+<style>${siteStyles(theme.id, options.accent)}</style>
 </head>
 <body>
 <main>
 ${nav}
-<header>
-${joinText([basics.availability, contact.location]) ? `<p class="eyebrow" dir="auto">${escapeHtml(joinText([basics.availability, contact.location]))}</p>` : ""}
-<h1 dir="auto">${escapeHtml(name)}</h1>
-${present(basics.headline) ? `<p class="headline" dir="auto">${escapeHtml(basics.headline)}</p>` : ""}
-${present(basics.summary[0]) ? `<p class="lead" dir="auto">${escapeHtml(basics.summary[0])}</p>` : ""}
-</header>
+${heroMarkup(name, basics, contactLinks, theme, options.stats)}
 ${sectionBlocks.map(({ html }) => html).join("\n")}
 ${contactLinks.length ? `<footer id="contact"><h2>Contact</h2><ul class="contact-list">${contactLinks.map((markup) => `<li dir="auto">${markup}</li>`).join("")}</ul></footer>` : ""}
 </main>

@@ -1,4 +1,5 @@
 import type { Resume } from "../../parser/types";
+import type { ThemeId } from "../../lib/themes";
 
 export interface SitePrivacy {
   phone: boolean;
@@ -15,10 +16,24 @@ export const SITE_ACCENTS = [
   { id: "plum", label: "Plum violet", color: "#6B21A8" },
   { id: "rust", label: "Terracotta", color: "#9A3412" },
 ] as const;
-export type SiteAccent = (typeof SITE_ACCENTS)[number]["id"];
+export const GLASS_ACCENTS = [
+  { id: "glass-violet", label: "Glass violet", color: "#a78bfa" },
+  { id: "glass-cyan", label: "Glass cyan", color: "#22d3ee" },
+  { id: "glass-pink", label: "Glass pink", color: "#f472b6" },
+] as const;
+export type SiteAccent = (typeof SITE_ACCENTS | typeof GLASS_ACCENTS)[number]["id"];
 
-export function accentColor(accent: SiteAccent | undefined): string {
-  return SITE_ACCENTS.find(option => option.id === accent)?.color ?? SITE_ACCENTS[0].color;
+export function siteAccentsForTheme(theme: ThemeId) {
+  return theme === "glass" ? GLASS_ACCENTS : SITE_ACCENTS;
+}
+
+export function accentColor(accent: SiteAccent | undefined, theme: ThemeId = "minimal"): string {
+  const choices = siteAccentsForTheme(theme);
+  return choices.find(option => option.id === accent)?.color ?? choices[0].color;
+}
+
+export function defaultSiteAccent(theme: ThemeId): SiteAccent {
+  return siteAccentsForTheme(theme)[0].id;
 }
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");

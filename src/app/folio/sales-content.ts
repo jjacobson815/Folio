@@ -60,5 +60,6 @@ Replay Ledger
 A sample replay tool for resumable data imports.`;
 
 export function sampleWebsite(): string {
-  return renderSite(parseResume(SAMPLE_RESUME).resume, { documentTitle: "Mara Vale | Sample portfolio" });
+  const sample = parseResume(SAMPLE_RESUME);
+  return renderSite(sample.resume, { documentTitle: "Mara Vale | Sample portfolio", stats: sample.stats });
 }

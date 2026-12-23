@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Resume } from "../../parser/types";
-import { renderSite } from "./render-site";
-import { SITE_ACCENTS, accentColor, sitePrivacyFilter, type SiteAccent } from "./site-options";
+import { renderSite as renderWebsite, type SiteRenderOptions } from "./render-site";
+import { THEME_IDS, THEMES, type ThemeId } from "../../lib/themes";
+import { SITE_ACCENTS, accentColor, siteAccentsForTheme, sitePrivacyFilter, type SiteAccent } from "./site-options";
 
 const date = (raw: string) => ({ raw, year: null, month: null, isPresent: false });
 
@@ -32,13 +33,15 @@ function tags(html: string): string[] {
   return html.match(/<[a-z][^>]*>/gi) ?? [];
 }
 
+describe.each(THEME_IDS)("export regression for %s", (theme) => {
+const renderSite = (resume: Resume, options: SiteRenderOptions = {}) => renderWebsite(resume, { ...options, theme });
 describe("offline website export", () => {
   it("renders every section in portfolio order, with safe working contact and project links", () => {
     const html = renderSite(fixture(), { privacy: { phone: true } });
     const markers = ["<h1", 'id="about"', 'id="experience"', 'id="projects"', 'id="skills"', 'id="credentials"', 'id="extra-1"', 'id="contact"'];
     expect(markers.map((marker) => html.indexOf(marker))).toEqual([...markers.map((marker) => html.indexOf(marker))].sort((a, b) => a - b));
     for (const marker of markers) expect(html).toContain(marker);
-    for (const value of ["Mara Vale", "Backend Engineer", "Open to new roles", "I build resilient tools.", "Platform engineer", "Northline Dispatch", "2022 – Present", "Full-time", "Idempotent writes", "Replay Ledger", "Creator", "Safe rollbacks", "PostgreSQL", "Toolkit", "TypeScript", "Example College", "Computing", "GPA 3.8", "Capstone: queues", "Example Certification", "Reliability award", "Français", "Fluent", "Community", "Mentoring"]) {
+    for (const value of ["Mara Vale", "Backend Engineer", "Open to new roles", "I build resilient tools.", "Platform engineer", "Northline Dispatch", "2022 – Present", "Full-time", "Idempotent writes", "Replay Ledger", "Creator", "Safe rollbacks", "PostgreSQL", (theme === "minimal" ? "Toolkit" : "Tech stack"), "TypeScript", "Example College", "Computing", "GPA 3.8", "Capstone: queues", "Example Certification", "Reliability award", "Français", "Fluent", "Community", "Mentoring"]) {
       expect(html).toContain(value);
     }
     expect(html).toContain('href="mailto:mara@example.test"');
@@ -179,12 +182,16 @@ describe("D09 fixed accent palette and precise privacy boundaries", () => {
       return rgb[0]!*0.2126 + rgb[1]!*0.7152 + rgb[2]!*0.0722;
     }
     expect(SITE_ACCENTS).toHaveLength(5);
-    expect(new Set(SITE_ACCENTS.map(a=>a.color)).size).toBe(5);
-    for (const accent of SITE_ACCENTS) {
-      expect((luminance("#fcfcfc")+0.05)/(luminance(accent.color)+0.05)).toBeGreaterThanOrEqual(4.5);
+    const choices=siteAccentsForTheme(theme);
+    expect(new Set(choices.map(a=>a.color)).size).toBe(choices.length);
+    for (const accent of choices) {
+      for(const bg of [THEMES[theme].swatches[0],theme==="glass"?"#161620":"#ffffff"]) {
+        const values=[luminance(bg),luminance(accent.color)].sort((a,b)=>b-a);
+        expect((values[0]!+0.05)/(values[1]!+0.05)).toBeGreaterThanOrEqual(4.5);
+      }
       expect(renderSite(fixture(),{accent:accent.id})).toContain("--accent: "+accent.color);
     }
-    expect(accentColor("invalid" as SiteAccent)).toBe(SITE_ACCENTS[0].color);
+    expect(accentColor("invalid" as SiteAccent,theme)).toBe(choices[0].color);
     expect(renderSite(fixture(),{accent:"red; background:url(https://evil.test)" as SiteAccent})).not.toContain("evil.test");
   });
   it("preserves ordinary short place words and surrounding text", () => {
@@ -257,4 +264,31 @@ describe("D09 Claude review: location is a field, not a global string deletion",
     expect(html).toContain("https://example.test/US");
     expect(html).not.toContain("Open to new roles · US");
   });
+});
+
+});
+
+describe("D20 chosen design", () => {
+  it.each(["minimal","brutalist","glass"] as const)("renders the selected design %s rather than always Minimal", theme => {
+    const html=renderWebsite(fixture(),{theme});
+    expect(html).toContain('data-theme="'+theme+'"');
+    expect(html).toContain("Northline Dispatch");
+    expect(html).toContain("Replay Ledger");
+    expect(html).toContain("Example College");
+    expect(html).toContain("Content-Security-Policy");
+  });
+});
+it("maps actual layout definitions to distinct hero, work and skill structures with no unsafe theme input", () => {
+  for (const theme of THEME_IDS) {
+    const html=renderWebsite(fixture(),{theme});
+    const layout=THEMES[theme].layout;
+    expect(html).toContain("hero-"+layout.hero);
+    expect(html).toContain("exp-"+(layout.experience==="rows"?"row":layout.experience==="cards"?"card":"timeline"));
+    expect(html.includes('class="project-grid"')).toBe(layout.projects==="grid");
+    if (layout.skills!=="definition") expect(html).toContain(layout.skills==="blocks"?'class="skill-block"':'class="skill-pill"');
+    expect(html).toContain("@media print");
+    expect(html).toContain("color-scheme:light");
+  }
+  expect(renderWebsite(fixture(),{theme:'<script>evil</script>' as ThemeId})).toContain('data-theme="minimal"');
+  expect(renderWebsite(fixture(),{theme:'<script>evil</script>' as ThemeId})).not.toContain("<script>evil");
 });

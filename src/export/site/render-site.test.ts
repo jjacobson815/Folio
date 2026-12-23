@@ -50,6 +50,23 @@ describe("offline website export", () => {
     expect(html).toContain('href="https://example.test/repo?a=1&amp;b=2"');
   });
 
+  it("sizes name segments with a numeric-only budget without changing the displayed name", () => {
+    const resume = fixture();
+    resume.basics.name = "Alexandria Featherstonehaugh";
+    const long = renderSite(resume);
+    resume.basics.name = "Sky Sample";
+    const short = renderSite(resume);
+    const budget = (html: string) => Number(html.match(/style="--name-fit:(\d+)"/)?.[1]);
+    expect(budget(long)).toBeGreaterThan(budget(short));
+    expect(long).toContain("Alexandria Featherstonehaugh</h1>");
+    expect(short).toContain("Sky Sample</h1>");
+    expect(long).toContain("100cqi / var(--name-fit, 1)");
+    resume.basics.name = '";color:red;<script>bad()</script>';
+    const escaped = renderSite(resume);
+    expect(escaped).toMatch(/<h1 dir="auto" style="--name-fit:\d+">/);
+    expect(escaped).not.toContain("<script>");
+  });
+
   it("renders an empty resume without empty content sections or contact navigation", () => {
     const resume = fixture();
     resume.basics = { name: "", headline: "", availability: null, summary: [], contact: { email: null, phone: null, location: null, website: null, profiles: [] } };

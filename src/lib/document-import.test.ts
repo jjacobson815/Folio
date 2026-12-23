@@ -415,6 +415,35 @@ describe("extractTextFromPdf", () => {
     expect((await extractTextFromPdf(pdf)).match(/Avery Sample/g)).toHaveLength(2);
   });
 
+  it("removes repeated résumé pagination only from the top margin, retaining identical body text", async () => {
+    const title = "Avery Sample - Resume";
+    const pdf = buildPdf([
+      { items: [{ x: 54, y: 775, text: title }, { x: 54, y: 680, text: "Avery Sample" }] },
+      { items: [
+        { x: 54, y: 775, text: title },
+        { x: 54, y: 500, text: title },
+        { x: 54, y: 480, text: "Real body content" },
+      ] },
+    ]);
+    const text = await extractTextFromPdf(pdf);
+    expect(text.match(/Avery Sample - Resume/g)).toHaveLength(2);
+    expect(text).toContain("Real body content");
+  });
+
+  it("keeps technical Languages skills and ambiguous single-page footer text", async () => {
+    const pdf = buildPdf([{ items: [
+      { x: 54, y: 740, text: "Avery Sample" },
+      { x: 54, y: 680, text: "SKILLS" },
+      { x: 54, y: 665, text: "Languages" },
+      { x: 54, y: 650, text: "Go, Rust, TypeScript" },
+      { x: 54, y: 40, text: "1 / 1" },
+    ] }]);
+    const text = await extractTextFromPdf(pdf);
+    expect(text).not.toContain("Spoken languages");
+    expect(text).toContain("1 / 1");
+    expect(parseResume(text).resume.skills.flatMap(s => s.items)).toEqual(expect.arrayContaining(["Go", "Rust", "TypeScript"]));
+  });
+
   it("throws DocumentImportError with code 'no-text' when PDF pages contain no selectable text", async () => {
     const emptyPdf = buildPdf([{ items: [] }]);
     await expect(extractTextFromPdf(emptyPdf)).rejects.toMatchObject({

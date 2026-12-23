@@ -205,6 +205,15 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
       employmentType ??= type;
       continue;
     }
+    // A separate title line followed by "Employer, City, ST" is not a three-part
+    // location. Peel the city/region suffix before the whole-line location heuristic.
+    const employerLocation = !location && remaining.some(value => roleScore(value) > 0)
+      ? /^(.+?),\s*([^,]+,\s*[A-Z]{2})$/.exec(part) : null;
+    if (employerLocation && !/^[A-Z]{2},/.test(employerLocation[2] ?? "") && isLocationLike(employerLocation[2] ?? "")) {
+      location = employerLocation[2]!.trim();
+      remaining.push(employerLocation[1]!.trim());
+      continue;
+    }
     if (!location && isLocationLike(part)) {
       location = part;
       continue;

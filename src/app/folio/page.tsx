@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { checkoutHref, isSalesEnabled, SAMPLE_RESUME, sampleWebsite, SALES_DESCRIPTION, SALES_TITLE } from "./sales-content";
+import { checkoutHref, isSalesEnabled, SAMPLE_RESUME, sampleWebsite, salesMetadataBase, SALES_DESCRIPTION, SALES_TITLE } from "./sales-content";
 
 export const metadata: Metadata = {
+  metadataBase: salesMetadataBase(process.env.NEXT_PUBLIC_SITE_URL),
   title: "Folio | Download your own portfolio website",
   description: SALES_DESCRIPTION,
   openGraph: { title: SALES_TITLE, description: SALES_DESCRIPTION, type: "website" },

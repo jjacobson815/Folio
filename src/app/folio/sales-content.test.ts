@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkoutHref, isSalesEnabled, sampleWebsite, SAMPLE_RESUME } from "./sales-content";
+import { checkoutHref, isSalesEnabled, sampleWebsite, salesMetadataBase, SAMPLE_RESUME } from "./sales-content";
 
 describe("Folio gated sales page", () => {
   it("is disabled unless the public flag is exactly true", () => {
@@ -13,6 +13,11 @@ describe("Folio gated sales page", () => {
       expect(checkoutHref(bad)).toBeNull();
     }
     expect(checkoutHref("https://example.invalid/checkout")).toBe("https://example.invalid/checkout");
+  });
+  it("uses the documented production host instead of localhost for share metadata", () => {
+    expect(salesMetadataBase(undefined).origin).toBe("https://folio-delta-pearl.vercel.app");
+    expect(salesMetadataBase("http://invalid.example").origin).toBe("https://folio-delta-pearl.vercel.app");
+    expect(salesMetadataBase("https://example.invalid/path").origin).toBe("https://example.invalid");
   });
   it("renders the actual standalone example from its fictional résumé", () => {
     const html = sampleWebsite();

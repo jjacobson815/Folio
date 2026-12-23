@@ -18,6 +18,12 @@ export function checkoutHref(value: string | undefined): string | null {
   }
 }
 
+/** The existing documented live host is the fallback for off-host builds and share crawlers. */
+export function salesMetadataBase(configuredSiteUrl: string | undefined): URL {
+  const configured = checkoutHref(configuredSiteUrl);
+  return new URL(configured ? new URL(configured).origin : "https://folio-delta-pearl.vercel.app");
+}
+
 // Invented launch example. Both panels use this single source.
 export const SAMPLE_RESUME = `Mara Vale
 Backend Engineer

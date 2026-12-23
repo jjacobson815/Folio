@@ -20,7 +20,7 @@ export function folioRoute(requestHost: string | null, configured: string | unde
   // The product host is an allowlist, not a growing list of portfolio routes to block.
   if (pathname === "/folio") return { kind: "redirect", pathname: "/" };
   if (pathname === "/demos/folio") return { kind: "redirect", pathname: "/create" };
-  if (["/", "/create", "/folio/opengraph-image", "/api/folio/license", "/favicon.ico"].includes(pathname) ||
+  if (["/", "/create", "/folio/opengraph-image", "/api/folio/license", "/refunds", "/privacy", "/favicon.ico"].includes(pathname) ||
       pathname.startsWith("/_next/static/")) return { kind: "pass" };
   return { kind: "deny" };
 }

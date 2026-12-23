@@ -39,3 +39,13 @@ describe("D16 product-only host allowlist", () => {
     expect(folioRoute(host, "", path)).toEqual({kind:"pass"});
   });
 });
+describe("D18 policy pages", () => {
+  it.each(["/refunds", "/privacy"])("allows %s through routing on product, portfolio and unknown hosts", path => {
+    for (const host of ["folio.example", "portfolio.example", "unknown.example"]) {
+      expect(folioRoute(host, "folio.example", path)).toEqual({kind:"pass"});
+    }
+  });
+  it.each(["/refunds/other","/privacy/other"])("does not allow nested unlisted policy routes: %s", path => {
+    expect(folioRoute("folio.example","folio.example",path)).toEqual({kind:"deny"});
+  });
+});

@@ -20,12 +20,7 @@ export const BUYER_STEPS = [
   "Choose Export, then Download website (.html). Enter your license key exactly as issued to save your file.",
 ] as const;
 
-// Add links here only with the actual G11 policy pages and their product-host allowlist entries.
-const pendingPolicyLinks: readonly { href: string | null; label: string }[] = [
-  { label: "Refund policy", href: null },
-  { label: "Privacy note", href: null },
-];
-export const POLICY_LINKS = pendingPolicyLinks.filter((link): link is { href: string; label: string } => link.href !== null);
+export { POLICY_LINKS } from "./policy-content";
 
 /** The existing documented live host is the fallback for off-host builds and share crawlers. */
 export function salesMetadataBase(configuredSiteUrl: string | undefined): URL {

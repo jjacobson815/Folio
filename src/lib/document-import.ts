@@ -1,4 +1,4 @@
-import { findDateRange, hasDateRange } from "@/parser/dates";
+import { findDateRange, hasDateRange, removeDateText } from "@/parser/dates";
 import { classifySectionTitle } from "@/parser/sections";
 
 export type DocumentImportErrorCode = "password" | "no-text" | "corrupt";
@@ -333,6 +333,8 @@ function linkAtItem(item: PositionedItem, links: readonly LinkBox[]): LinkBox | 
 
 interface PdfLine {
   x: number;
+  endX: number;
+  firstWordWidth: number;
   y: number;
   height: number;
   text: string;
@@ -407,7 +409,15 @@ function groupItemsIntoLines(items: readonly PositionedItem[], links: readonly L
         line.items.map((item) => item.height).filter((h) => h > 0),
         10,
       );
-      return { x: line.items[0]!.x, y: line.y, height, text: buffer.replace(/[ \t]+$/g, "") };
+      // PDF.js provides the width of each text run, not of each glyph. Estimate
+      // the first word from its own run; a conservative discount avoids
+      // inventing continuations when proportional fonts make the estimate uncertain.
+      const firstItem = line.items.find(item => item.str.trim());
+      const firstWord = firstItem?.str.trimStart().match(/^\S+/u)?.[0];
+      const firstWordWidth = firstItem && firstWord
+        ? firstItem.width * Array.from(firstWord).length / Math.max(1, Array.from(firstItem.str).length) * 0.85
+        : 0;
+      return { x: line.items[0]!.x, endX: Math.max(...line.items.map(item => item.x + item.width)), firstWordWidth, y: line.y, height, text: buffer.replace(/[ \t]+$/g, "") };
     })
     .filter((line) => line.text.trim().length > 0);
 }
@@ -436,11 +446,13 @@ function linesToParagraphText(lines: readonly PdfLine[]): string {
   }
   const normalStep = median(gaps, lines[0]!.height * 1.25);
   const output: string[] = [];
+  const rightEdge = Math.max(...lines.map(line => line.endX));
   // PDF text extraction loses drawn list markers. Infer an indented highlight only after
   // a dated entry title and a same-margin employer line, in work-history context.
   let section: string | null = null;
   let entryX: number | null = null;
   let employerSeen = false;
+  let lastBulletIndex: number | null = null;
   for (let i = 0; i < lines.length; i++) {
     const curr = lines[i]!;
     const text = curr.text.trimStart();
@@ -448,14 +460,31 @@ function linesToParagraphText(lines: readonly PdfLine[]): string {
       const prev = lines[i - 1]!;
       const diff = prev.y - curr.y;
       const fontHeight = Math.max(prev.height, curr.height, 8);
+      // Drawn list markers are lost in PDFs. A nearby aligned line is only a
+      // probable wrap when its first word would not fit in the remaining column
+      // width. Capitalized starts also need a comma or joining word immediately
+      // before them. Prefer separate bullets when the evidence is ambiguous.
+      const previousTail = prev.text.trimEnd();
+      const capitalizedContinuation = /^\p{Lu}/u.test(text);
+      const joiningTail = /(?:,|\b(?:and|of|the|with|to|for|in|on|by|or|a|an|from|at))$/i.test(previousTail);
+      const wordWouldNotFit = curr.firstWordWidth > Math.max(0, rightEdge - prev.endX) + 1;
+      if (lastBulletIndex !== null && !EXPLICIT_BULLET.test(text) &&
+          !classifySectionTitle(text) && !hasDateRange(text) &&
+          Math.abs(curr.x - prev.x) <= 3 && diff <= Math.max(normalStep * 1.25, fontHeight * 1.6) &&
+          wordWouldNotFit && (!capitalizedContinuation || joiningTail) && !/[.!?;:]$/.test(previousTail)) {
+        output[lastBulletIndex] += " " + text;
+        continue;
+      }
       if (diff > Math.max(normalStep * 1.35, fontHeight * 1.7)) output.push("");
     }
+    lastBulletIndex = null;
     const heading = classifySectionTitle(text);
     if (heading?.strength === "strong" && text.split(/\s+/).length <= 4) {
       section = heading.kind;
       entryX = null;
       employerSeen = false;
-      // Keep section text intact; the section state only limits inferred highlights.
+      // Strong section labels need a boundary even when compact PDF typography loses blank lines.
+      if (output.length && output.at(-1) !== "") output.push("");
       output.push(text);
       continue;
     }
@@ -467,14 +496,20 @@ function linesToParagraphText(lines: readonly PdfLine[]): string {
     }
     if ((section === null || section === "experience") && hasDateRange(text) && !EXPLICIT_BULLET.test(text)) {
       entryX = curr.x;
-      employerSeen = false;
-    } else if (entryX !== null && !EXPLICIT_BULLET.test(text)) {
+      const date = findDateRange(text);
+      const title = date ? removeDateText(text, date).trim() : text;
+      // An inline title/employer pair already supplies the employer; no second header line is required.
+      employerSeen = /^[^,]+,\s*[^,]+$/.test(title);
+    } else if (entryX !== null && EXPLICIT_BULLET.test(text)) {
+      lastBulletIndex = output.length;
+    } else if (entryX !== null) {
       const offset = curr.x - entryX;
       if (!employerSeen && Math.abs(offset) <= 3) employerSeen = true;
       else if (employerSeen && offset >= Math.max(6, curr.height * .6) && offset <= 60) {
+        lastBulletIndex = output.length;
         output.push("- " + text);
         continue;
-      } else if (Math.abs(offset) <= 3 && employerSeen) {
+      } else if (Math.abs(offset) <= 3 && employerSeen && !/[.!?]$/.test(text)) {
         entryX = null;
       }
     }
@@ -497,11 +532,11 @@ function splitTwoColumnItems(
   if (span < 200) return null;
 
   // Try candidate vertical gutters across the middle region of the page.
-  const searchStart = minX + span * 0.25;
-  const searchEnd = minX + span * 0.65;
+  const searchStart = minX + span * 0.20;
+  const searchEnd = minX + span * 0.82;
   const gutterHalfWidth = 8;
 
-  let bestGutter: { x: number; splitY: number; left: PositionedItem[]; right: PositionedItem[]; header: PositionedItem[] } | null = null;
+  let bestGutter: { x: number; splitY: number; left: PositionedItem[]; right: PositionedItem[]; header: PositionedItem[]; orphanDates: number } | null = null;
 
   for (let candidateX = searchStart; candidateX <= searchEnd; candidateX += 4) {
     const gLeft = candidateX - gutterHalfWidth;
@@ -534,8 +569,18 @@ function splitTwoColumnItems(
     const shorterHeight = Math.max(1, Math.min(leftMaxY - leftMinY, rightMaxY - rightMinY));
     if (overlap / shorterHeight < 0.4 || isAlignedDateColumn(left, right)) continue;
 
-    if (!bestGutter || headerItems.length < bestGutter.header.length) {
-      bestGutter = { x: candidateX, splitY: lowestCrossingY, left, right, header: headerItems };
+    // A sidebar can share a baseline with the title's right-aligned date. Prefer the
+    // gutter that keeps those date items in the main column, even if the earlier candidate
+    // also separates two dense text regions.
+    const orphanDates = right.filter(item => {
+      const value = item.str.trim();
+      const date = findDateRange(value);
+      return Boolean(date && date.index === 0 && date.text.length === value.length && hasDateRange(value) &&
+        left.some(title => Math.abs(title.y - item.y) <= Math.max(3, item.height * .4)));
+    }).length;
+    if (!bestGutter || orphanDates < bestGutter.orphanDates ||
+        (orphanDates === bestGutter.orphanDates && headerItems.length < bestGutter.header.length)) {
+      bestGutter = { x: candidateX, splitY: lowestCrossingY, left, right, header: headerItems, orphanDates };
     }
   }
 

@@ -430,6 +430,28 @@ describe("extractTextFromPdf", () => {
     expect(text).toContain("Real body content");
   });
 
+  it("removes repeated running margins across later pages but preserves the same body line", async () => {
+    const header = "Candidate packet - confidential";
+    const footer = "Prepared for review";
+    const pdf = buildPdf([
+      { items: [{ x: 54, y: 740, text: "Avery Sample" }, { x: 54, y: 40, text: footer }] },
+      { items: [{ x: 54, y: 775, text: header }, { x: 54, y: 500, text: footer }, { x: 54, y: 40, text: footer }] },
+      { items: [{ x: 54, y: 775, text: header }, { x: 54, y: 500, text: header }] },
+    ]);
+    const text = await extractTextFromPdf(pdf);
+    expect(text.match(/Candidate packet - confidential/g)).toHaveLength(1);
+    expect(text.match(/Prepared for review/g)).toHaveLength(1);
+    expect(text).toContain("Avery Sample");
+  });
+
+  it("retains similarly worded margins at different heights", async () => {
+    const text = await extractTextFromPdf(buildPdf([
+      { items: [{ x: 54, y: 775, text: "Candidate packet - confidential" }] },
+      { items: [{ x: 54, y: 725, text: "Candidate packet - confidential" }] },
+    ]));
+    expect(text.match(/Candidate packet - confidential/g)).toHaveLength(2);
+  });
+
   it("keeps technical Languages skills and ambiguous single-page footer text", async () => {
     const pdf = buildPdf([{ items: [
       { x: 54, y: 740, text: "Avery Sample" },

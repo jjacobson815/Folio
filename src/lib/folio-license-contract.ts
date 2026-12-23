@@ -1,0 +1,17 @@
+export type LicenseFailure = "invalid" | "disabled" | "unavailable" | "rate_limited";
+export type LicenseAnswer = { valid: true } | { valid: false; reason: LicenseFailure };
+
+export function normalizedLicenseKey(input: unknown): string | null {
+  if (typeof input !== "string") return null;
+  const key = input.trim();
+  return key && key.length <= 100 && !Array.from(key).some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) ? key : null;
+}
+
+export function licenseFailureMessage(reason: LicenseFailure): string {
+  switch (reason) {
+    case "invalid": return "That license key was not recognized. Check the key and try again.";
+    case "disabled": return "This license has been disabled or refunded. Use an active license.";
+    case "rate_limited": return "Too many attempts. Please wait a minute and try again.";
+    case "unavailable": return "License verification is temporarily unavailable. Your website has not been downloaded. Try again later.";
+  }
+}

@@ -36,7 +36,7 @@ type Draft<T> = Omit<T, "id">;
 const PART_SEPARATOR = /\s+[|•·∙‧]\s+|\s+[—–]\s+|\s+-{1,2}\s+|\s{3,}|\s*\|\s*/;
 
 const ROLE_WORDS =
-  /\b(engineer(?:ing)?|developer|dev|programmer|architect|designer|manager|lead|leader|head|director|vp|vice president|president|chief|cto|ceo|coo|cfo|cpo|founder|co-?founder|owner|intern|apprentice|scientist|analyst|consultant|specialist|administrator|officer|coordinator|associate|assistant|researcher|fellow|instructor|teacher|professor|lecturer|writer|editor|advocate|evangelist|strategist|product|sre|devops|qa|tester|technician|principal|staff|senior|sr|junior|jr|contractor|freelancer|partner|volunteer|mentor|executive|producer|artist|member of technical staff)\b/gi;
+  /\b(engineer(?:ing)?|developer|dev|programmer|architect|designer|manager|lead|leader|head|director|vp|vice president|president|chief|cto|ceo|coo|cfo|cpo|founder|co-?founder|owner|intern|apprentice|scientist|analyst|consultant|advisor|adviser|specialist|administrator|officer|coordinator|associate|assistant|researcher|fellow|instructor|teacher|professor|lecturer|writer|editor|advocate|evangelist|strategist|product|sre|devops|qa|tester|technician|principal|staff|senior|sr|junior|jr|contractor|freelancer|partner|volunteer|mentor|executive|producer|artist|member of technical staff)\b/gi;
 const COMPANY_HINTS =
   /\b(inc|llc|ltd|limited|corp|corporation|co|company|gmbh|ag|plc|pty|labs?|technologies|systems|solutions|software|studios?|group|holdings|ventures|capital|agency|consulting|bank|hospital|health|media|games|networks?|foundation|university|college|institute|ai|hq)\b\.?|\.(?:com|io|ai|dev|co)\b/i;
 

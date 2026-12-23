@@ -63,3 +63,12 @@ export function sampleWebsite(): string {
   const sample = parseResume(SAMPLE_RESUME);
   return renderSite(sample.resume, { documentTitle: "Mara Vale | Sample portfolio", stats: sample.stats });
 }
+
+/**
+ * The sample for an iframe `srcdoc`. A srcdoc document inherits the page's base URL, so its section links
+ * ("#experience") would load the sales page inside the frame, which X-Frame-Options then blocks.
+ * This base keeps them inside the sample. The downloaded file never needs it.
+ */
+export function sampleWebsiteFrame(): string {
+  return sampleWebsite().replace("<head>", '<head><base href="about:srcdoc">');
+}

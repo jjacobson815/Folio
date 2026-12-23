@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { checkoutHref, isSalesEnabled, SAMPLE_RESUME, sampleWebsite, SALES_TITLE, BUYER_STEPS, POLICY_LINKS } from "./sales-content";
+import { checkoutHref, isSalesEnabled, SAMPLE_RESUME, sampleWebsiteFrame, SALES_TITLE, BUYER_STEPS, POLICY_LINKS } from "./sales-content";
 const features = [
   ["One ready-to-open file", "Your experience, projects, skills and contact details, organized into a standalone HTML portfolio. Open it in a browser."],
   ["Yours to keep", "Save your website, edit its HTML or move it to another static host. The file works offline."],
@@ -49,7 +49,7 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
             </div>
             <div className="min-w-0 overflow-hidden rounded-xl border bg-white">
               <h3 className="border-b bg-muted px-4 py-3 text-sm font-medium">After · actual exported HTML</h3>
-              <iframe title="Example exported website for fictional person Mara Vale" srcDoc={sampleWebsite()} sandbox="" referrerPolicy="no-referrer" className="block h-[560px] w-full border-0" />
+              <iframe title="Example exported website for fictional person Mara Vale" srcDoc={sampleWebsiteFrame()} sandbox="" referrerPolicy="no-referrer" className="block h-[560px] w-full border-0" />
             </div>
           </div>
         </section>

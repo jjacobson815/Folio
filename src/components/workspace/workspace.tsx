@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { recordFirstResumeParsed } from "@/lib/folio-funnel";
+import { SAMPLES } from "@/lib/samples";
 import { EditorPanel } from "@/components/editor/editor-panel";
 import { PreviewPanel } from "@/components/preview/preview-panel";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -15,6 +17,14 @@ function HydratedWorkspace() {
   const { result, parsedSource, isStale } = useResumeDocument();
   const syncDocumentName = usePortfolioStore((state) => state.syncDocumentName);
   const name = result.resume.basics.name;
+  const meaningfulParse = !result.isEmpty && Boolean(name || result.stats.sections);
+  // A preloaded built-in sample is not a visitor résumé, and stale deferred results are not new parses.
+  useEffect(() => {
+    if (!isStale && meaningfulParse && !SAMPLES.some(sample => sample.source.trim() === parsedSource.trim())) {
+      recordFirstResumeParsed();
+    }
+  }, [isStale, meaningfulParse, parsedSource]);
+
 
   // Cache the parsed name on the document so the document menu can label résumés that aren't open.
   useEffect(() => syncDocumentName(name, parsedSource), [name, parsedSource, syncDocumentName]);

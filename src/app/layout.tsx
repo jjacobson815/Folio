@@ -1,4 +1,4 @@
-import { Analytics } from "@vercel/analytics/next";
+import { FolioAnalytics } from "@/components/folio-analytics";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif, Space_Grotesk } from "next/font/google";
@@ -35,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} ${spaceGrotesk.variable}`}>
       <body>
         {children}
-        <Analytics />
+        <FolioAnalytics />
         <SpeedInsights />
       </body>
     </html>

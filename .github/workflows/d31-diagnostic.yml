@@ -1,0 +1,43 @@
+name: D31 temporary cross-browser verification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/d31-diagnostic.yml'
+      - 'scripts/folio-cross-browser-diagnostic.mjs'
+permissions:
+  contents: read
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_FOLIO_SITE_EXPORT: 'true'
+      NEXT_PUBLIC_FOLIO_HOST: 'folio.localhost'
+      NEXT_PUBLIC_FOLIO_CHECKOUT_URL: 'https://checkout.example.invalid/buy'
+      FOLIO_PAYHIP_PRODUCT_SECRET: ''
+      DATABASE_URL: ''
+      DATABASE_URL_UNPOOLED: ''
+      D31_ARTIFACTS: /tmp/d31-evidence
+      D31_PLAYWRIGHT_MODULE: /tmp/d31-tool/node_modules/playwright
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install ephemeral browser tooling (no project package changes)
+        run: |
+          npm install --prefix /tmp/d31-tool --no-save --no-audit --no-fund playwright@1.66.1
+          node /tmp/d31-tool/node_modules/playwright/cli.js install --with-deps firefox webkit
+      - run: node node_modules/next/dist/bin/next build
+      - run: node scripts/folio-cross-browser-diagnostic.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: d31-synthetic-cross-browser-evidence
+          path: /tmp/d31-evidence
+          retention-days: 7

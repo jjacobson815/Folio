@@ -83,7 +83,7 @@ export async function importResumeFile(_previous: ImportState, file: File): Prom
         return { status: "error", message: `“${file.name}” is password-protected — unlock it before importing.`, at: Date.now() };
       }
       if (error.code === "no-text") {
-        return { status: "error", message: `“${file.name}” has no selectable text (scanned image PDFs aren't supported yet).`, at: Date.now() };
+        return { status: "error", message: `“${file.name}” has no selectable text. If this is a scanned image PDF, paste the résumé text into the editor instead.`, at: Date.now() };
       }
     }
     return { status: "error", message: `Couldn't read “${file.name}”.`, at: Date.now() };

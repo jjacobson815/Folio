@@ -388,6 +388,33 @@ describe("extractTextFromPdf", () => {
     expect(text).toContain("Page Two Experience");
   });
 
+  it("drops explicit matching page footers but preserves identical body text and ambiguous footer content", async () => {
+    const pdf = buildPdf([
+      { items: [
+        { x: 54, y: 740, text: "First page content" },
+        { x: 54, y: 500, text: "Page 1 of 2" },
+        { x: 54, y: 35, text: "Page 1 of 2" },
+      ] },
+      { items: [
+        { x: 54, y: 740, text: "Second page content" },
+        { x: 54, y: 500, text: "Page 2 of 2" },
+        { x: 54, y: 35, text: "Page 2 of 3" },
+      ] },
+    ]);
+    const text = await extractTextFromPdf(pdf);
+    expect(text.match(/Page 1 of 2/g)).toHaveLength(1);
+    expect(text).toContain("Page 2 of 2");
+    expect(text).toContain("Page 2 of 3");
+  });
+
+  it("does not remove a repeated name-only header", async () => {
+    const pdf = buildPdf([
+      { items: [{ x: 54, y: 740, text: "Avery Sample" }, { x: 54, y: 690, text: "First page" }] },
+      { items: [{ x: 54, y: 740, text: "Avery Sample" }, { x: 54, y: 690, text: "Second page" }] },
+    ]);
+    expect((await extractTextFromPdf(pdf)).match(/Avery Sample/g)).toHaveLength(2);
+  });
+
   it("throws DocumentImportError with code 'no-text' when PDF pages contain no selectable text", async () => {
     const emptyPdf = buildPdf([{ items: [] }]);
     await expect(extractTextFromPdf(emptyPdf)).rejects.toMatchObject({

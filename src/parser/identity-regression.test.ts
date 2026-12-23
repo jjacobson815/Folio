@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { parseResume } from "./index";
 
 describe("explicit header name regressions (D13)", () => {
+  it.each(["Acme Corp, LLC", "# Acme Corp, LLC", "Acme Corp."])("does not infer a person from a corporate header (%s)", (header) => {
+    const result = parseResume(header + "\nSkills: React, SQL");
+    expect(result.resume.basics.name).toBe("");
+  });
+
   it("uses the full honorific and surname rather than deriving a name from email", () => {
     const result = parseResume([
       "DR. BARTHOLOMEW QUENTIN-HARGROVE, Ph.D., MBA, PMP, TOGAF, CISSP, ITILv4",

@@ -35,6 +35,8 @@ const POST_NOMINAL_RE = /^(?:[A-Z][A-Z0-9]{1,11}(?:v\d+)?|(?:[A-Z]\.){2,}|(?:Ph|
 const GENERATIONAL_SUFFIX_RE = /^(?:Jr\.?|Sr\.?|I{2,3}|IV|V)$/i;
 
 function explicitName(text: string, isHeading: boolean): string | null {
+  // Corporate designators are not personal credentials, even in an H1.
+  if (/(?:^|[\s,])(?:Corp\.?|Corporation|Inc\.?|Incorporated|LLC|LLP|L\.L\.C\.?|L\.L\.P\.?|Ltd\.?|Limited|PLC|GmbH|Co\.)$/i.test(text.trim())) return null;
   const headingName = isHeading && wordCount(text) <= 6 && !isProse(text) && !NOT_A_NAME.test(text) && !/\d/.test(text);
   if (headingName || looksLikeName(text, isHeading)) return text;
 

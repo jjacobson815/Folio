@@ -1,0 +1,23 @@
+Arthur Novak
+Supply Chain & Demand Planner
+Milwaukee, WI | arthur.novak@example.com | 414-555-0125
+
+EXPERIENCE
+
+Demand & Inventory Planner — Badger Industrial Tools (05/2021 to Present)
+Milwaukee, WI
+» Maintained 98.1% in-stock fill rates across 1,900 active SKUs while lowering safety-stock carrying value by 14%.
+» Ran monthly S&OP consensus meetings with sales, manufacturing, and overseas suppliers in SAP IBP.
+» Resolved port-delay bottlenecks by qualifying two domestic backup casting vendors.
+
+Materials Coordinator — Lakeview Packaging Corp. (09/2018 to 04/2021)
+Waukesha, WI
+» Issued raw-material purchase orders and tracked inbound freight schedules for three high-speed press lines.
+» Audited cycle-count variances weekly, lifting inventory record accuracy from 93% to 98.7%.
+
+EDUCATION
+University of Wisconsin–Milwaukee | B.B.A. in Supply Chain & Operations Management | 2018
+
+SKILLS
+Systems: SAP ERP, SAP IBP, Oracle NetSuite, Microsoft Excel
+Methods: S&OP, Demand Forecasting, Safety Stock Optimization, MRP, Vendor Management, Cycle Counting

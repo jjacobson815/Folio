@@ -1,0 +1,25 @@
+Camila Santos
+Machine Learning Engineer — NLP & Search Ranking
+Boston, MA | camila.santos@example.com | 617-555-0108
+
+[SUMMARY]
+Applied ML engineer building production search ranking, retrieval-augmented generation, and low-latency PyTorch inference pipelines.
+
+[EXPERIENCE]
+Senior Machine Learning Engineer @ Beacon Legal Research
+February 2023 to Present | Boston, MA
+-> Trained hybrid BM25 + bi-encoder retrieval models in PyTorch, improving top-5 citation recall by 19% on benchmark queries.
+-> Deployed ONNX-quantized rerankers behind Triton Inference Server at 32ms p95 latency on T4 GPUs.
+-> Built offline evaluation harnesses tracking NDCG@10 and hallucination rates across nightly prompt and model updates.
+
+Machine Learning Engineer @ Harborview Commerce
+July 2020 to January 2023 | Cambridge, MA
+-> Developed gradient-boosted demand forecasting models in LightGBM covering 85,000 SKUs across regional warehouses.
+-> Productionized feature pipelines in Python, Feast, and BigQuery with automated drift monitoring.
+
+[EDUCATION]
+Northeastern University — M.S. in Computer Science, 2020
+University of Massachusetts Amherst — B.S. in Mathematics, 2018
+
+[SKILLS]
+Python | PyTorch | scikit-learn | LightGBM | ONNX | Triton | SQL | BigQuery | Docker | FastAPI | Hugging Face

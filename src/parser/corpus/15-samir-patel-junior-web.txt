@@ -1,0 +1,22 @@
+Samir Patel
+Junior Full-Stack Web Developer
+samir.patel@example.com • 704-555-0115 • Charlotte, NC
+
+EDUCATION
+University of North Carolina at Charlotte — B.S. in Computer Science, May 2024
+Carolina Web Engineering Bootcamp — Full-Stack Certificate, Dec 2023
+
+EXPERIENCE
+Junior Web Developer at Queen City Civic Portal
+June 2024 – Present | Charlotte, NC
+✓ Built accessible resident permit lookup forms using Next.js, TypeScript, and Tailwind CSS.
+✓ Wrote REST API handlers and Prisma queries against PostgreSQL with Zod input validation.
+✓ Resolved 40+ customer-reported UI and mobile layout bugs during quarterly sprint cycles.
+
+Software Engineering Intern at Piedmont SaaS Lab
+May 2023 – August 2023 | Charlotte, NC
+✓ Created automated Vitest unit tests raising coverage on the billing utils package from 52% to 88%.
+✓ Assisted senior engineers with CSV export endpoints and pagination refactoring.
+
+SKILLS
+JavaScript, TypeScript, React, Next.js, Node.js, Prisma, PostgreSQL, Tailwind CSS, Vitest, Git

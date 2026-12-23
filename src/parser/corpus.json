@@ -1,0 +1,3451 @@
+{
+  "schemaVersion": "1.1.0",
+  "description": "Human-expected ground truth for 60 synthetic resumes (NEON-1). Written for what a careful reader expects, not what Folio's parser currently outputs.",
+  "generatedBy": "Gemini Neon chat",
+  "generatedDate": "2026-12-23",
+  "totalResumes": 60,
+  "categories": {
+    "software": 15,
+    "office": 15,
+    "trades-health-service": 15,
+    "hard-edge-cases": 15
+  },
+  "resumes": [
+    {
+      "id": "01",
+      "file": "01-marcus-chen-backend.txt",
+      "category": "software",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "01: centered-style pipe contact | ALL CAPS headings | Title | Employer | Right-spaced Mon YYYY | round bullets",
+      "notes": "Standard Word copy-paste for a backend C#/.NET engineer.",
+      "expected": {
+        "name": "Marcus Chen",
+        "headline": "Senior Backend Software Engineer",
+        "email": "marcus.chen@example.com",
+        "phone": "(512) 555-0101",
+        "location": "Austin, TX",
+        "jobs": [
+          {
+            "title": "Senior Backend Engineer",
+            "employer": "Veridian Cloud Systems",
+            "start": "2022-03",
+            "end": "Present",
+            "startRaw": "Mar 2022",
+            "endRaw": "Present",
+            "bulletCount": 4
+          },
+          {
+            "title": "Software Engineer II",
+            "employer": "Cedarway Financial Tech",
+            "start": "2019-06",
+            "end": "2022-02",
+            "startRaw": "Jun 2019",
+            "endRaw": "Feb 2022",
+            "bulletCount": 3
+          },
+          {
+            "title": "Junior Software Developer",
+            "employer": "Lone Star Freight Systems",
+            "start": "2017-07",
+            "end": "2019-05",
+            "startRaw": "Jul 2017",
+            "endRaw": "May 2019",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of Texas at Austin",
+            "degree": "B.S. in Computer Science",
+            "year": "2017"
+          }
+        ],
+        "skills": [
+          "C#",
+          ".NET",
+          "ASP.NET",
+          "Microsoft SQL Server",
+          "Entity Framework",
+          "Dapper",
+          "Docker",
+          "RabbitMQ",
+          "xUnit",
+          "Azure DevOps",
+          "Git"
+        ]
+      }
+    },
+    {
+      "id": "02",
+      "file": "02-priya-nair-frontend.txt",
+      "category": "software",
+      "sourceOrigin": "google-docs-paste",
+      "layoutStyle": "02: stacked 2-line contact with middle dots | Title Case headings with underlines | Employer — Title on one line, dates on next | hyphen bullets",
+      "notes": "Google Docs export with em-dash separators and grouped skills.",
+      "expected": {
+        "name": "Priya Nair",
+        "headline": "Staff Frontend Engineer — Design Systems & Accessibility",
+        "email": "priya.nair@example.com",
+        "phone": "415-555-0102",
+        "location": "Seattle, WA",
+        "jobs": [
+          {
+            "title": "Staff Frontend Engineer",
+            "employer": "Cobalt Health Analytics",
+            "start": "2023-01",
+            "end": "Present",
+            "startRaw": "January 2023",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Senior UI Engineer",
+            "employer": "Brightleaf Commerce",
+            "start": "2020-08",
+            "end": "2022-12",
+            "startRaw": "August 2020",
+            "endRaw": "December 2022",
+            "bulletCount": 3
+          },
+          {
+            "title": "Frontend Developer",
+            "employer": "PixelCraft Interactive",
+            "start": "2018-05",
+            "end": "2020-07",
+            "startRaw": "May 2018",
+            "endRaw": "July 2020",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of Washington",
+            "degree": "B.S., Informatics",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "TypeScript",
+          "JavaScript",
+          "HTML",
+          "CSS",
+          "React",
+          "Next.js",
+          "Tailwind CSS",
+          "Storybook",
+          "Playwright",
+          "Vitest",
+          "Vite",
+          "GitHub Actions",
+          "Figma"
+        ]
+      }
+    },
+    {
+      "id": "03",
+      "file": "03-devon-brooks-devops.txt",
+      "category": "software",
+      "sourceOrigin": "linkedin-web-copy",
+      "layoutStyle": "03: LinkedIn web copy-paste with · Full-time and duration strings | no explicit bullets (plain lines) | Skills at bottom with Endorsements noise",
+      "notes": "Raw copy-paste from a LinkedIn profile page.",
+      "expected": {
+        "name": "Devon Brooks",
+        "headline": "Site Reliability Engineer — Kubernetes, Terraform & AWS",
+        "email": "devon.brooks@example.com",
+        "phone": "(303) 555-0103",
+        "location": "Denver, Colorado, United States",
+        "jobs": [
+          {
+            "title": "Lead Site Reliability Engineer",
+            "employer": "SummitGrid Telemetry",
+            "start": "2023-04",
+            "end": "Present",
+            "startRaw": "Apr 2023",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Cloud Infrastructure Engineer",
+            "employer": "Pinecrest Media Group",
+            "start": "2020-10",
+            "end": "2023-03",
+            "startRaw": "Oct 2020",
+            "endRaw": "Mar 2023",
+            "bulletCount": 2
+          },
+          {
+            "title": "Systems Administrator",
+            "employer": "Front Range Hosting Co.",
+            "start": "2018-06",
+            "end": "2020-09",
+            "startRaw": "Jun 2018",
+            "endRaw": "Sep 2020",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Colorado State University",
+            "degree": "Bachelor of Science - BS, Computer Information Systems",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "Kubernetes",
+          "Terraform",
+          "Amazon Web Services (AWS)",
+          "Linux",
+          "Docker",
+          "Argo CD",
+          "Prometheus",
+          "Grafana",
+          "Ansible",
+          "Python",
+          "Bash"
+        ]
+      }
+    },
+    {
+      "id": "04",
+      "file": "04-tessa-kowalski-data-eng.txt",
+      "category": "software",
+      "sourceOrigin": "pdf-single-column",
+      "layoutStyle": "04: Tab-separated header | UPPERCASE WITH COLON headings | MM/YYYY - Current dates on left | asterisk bullets",
+      "notes": "PDF copy-paste with left-column date prefix before job title.",
+      "expected": {
+        "name": "Tessa Kowalski",
+        "headline": "Data Engineer",
+        "email": "tessa.kowalski@example.com",
+        "phone": "312.555.0104",
+        "location": "Chicago, IL",
+        "jobs": [
+          {
+            "title": "Senior Data Engineer",
+            "employer": "Lakefront Retail Analytics",
+            "start": "2023-02",
+            "end": "Present",
+            "startRaw": "02/2023",
+            "endRaw": "Current",
+            "bulletCount": 3
+          },
+          {
+            "title": "Data Engineer",
+            "employer": "Midwest Parcel Exchange",
+            "start": "2020-06",
+            "end": "2023-01",
+            "startRaw": "06/2020",
+            "endRaw": "01/2023",
+            "bulletCount": 3
+          },
+          {
+            "title": "Junior Analytics Engineer",
+            "employer": "Oakridge Insurance Partners",
+            "start": "2018-08",
+            "end": "2020-05",
+            "startRaw": "08/2018",
+            "endRaw": "05/2020",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "DePaul University",
+            "degree": "M.S. in Data Science",
+            "year": "2020"
+          },
+          {
+            "institution": "University of Illinois Urbana-Champaign",
+            "degree": "B.S. in Statistics",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "Python",
+          "SQL",
+          "Apache Spark",
+          "dbt",
+          "Snowflake",
+          "Airflow",
+          "Kafka",
+          "PostgreSQL",
+          "Docker",
+          "Great Expectations"
+        ]
+      }
+    },
+    {
+      "id": "05",
+      "file": "05-omar-farooq-mobile.txt",
+      "category": "software",
+      "sourceOrigin": "markdown-paste",
+      "layoutStyle": "05: Markdown # and ## headings | bold **Title** at **Employer** | YYYY-MM dates | dash bullets | Projects section included",
+      "notes": "Developer resume pasted directly from a Markdown source file.",
+      "expected": {
+        "name": "Omar Farooq",
+        "headline": "Mobile Application Engineer (iOS & Android)",
+        "email": "omar.farooq@example.com",
+        "phone": "+1 612-555-0105",
+        "location": "Minneapolis, MN",
+        "jobs": [
+          {
+            "title": "Senior Mobile Engineer",
+            "employer": "Northwoods Outdoors App",
+            "start": "2022-05",
+            "end": "Present",
+            "startRaw": "2022-05",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "iOS Developer",
+            "employer": "Twin Cities Transit Tech",
+            "start": "2019-09",
+            "end": "2022-04",
+            "startRaw": "2019-09",
+            "endRaw": "2022-04",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of Minnesota",
+            "degree": "B.S. Computer Engineering",
+            "year": "2019"
+          }
+        ],
+        "skills": [
+          "Swift",
+          "SwiftUI",
+          "Kotlin",
+          "Kotlin Multiplatform",
+          "Jetpack Compose",
+          "SQLite",
+          "REST APIs",
+          "XCTest",
+          "Espresso",
+          "Fastlane"
+        ]
+      }
+    },
+    {
+      "id": "06",
+      "file": "06-hannah-lindstrom-qa.txt",
+      "category": "software",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "06: Two-row contact block with labels (Email:/Phone:/Location:) | === double-underlined headings | square bullets ▪ | employer-first with city on line 1",
+      "notes": "QA Automation Engineer with explicit labeled contact lines.",
+      "expected": {
+        "name": "Hannah Lindstrom",
+        "headline": "Lead QA Automation Engineer",
+        "email": "hannah.lindstrom@example.com",
+        "phone": "(503) 555-0106",
+        "location": "Portland, OR",
+        "jobs": [
+          {
+            "title": "Lead QA Automation Engineer",
+            "employer": "Cascade Billing Software",
+            "start": "2021-11",
+            "end": "Present",
+            "startRaw": "Nov 2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "QA Automation Engineer",
+            "employer": "Willamette EdTech Labs",
+            "start": "2019-03",
+            "end": "2021-10",
+            "startRaw": "Mar 2019",
+            "endRaw": "Oct 2021",
+            "bulletCount": 2
+          },
+          {
+            "title": "Software Tester",
+            "employer": "Riverbend Digital Agency",
+            "start": "2017-06",
+            "end": "2019-02",
+            "startRaw": "Jun 2017",
+            "endRaw": "Feb 2019",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Portland State University",
+            "degree": "B.A. in Mathematics",
+            "year": "2017"
+          }
+        ],
+        "skills": [
+          "Playwright",
+          "Selenium",
+          "TypeScript",
+          "JavaScript",
+          "Postman",
+          "SQL",
+          "GitHub Actions",
+          "Jira",
+          "TestRail",
+          "API Testing",
+          "Accessibility Testing"
+        ]
+      }
+    },
+    {
+      "id": "07",
+      "file": "07-kenji-watanabe-embedded.txt",
+      "category": "software",
+      "sourceOrigin": "pdf-single-column",
+      "layoutStyle": "07: No headline line | contact separated by slashes / | triangle bullets ▸ | YYYY - YYYY year-only dates",
+      "notes": "Embedded firmware engineer with year-only date ranges and no headline.",
+      "expected": {
+        "name": "Kenji Watanabe",
+        "headline": "Principal Firmware Engineer",
+        "email": "kenji.watanabe@example.com",
+        "phone": "(408) 555-0107",
+        "location": "San Jose, CA",
+        "jobs": [
+          {
+            "title": "Principal Firmware Engineer",
+            "employer": "Helios Robotics Corp.",
+            "start": "2022",
+            "end": "Present",
+            "startRaw": "2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Embedded Software Engineer",
+            "employer": "Bayview Medical Devices",
+            "start": "2018",
+            "end": "2022",
+            "startRaw": "2018",
+            "endRaw": "2022",
+            "bulletCount": 3
+          },
+          {
+            "title": "Firmware Engineer",
+            "employer": "Pacific Industrial Controls",
+            "start": "2015",
+            "end": "2018",
+            "startRaw": "2015",
+            "endRaw": "2018",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "San Jose State University",
+            "degree": "M.S. Electrical Engineering",
+            "year": "2015"
+          },
+          {
+            "institution": "UC Davis",
+            "degree": "B.S. Computer Engineering",
+            "year": "2013"
+          }
+        ],
+        "skills": [
+          "C",
+          "C++",
+          "FreeRTOS",
+          "STM32",
+          "ARM Cortex-M",
+          "CAN-FD",
+          "SPI",
+          "I2C",
+          "UART",
+          "MISRA C",
+          "JTAG",
+          "Python",
+          "Git"
+        ]
+      }
+    },
+    {
+      "id": "08",
+      "file": "08-camila-santos-ml.txt",
+      "category": "software",
+      "sourceOrigin": "google-docs-paste",
+      "layoutStyle": "08: Bracketed headings [EXPERIENCE] | Title @ Employer | Month YYYY to Month YYYY prose range | arrow bullets ->",
+      "notes": "Machine learning engineer with @ separator and 'to' date wording.",
+      "expected": {
+        "name": "Camila Santos",
+        "headline": "Machine Learning Engineer — NLP & Search Ranking",
+        "email": "camila.santos@example.com",
+        "phone": "617-555-0108",
+        "location": "Boston, MA",
+        "jobs": [
+          {
+            "title": "Senior Machine Learning Engineer",
+            "employer": "Beacon Legal Research",
+            "start": "2023-02",
+            "end": "Present",
+            "startRaw": "February 2023",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Machine Learning Engineer",
+            "employer": "Harborview Commerce",
+            "start": "2020-07",
+            "end": "2023-01",
+            "startRaw": "July 2020",
+            "endRaw": "January 2023",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Northeastern University",
+            "degree": "M.S. in Computer Science",
+            "year": "2020"
+          },
+          {
+            "institution": "University of Massachusetts Amherst",
+            "degree": "B.S. in Mathematics",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "Python",
+          "PyTorch",
+          "scikit-learn",
+          "LightGBM",
+          "ONNX",
+          "Triton",
+          "SQL",
+          "BigQuery",
+          "Docker",
+          "FastAPI",
+          "Hugging Face"
+        ]
+      }
+    },
+    {
+      "id": "09",
+      "file": "09-gavin-mccoy-security.txt",
+      "category": "software",
+      "sourceOrigin": "plain-text-ats",
+      "layoutStyle": "09: Numbered section headings (1. EXPERIENCE) | Certifications section before Experience | greater-than bullets > | Q-quarter dates",
+      "notes": "Application Security Engineer using quarter date ranges (Q1 2022 - Present).",
+      "expected": {
+        "name": "Gavin McCoy",
+        "headline": "Application Security Engineer",
+        "email": "gavin.mccoy@example.com",
+        "phone": "(919) 555-0109",
+        "location": "Raleigh, NC",
+        "jobs": [
+          {
+            "title": "Application Security Engineer",
+            "employer": "Triad Digital Banking",
+            "start": "2022",
+            "end": "Present",
+            "startRaw": "Q1 2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Security Analyst",
+            "employer": "Piedmont Managed Defense",
+            "start": "2019",
+            "end": "2021",
+            "startRaw": "Q3 2019",
+            "endRaw": "Q4 2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "North Carolina State University",
+            "degree": "B.S. in Computer Science",
+            "year": "2019"
+          }
+        ],
+        "skills": [
+          "AppSec",
+          "Threat Modeling",
+          "Burp Suite",
+          "Semgrep",
+          "OWASP",
+          "Go",
+          "Python",
+          "AWS IAM",
+          "Splunk",
+          "SAST/DAST",
+          "OAuth 2.0"
+        ]
+      }
+    },
+    {
+      "id": "10",
+      "file": "10-nina-alvarez-fullstack.txt",
+      "category": "software",
+      "sourceOrigin": "pdf-table-grid",
+      "layoutStyle": "10: Contact in footer at bottom | decorated headings (— EXPERIENCE —) | hollow bullets o | wrapped multi-line bullets",
+      "notes": "PDF paste where contact details appear at the bottom footer and bullets wrap across two lines.",
+      "expected": {
+        "name": "Nina Alvarez",
+        "headline": "Full-Stack Software Engineer (Go & React)",
+        "email": "nina.alvarez@example.com",
+        "phone": "(801) 555-0110",
+        "location": "Denver, CO",
+        "jobs": [
+          {
+            "title": "Full-Stack Engineer",
+            "employer": "Loomis Freight Marketplace",
+            "start": "2022-05",
+            "end": "Present",
+            "startRaw": "May 2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Software Engineer",
+            "employer": "Redwood Scheduling Co.",
+            "start": "2019-09",
+            "end": "2022-04",
+            "startRaw": "Sep 2019",
+            "endRaw": "Apr 2022",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of Utah",
+            "degree": "B.S. in Software Development",
+            "year": "2019"
+          }
+        ],
+        "skills": [
+          "Go",
+          "Ruby on Rails",
+          "TypeScript",
+          "React",
+          "PostgreSQL",
+          "Redis",
+          "GraphQL",
+          "Docker",
+          "AWS"
+        ]
+      }
+    },
+    {
+      "id": "11",
+      "file": "11-victor-mensah-dba.txt",
+      "category": "software",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "11: ALL CAPS name + inline comma contact | Employer, Location on line 1, Title on line 2, Dates on line 3 | en-dash bullets –",
+      "notes": "Database Administrator with 3-line job header blocks.",
+      "expected": {
+        "name": "Victor Mensah",
+        "headline": "Senior Database Administrator (PostgreSQL & SQL Server)",
+        "email": "victor.mensah@example.com",
+        "phone": "(404) 555-0111",
+        "location": "Atlanta, GA",
+        "jobs": [
+          {
+            "title": "Senior Database Administrator",
+            "employer": "Peachtree Health Networks",
+            "start": "2021-01",
+            "end": "Present",
+            "startRaw": "Jan 2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Database Administrator",
+            "employer": "Southern Freight Logistics",
+            "start": "2017-08",
+            "end": "2020-12",
+            "startRaw": "Aug 2017",
+            "endRaw": "Dec 2020",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Georgia State University",
+            "degree": "B.B.A. in Computer Information Systems",
+            "year": "2017"
+          }
+        ],
+        "skills": [
+          "PostgreSQL",
+          "Microsoft SQL Server",
+          "Patroni",
+          "pgBouncer",
+          "T-SQL",
+          "PL/pgSQL",
+          "PowerShell",
+          "Linux",
+          "Replication",
+          "Backup & Recovery"
+        ]
+      }
+    },
+    {
+      "id": "12",
+      "file": "12-elena-morozova-architect.txt",
+      "category": "software",
+      "sourceOrigin": "google-docs-paste",
+      "layoutStyle": "12: Summary before Contact | indented plain-text bullets (no glyph!) | Month. YYYY abbreviated with dots",
+      "notes": "Cloud Solutions Architect with indent-only bullets (no bullet glyphs) and dotted month abbreviations.",
+      "expected": {
+        "name": "Elena Morozova",
+        "headline": "Cloud Solutions Architect",
+        "email": "elena.morozova@example.com",
+        "phone": "212-555-0112",
+        "location": "New York, NY",
+        "jobs": [
+          {
+            "title": "Principal Cloud Architect",
+            "employer": "Hudson Valley FinServ",
+            "start": "2022-09",
+            "end": "Present",
+            "startRaw": "Sept. 2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Solutions Architect",
+            "employer": "Empire Telecom Digital",
+            "start": "2019-04",
+            "end": "2022-08",
+            "startRaw": "Apr. 2019",
+            "endRaw": "Aug. 2022",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Columbia University",
+            "degree": "M.S. in Computer Science",
+            "year": "2016"
+          },
+          {
+            "institution": "Stony Brook University",
+            "degree": "B.S. in Computer Science",
+            "year": "2014"
+          }
+        ],
+        "skills": [
+          "Azure",
+          "AWS",
+          "Terraform",
+          "Kubernetes",
+          "Microservices",
+          "EventBridge",
+          "Cosmos DB",
+          "API Gateway",
+          "FinOps",
+          "Java",
+          "System Design"
+        ]
+      }
+    },
+    {
+      "id": "13",
+      "file": "13-darius-okafor-gamedev.txt",
+      "category": "software",
+      "sourceOrigin": "pdf-single-column",
+      "layoutStyle": "13: Skills grid with 3+ spaces between cells | Title / Employer / Dates slash-separated | diamond bullets ◆",
+      "notes": "Gameplay & Graphics Programmer with multi-column whitespace skills grid.",
+      "expected": {
+        "name": "Darius Okafor",
+        "headline": "Gameplay & Graphics Programmer",
+        "email": "darius.okafor@example.com",
+        "phone": "(407) 555-0113",
+        "location": "Orlando, FL",
+        "jobs": [
+          {
+            "title": "Senior Gameplay Programmer",
+            "employer": "Ironclad Interactive",
+            "start": "2022-03",
+            "end": "Present",
+            "startRaw": "Mar 2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Graphics Engineer",
+            "employer": "Suncoast Simulation Studios",
+            "start": "2019-06",
+            "end": "2022-02",
+            "startRaw": "Jun 2019",
+            "endRaw": "Feb 2022",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of Central Florida",
+            "degree": "B.S. in Game Development",
+            "year": "2019"
+          }
+        ],
+        "skills": [
+          "C++",
+          "C#",
+          "Godot 4",
+          "Unreal Engine 5",
+          "GLSL / HLSL",
+          "Vulkan",
+          "Deterministic Sim",
+          "Multithreading",
+          "Git",
+          "RenderDoc",
+          "CMake",
+          "Linear Algebra"
+        ]
+      }
+    },
+    {
+      "id": "14",
+      "file": "14-chloe-beauchamp-platform.txt",
+      "category": "software",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "14: Title (Employer) format | dates in [brackets] | numbered bullets 1. 2. 3. | lowercase headings",
+      "notes": "Developer Experience / Platform Engineer with numbered accomplishments and lowercase headings.",
+      "expected": {
+        "name": "Chloe Beauchamp",
+        "headline": "Platform & Developer Experience Engineer",
+        "email": "chloe.beauchamp@example.com",
+        "phone": "(614) 555-0114",
+        "location": "Columbus, OH",
+        "jobs": [
+          {
+            "title": "Platform Engineer",
+            "employer": "Buckeye Cloud Payments",
+            "start": "2023-03",
+            "end": "Present",
+            "startRaw": "03/2023",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Build & Release Engineer",
+            "employer": "Midstate Healthcare IT",
+            "start": "2020-07",
+            "end": "2023-02",
+            "startRaw": "07/2020",
+            "endRaw": "02/2023",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "The Ohio State University",
+            "degree": "B.S. in Computer Science & Engineering",
+            "year": "2020"
+          }
+        ],
+        "skills": [
+          "TypeScript",
+          "Node.js",
+          "GitHub Actions",
+          "Docker",
+          "Bazel",
+          "Go",
+          "Bash",
+          "PostgreSQL",
+          "OpenTelemetry"
+        ]
+      }
+    },
+    {
+      "id": "15",
+      "file": "15-samir-patel-junior-web.txt",
+      "category": "software",
+      "sourceOrigin": "google-docs-paste",
+      "layoutStyle": "15: Education first, then Experience | single-line contact with bullets | checkmark bullets ✓ | coding bootcamp + degree",
+      "notes": "Junior web developer with Education first and one internship + one full-time role.",
+      "expected": {
+        "name": "Samir Patel",
+        "headline": "Junior Full-Stack Web Developer",
+        "email": "samir.patel@example.com",
+        "phone": "704-555-0115",
+        "location": "Charlotte, NC",
+        "jobs": [
+          {
+            "title": "Junior Web Developer",
+            "employer": "Queen City Civic Portal",
+            "start": "2024-06",
+            "end": "Present",
+            "startRaw": "June 2024",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Software Engineering Intern",
+            "employer": "Piedmont SaaS Lab",
+            "start": "2023-05",
+            "end": "2023-08",
+            "startRaw": "May 2023",
+            "endRaw": "August 2023",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of North Carolina at Charlotte",
+            "degree": "B.S. in Computer Science",
+            "year": "2024"
+          },
+          {
+            "institution": "Carolina Web Engineering Bootcamp",
+            "degree": "Full-Stack Certificate",
+            "year": "2023"
+          }
+        ],
+        "skills": [
+          "JavaScript",
+          "TypeScript",
+          "React",
+          "Next.js",
+          "Node.js",
+          "Prisma",
+          "PostgreSQL",
+          "Tailwind CSS",
+          "Vitest",
+          "Git"
+        ]
+      }
+    },
+    {
+      "id": "16",
+      "file": "16-rachel-bennett-exec-assistant.txt",
+      "category": "office",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "16: Name + City/State on line 1, Phone/Email on line 2 | ALL CAPS centered-style headings | Employer — Title (Dates) | round bullets",
+      "notes": "Executive Assistant pasted from Microsoft Word.",
+      "expected": {
+        "name": "Rachel Bennett",
+        "headline": "Senior Executive Assistant",
+        "email": "rachel.bennett@example.com",
+        "phone": "(317) 555-0116",
+        "location": "Indianapolis, IN",
+        "jobs": [
+          {
+            "title": "Senior Executive Assistant",
+            "employer": "Heartland Medical Supply",
+            "start": "2021-02",
+            "end": "Present",
+            "startRaw": "Feb 2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Executive Assistant",
+            "employer": "Midwest Precision Plastics",
+            "start": "2018-05",
+            "end": "2021-01",
+            "startRaw": "May 2018",
+            "endRaw": "Jan 2021",
+            "bulletCount": 2
+          },
+          {
+            "title": "Administrative Coordinator",
+            "employer": "Circle City Advisory Group",
+            "start": "2016-08",
+            "end": "2018-04",
+            "startRaw": "Aug 2016",
+            "endRaw": "Apr 2018",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Indiana University Indianapolis",
+            "degree": "B.S. in Business Administration",
+            "year": "2016"
+          }
+        ],
+        "skills": [
+          "Executive Calendar Management",
+          "Board Deck Preparation",
+          "Travel Logistics",
+          "SAP Concur",
+          "Microsoft 365",
+          "Google Workspace",
+          "Minute Taking",
+          "Event Planning",
+          "Vendor Coordination"
+        ]
+      }
+    },
+    {
+      "id": "17",
+      "file": "17-david-park-accountant.txt",
+      "category": "office",
+      "sourceOrigin": "pdf-single-column",
+      "layoutStyle": "17: Name with CPA credential suffix | tab-aligned dates on right | hyphen bullets | Licenses section",
+      "notes": "Senior Accountant (CPA) with credential suffix on name line.",
+      "expected": {
+        "name": "David Park",
+        "headline": "Senior Accountant — GAAP Financial Reporting & Audit Readiness",
+        "email": "david.park@example.com",
+        "phone": "214-555-0117",
+        "location": "Dallas, TX",
+        "jobs": [
+          {
+            "title": "Senior Accountant",
+            "employer": "Brazos Commercial Properties",
+            "start": "2022-01",
+            "end": "Present",
+            "startRaw": "Jan 2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Staff Accountant",
+            "employer": "North Texas Manufacturing Corp.",
+            "start": "2019-08",
+            "end": "2021-12",
+            "startRaw": "Aug 2019",
+            "endRaw": "Dec 2021",
+            "bulletCount": 2
+          },
+          {
+            "title": "Audit Associate",
+            "employer": "Caldwell & Monroe LLP",
+            "start": "2017-09",
+            "end": "2019-07",
+            "startRaw": "Sep 2017",
+            "endRaw": "Jul 2019",
+            "bulletCount": 1
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of North Texas",
+            "degree": "B.B.A. in Accounting",
+            "year": "2017"
+          }
+        ],
+        "skills": [
+          "GAAP",
+          "ASC 842",
+          "NetSuite",
+          "QuickBooks Enterprise",
+          "Advanced Excel (VLOOKUP, Pivot Tables)",
+          "Financial Close",
+          "Audit Preparation",
+          "Multi-State Sales Tax"
+        ]
+      }
+    },
+    {
+      "id": "18",
+      "file": "18-monica-flores-hr.txt",
+      "category": "office",
+      "sourceOrigin": "google-docs-paste",
+      "layoutStyle": "18: Contact on 4 separate stacked lines | Title Case headings | bulleted skills list (one per line) | Month YYYY - Month YYYY",
+      "notes": "HR Generalist with vertical bulleted skills section.",
+      "expected": {
+        "name": "Monica Flores",
+        "headline": "Human Resources Generalist",
+        "email": "monica.flores@example.com",
+        "phone": "(602) 555-0118",
+        "location": "Phoenix, AZ",
+        "jobs": [
+          {
+            "title": "Human Resources Generalist",
+            "employer": "Sonoran Logistics Group",
+            "start": "2022-04",
+            "end": "Present",
+            "startRaw": "April 2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "HR Coordinator",
+            "employer": "Desert Rose Hospitality",
+            "start": "2019-06",
+            "end": "2022-03",
+            "startRaw": "June 2019",
+            "endRaw": "March 2022",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Arizona State University",
+            "degree": "B.A. in Organizational Leadership",
+            "year": "2019"
+          }
+        ],
+        "skills": [
+          "Workday HRIS",
+          "ADP Workforce Now",
+          "Full-Cycle Recruiting",
+          "Employee Relations",
+          "Benefits Administration",
+          "FMLA & ADA Compliance",
+          "Bilingual English/Spanish",
+          "Onboarding & Training"
+        ]
+      }
+    },
+    {
+      "id": "19",
+      "file": "19-gregory-wallace-ops-mgr.txt",
+      "category": "office",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "19: ALL CAPS headings with --- separator | Company (City, ST) on line 1, Title | Dates on line 2 | plus + bullets",
+      "notes": "Operations Manager using plus-sign bullets.",
+      "expected": {
+        "name": "Gregory Wallace",
+        "headline": "Operations Manager",
+        "email": "gregory.wallace@example.com",
+        "phone": "615-555-0119",
+        "location": "Nashville, TN",
+        "jobs": [
+          {
+            "title": "Operations Manager",
+            "employer": "Cumberland Distribution Co.",
+            "start": "2021-10",
+            "end": "Present",
+            "startRaw": "Oct 2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Assistant Operations Manager",
+            "employer": "Bluegrass Packaging Solutions",
+            "start": "2018-03",
+            "end": "2021-09",
+            "startRaw": "Mar 2018",
+            "endRaw": "Sep 2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Middle Tennessee State University",
+            "degree": "B.S. in Supply Chain Management",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "Lean Six Sigma Green Belt",
+          "KPI Dashboards",
+          "P&L Budgeting",
+          "Warehouse Management Systems (WMS)",
+          "Vendor Negotiation",
+          "Shift Scheduling",
+          "OSHA Compliance",
+          "Excel"
+        ]
+      }
+    },
+    {
+      "id": "20",
+      "file": "20-tanya-robinson-sales.txt",
+      "category": "office",
+      "sourceOrigin": "linkedin-web-copy",
+      "layoutStyle": "20: LinkedIn-style copy with 'Contract' / 'Full-time' badges | Title on line 1, Employer · Full-time on line 2, Dates · duration on line 3 | dash bullets",
+      "notes": "B2B Account Executive copied from LinkedIn with quota metrics.",
+      "expected": {
+        "name": "Tanya Robinson",
+        "headline": "Mid-Market Account Executive — B2B SaaS & Industrial Fleet",
+        "email": "tanya.robinson@example.com",
+        "phone": "(313) 555-0120",
+        "location": "Detroit, Michigan",
+        "jobs": [
+          {
+            "title": "Senior Account Executive",
+            "employer": "Great Lakes Fleet Software",
+            "start": "2022-03",
+            "end": "Present",
+            "startRaw": "Mar 2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Account Executive",
+            "employer": "Motor City Commercial Supply",
+            "start": "2019-06",
+            "end": "2022-02",
+            "startRaw": "Jun 2019",
+            "endRaw": "Feb 2022",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Wayne State University",
+            "degree": "B.S. in Marketing",
+            "year": "2019"
+          }
+        ],
+        "skills": [
+          "Salesforce",
+          "Consultative Selling",
+          "Pipeline Forecasting",
+          "Contract Negotiation",
+          "Cold Outreach",
+          "MEDDIC",
+          "Quarterly Business Reviews"
+        ]
+      }
+    },
+    {
+      "id": "21",
+      "file": "21-benjamin-hayes-csm.txt",
+      "category": "office",
+      "sourceOrigin": "pdf-single-column",
+      "layoutStyle": "21: Semicolon-separated contact | ALL CAPS headings | Dates on right separated by | pipe | star bullets ★",
+      "notes": "Customer Success Manager with star bullets and semicolon contact line.",
+      "expected": {
+        "name": "Benjamin Hayes",
+        "headline": "Customer Success Manager",
+        "email": "benjamin.hayes@example.com",
+        "phone": "(816) 555-0121",
+        "location": "Kansas City, MO",
+        "jobs": [
+          {
+            "title": "Senior Customer Success Manager",
+            "employer": "PrairieCloud HR",
+            "start": "2022-01",
+            "end": "Present",
+            "startRaw": "Jan 2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Customer Onboarding Specialist",
+            "employer": "Heartland Payroll Co.",
+            "start": "2019-07",
+            "end": "2021-12",
+            "startRaw": "Jul 2019",
+            "endRaw": "Dec 2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of Kansas",
+            "degree": "B.A. in Communication Studies",
+            "year": "2019"
+          }
+        ],
+        "skills": [
+          "Gainsight",
+          "Zendesk",
+          "Salesforce",
+          "Renewal Management",
+          "Customer Onboarding",
+          "Executive QBRs",
+          "Churn Prevention",
+          "Loom",
+          "Excel"
+        ]
+      }
+    },
+    {
+      "id": "22",
+      "file": "22-lauren-gallagher-paralegal.txt",
+      "category": "office",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "22: Classic legal serif-style paste | ALL CAPS section headers | Employer, City, ST (MM/YYYY – MM/YYYY) then indented Title | round bullets",
+      "notes": "Corporate & Litigation Paralegal with employer+dates on line 1 and title on line 2.",
+      "expected": {
+        "name": "Lauren Gallagher",
+        "headline": "Corporate & Commercial Litigation Paralegal",
+        "email": "lauren.gallagher@example.com",
+        "phone": "(215) 555-0122",
+        "location": "Philadelphia, PA",
+        "jobs": [
+          {
+            "title": "Senior Litigation Paralegal",
+            "employer": "Whitmore, Vance & Bell LLP",
+            "start": "2021-09",
+            "end": "Present",
+            "startRaw": "09/2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Corporate Paralegal",
+            "employer": "Keystone Legal Services PC",
+            "start": "2018-05",
+            "end": "2021-08",
+            "startRaw": "05/2018",
+            "endRaw": "08/2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Temple University",
+            "degree": "B.A. in Political Science",
+            "year": "2017"
+          },
+          {
+            "institution": "Villanova University",
+            "degree": "Paralegal Certificate (ABA Approved)",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "Relativity eDiscovery",
+          "PACER",
+          "Westlaw",
+          "LexisNexis",
+          "Bates Numbering",
+          "Corporate Governance",
+          "Contract Redlining",
+          "Trial Preparation",
+          "Microsoft Word"
+        ]
+      }
+    },
+    {
+      "id": "23",
+      "file": "23-keith-henderson-marketing.txt",
+      "category": "office",
+      "sourceOrigin": "google-docs-paste",
+      "layoutStyle": "23: Headline above contact, no summary | Title, Employer — City, ST | Month YYYY–Present tight en-dash | hyphen bullets",
+      "notes": "Marketing Coordinator with tight en-dash dates and comma-separated Title, Employer.",
+      "expected": {
+        "name": "Keith Henderson",
+        "headline": "Digital Marketing Coordinator",
+        "email": "keith.henderson@example.com",
+        "phone": "(513) 555-0123",
+        "location": "Cincinnati, OH",
+        "jobs": [
+          {
+            "title": "Digital Marketing Coordinator",
+            "employer": "Riverfront Home Goods",
+            "start": "2023-03",
+            "end": "Present",
+            "startRaw": "Mar 2023",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Marketing Assistant",
+            "employer": "Queen City Roasters",
+            "start": "2021-06",
+            "end": "2023-02",
+            "startRaw": "Jun 2021",
+            "endRaw": "Feb 2023",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of Cincinnati",
+            "degree": "B.B.A. in Marketing",
+            "year": "2021"
+          }
+        ],
+        "skills": [
+          "Klaviyo",
+          "Google Analytics 4",
+          "HubSpot",
+          "Meta Ads Manager",
+          "Copywriting",
+          "Canva",
+          "SEO Basics",
+          "Mailchimp",
+          "Spreadsheet Reporting"
+        ]
+      }
+    },
+    {
+      "id": "24",
+      "file": "24-melissa-cho-fin-analyst.txt",
+      "category": "office",
+      "sourceOrigin": "pdf-single-column",
+      "layoutStyle": "24: Education at top, wall-street style | ALL CAPS headings | Employer in ALL CAPS + right-aligned Location | Title + right-aligned Dates | round bullets",
+      "notes": "Classic finance resume format with Education at top and ALL-CAPS employers.",
+      "expected": {
+        "name": "Melissa Cho",
+        "headline": "Senior Financial Analyst (FP&A)",
+        "email": "melissa.cho@example.com",
+        "phone": "(415) 555-0124",
+        "location": "San Francisco, CA",
+        "jobs": [
+          {
+            "title": "Senior FP&A Analyst",
+            "employer": "PACIFIC RENEWABLE ENERGY INC.",
+            "start": "2022-04",
+            "end": "Present",
+            "startRaw": "Apr 2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Financial Analyst",
+            "employer": "BAYBRIDGE CONSUMER BRANDS",
+            "start": "2019-07",
+            "end": "2022-03",
+            "startRaw": "Jul 2019",
+            "endRaw": "Mar 2022",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "UNIVERSITY OF CALIFORNIA, BERKELEY",
+            "degree": "B.S. in Business Administration (Haas School of Business)",
+            "year": "2019"
+          }
+        ],
+        "skills": [
+          "Financial Modeling",
+          "FP&A Budgeting",
+          "Variance Analysis",
+          "Excel (Power Query, XLOOKUP)",
+          "Power BI",
+          "SQL",
+          "Adaptive Planning",
+          "NetSuite"
+        ]
+      }
+    },
+    {
+      "id": "25",
+      "file": "25-arthur-novak-supply-chain.txt",
+      "category": "office",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "25: Inline 'to' dates inside parens | chevron bullets » | colon-delimited skills categories",
+      "notes": "Supply Chain Planner with guillemet bullets (») and grouped skills.",
+      "expected": {
+        "name": "Arthur Novak",
+        "headline": "Supply Chain & Demand Planner",
+        "email": "arthur.novak@example.com",
+        "phone": "414-555-0125",
+        "location": "Milwaukee, WI",
+        "jobs": [
+          {
+            "title": "Demand & Inventory Planner",
+            "employer": "Badger Industrial Tools",
+            "start": "2021-05",
+            "end": "Present",
+            "startRaw": "05/2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Materials Coordinator",
+            "employer": "Lakeview Packaging Corp.",
+            "start": "2018-09",
+            "end": "2021-04",
+            "startRaw": "09/2018",
+            "endRaw": "04/2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of Wisconsin–Milwaukee",
+            "degree": "B.B.A. in Supply Chain & Operations Management",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "SAP ERP",
+          "SAP IBP",
+          "Oracle NetSuite",
+          "Microsoft Excel",
+          "S&OP",
+          "Demand Forecasting",
+          "Safety Stock Optimization",
+          "MRP",
+          "Vendor Management",
+          "Cycle Counting"
+        ]
+      }
+    },
+    {
+      "id": "26",
+      "file": "26-simone-baptiste-pm.txt",
+      "category": "office",
+      "sourceOrigin": "google-docs-paste",
+      "layoutStyle": "26: PMP suffix on name | two-line bold-style ALL CAPS role header | pipe-separated skills | square outline bullets □",
+      "notes": "IT & Business Project Manager (PMP) using hollow square bullets.",
+      "expected": {
+        "name": "Simone Baptiste",
+        "headline": "Senior Project Manager — Healthcare & ERP Implementations",
+        "email": "simone.baptiste@example.com",
+        "phone": "(813) 555-0126",
+        "location": "Tampa, FL",
+        "jobs": [
+          {
+            "title": "SENIOR PROJECT MANAGER",
+            "employer": "GULFCOAST HEALTH PARTNERS",
+            "start": "2021-02",
+            "end": "Present",
+            "startRaw": "Feb 2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "PROJECT MANAGER",
+            "employer": "SUNSHINE LOGISTICS TECH",
+            "start": "2018-08",
+            "end": "2021-01",
+            "startRaw": "Aug 2018",
+            "endRaw": "Jan 2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of South Florida",
+            "degree": "B.S. in Management",
+            "year": "2016"
+          }
+        ],
+        "skills": [
+          "Program Governance",
+          "RAID Logs",
+          "Smartsheet",
+          "Microsoft Project",
+          "Jira",
+          "UAT Coordination",
+          "Stakeholder Management",
+          "Budget Tracking",
+          "Agile / Waterfall"
+        ]
+      }
+    },
+    {
+      "id": "27",
+      "file": "27-brenda-keller-office-admin.txt",
+      "category": "office",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "27: Word paste with 'Present' written as 'Ongoing' | prose paragraph + bullets mix | no headline | double-dash -- bullets",
+      "notes": "Office Administrator using 'Ongoing' as end date and double-dash bullets.",
+      "expected": {
+        "name": "Brenda Keller",
+        "headline": "Office Administrator",
+        "email": "brenda.keller@example.com",
+        "phone": "(937) 555-0127",
+        "location": "Dayton, OH",
+        "jobs": [
+          {
+            "title": "Office Administrator",
+            "employer": "Miami Valley Dental Group",
+            "start": "2020-03",
+            "end": "Present",
+            "startRaw": "March 2020",
+            "endRaw": "Ongoing",
+            "bulletCount": 3
+          },
+          {
+            "title": "Receptionist & Billing Clerk",
+            "employer": "Wrightway Auto Body",
+            "start": "2016-06",
+            "end": "2020-02",
+            "startRaw": "June 2016",
+            "endRaw": "February 2020",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Sinclair College",
+            "degree": "Associate of Applied Business in Office Information Systems",
+            "year": "2016"
+          }
+        ],
+        "skills": [
+          "QuickBooks Desktop",
+          "Dentrix",
+          "Insurance Verification",
+          "Accounts Payable/Receivable",
+          "Multi-Line Phone Systems",
+          "Microsoft Office",
+          "Scheduling",
+          "Customer Service"
+        ]
+      }
+    },
+    {
+      "id": "28",
+      "file": "28-raymond-ortiz-procurement.txt",
+      "category": "office",
+      "sourceOrigin": "pdf-single-column",
+      "layoutStyle": "28: Date range FIRST on line, then Employer, then Title on next line | thin bullet · | comma skills",
+      "notes": "Procurement Specialist with dates leading the company line.",
+      "expected": {
+        "name": "Raymond Ortiz",
+        "headline": "Senior Procurement Specialist",
+        "email": "raymond.ortiz@example.com",
+        "phone": "713-555-0128",
+        "location": "Houston, TX",
+        "jobs": [
+          {
+            "title": "Senior Procurement Specialist",
+            "employer": "Gulfline Industrial Manufacturing",
+            "start": "2021-06",
+            "end": "Present",
+            "startRaw": "2021-06",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Buyer",
+            "employer": "Lone Star Field Equipment",
+            "start": "2018-04",
+            "end": "2021-05",
+            "startRaw": "2018-04",
+            "endRaw": "2021-05",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of Houston",
+            "degree": "B.B.A. in Supply Chain Management",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "Strategic Sourcing",
+          "RFQ/RFP Management",
+          "Contract Negotiation",
+          "Oracle ERP",
+          "Supplier Scorecards",
+          "Cost Modeling",
+          "MRO Purchasing",
+          "Excel"
+        ]
+      }
+    },
+    {
+      "id": "29",
+      "file": "29-audrey-okafor-compliance.txt",
+      "category": "office",
+      "sourceOrigin": "google-docs-paste",
+      "layoutStyle": "29: 'to present' lowercase | colon after job title (Title: Employer) | circle bullets ◦ | Education includes GPA and honors",
+      "notes": "Regulatory Compliance Analyst with Title: Employer colon syntax.",
+      "expected": {
+        "name": "Audrey Okafor",
+        "headline": "Regulatory Compliance Analyst — Banking & AML",
+        "email": "audrey.okafor@example.com",
+        "phone": "(804) 555-0129",
+        "location": "Richmond, VA",
+        "jobs": [
+          {
+            "title": "Compliance Analyst II",
+            "employer": "James River Credit Union",
+            "start": "2022-10",
+            "end": "Present",
+            "startRaw": "October 2022",
+            "endRaw": "present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Junior Compliance Specialist",
+            "employer": "Dominion Regional Bank",
+            "start": "2020-07",
+            "end": "2022-09",
+            "startRaw": "July 2020",
+            "endRaw": "September 2022",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Virginia Commonwealth University",
+            "degree": "B.S. in Finance",
+            "year": "2020"
+          }
+        ],
+        "skills": [
+          "BSA/AML",
+          "KYC/CIP",
+          "SAR Filing",
+          "FinCEN",
+          "Reg E",
+          "Risk Assessment",
+          "Policy Auditing",
+          "Actimize",
+          "Excel",
+          "Technical Reporting"
+        ]
+      }
+    },
+    {
+      "id": "30",
+      "file": "30-natalie-vance-grant-writer.txt",
+      "category": "office",
+      "sourceOrigin": "plain-text-ats",
+      "layoutStyle": "30: Plain ASCII divider lines (*****) | Title — Employer — City, ST | Season YYYY dates (Fall 2020 - Present) | asterisk bullets",
+      "notes": "Nonprofit Grant Writer using seasonal date strings (Fall/Spring).",
+      "expected": {
+        "name": "Natalie Vance",
+        "headline": "Nonprofit Grant Writer & Communications Specialist",
+        "email": "natalie.vance@example.com",
+        "phone": "(412) 555-0130",
+        "location": "Pittsburgh, PA",
+        "jobs": [
+          {
+            "title": "Lead Grant Writer",
+            "employer": "Three Rivers Youth Literacy Alliance",
+            "start": "2021-09",
+            "end": "Present",
+            "startRaw": "Fall 2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Development Associate",
+            "employer": "Allegheny Food Collective",
+            "start": "2019-03",
+            "end": "2021-06",
+            "startRaw": "Spring 2019",
+            "endRaw": "Summer 2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of Pittsburgh",
+            "degree": "B.A. in English Writing",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "Grant Writing",
+          "Proposal Budgeting",
+          "Logic Models",
+          "Foundant GLM",
+          "Bloomerang CRM",
+          "Copyediting",
+          "Impact Reporting",
+          "Research"
+        ]
+      }
+    },
+    {
+      "id": "31",
+      "file": "31-kendra-brooks-rn.txt",
+      "category": "trades-health-service",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "31: RN, BSN credential suffix | Licenses section at top | Employer (City, ST) — Unit | Mon YYYY to Present | round bullets",
+      "notes": "Registered Nurse (ICU / Med-Surg) with clinical licenses and non-tech skills.",
+      "expected": {
+        "name": "Kendra Brooks",
+        "headline": "Critical Care Registered Nurse (ICU / Telemetry)",
+        "email": "kendra.brooks@example.com",
+        "phone": "(614) 555-0131",
+        "location": "Columbus, OH",
+        "jobs": [
+          {
+            "title": "Staff Registered Nurse — Intensive Care Unit",
+            "employer": "Buckeye Valley Medical Center",
+            "start": "2022-03",
+            "end": "Present",
+            "startRaw": "Mar 2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Registered Nurse — Telemetry / Med-Surg",
+            "employer": "Scioto Community Hospital",
+            "start": "2019-07",
+            "end": "2022-02",
+            "startRaw": "Jul 2019",
+            "endRaw": "Feb 2022",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Capital University",
+            "degree": "Bachelor of Science in Nursing (BSN)",
+            "year": "2019"
+          }
+        ],
+        "skills": [
+          "Epic EHR",
+          "Ventilator Management",
+          "IV Therapy & Vasopressors",
+          "Telemetry Monitoring",
+          "Triage",
+          "Wound Care",
+          "Patient & Family Education",
+          "Charge Nurse Relief"
+        ]
+      }
+    },
+    {
+      "id": "32",
+      "file": "32-claire-mcdonald-dental.txt",
+      "category": "trades-health-service",
+      "sourceOrigin": "google-docs-paste",
+      "layoutStyle": "32: RDH suffix | centered-style phone/email on separate lines | Title | Employer, City, ST | MM/YYYY–Present | diamond outline bullets ◇",
+      "notes": "Registered Dental Hygienist with outline diamond bullets.",
+      "expected": {
+        "name": "Claire McDonald",
+        "headline": "Registered Dental Hygienist",
+        "email": "claire.mcdonald@example.com",
+        "phone": "(502) 555-0132",
+        "location": "Louisville, KY",
+        "jobs": [
+          {
+            "title": "Registered Dental Hygienist",
+            "employer": "Bluegrass Family Dental",
+            "start": "2021-04",
+            "end": "Present",
+            "startRaw": "04/2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Dental Assistant",
+            "employer": "Derby City Smiles",
+            "start": "2018-06",
+            "end": "2021-03",
+            "startRaw": "06/2018",
+            "endRaw": "03/2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of Louisville",
+            "degree": "B.S. in Dental Hygiene",
+            "year": "2021"
+          }
+        ],
+        "skills": [
+          "Periodontal Charting",
+          "Scaling & Root Planing",
+          "Digital Radiography",
+          "Local Anesthesia",
+          "Eaglesoft",
+          "OSHA Sterilization",
+          "Patient Education"
+        ]
+      }
+    },
+    {
+      "id": "33",
+      "file": "33-travis-callahan-electrician.txt",
+      "category": "trades-health-service",
+      "sourceOrigin": "plain-text-ats",
+      "layoutStyle": "33: Trades resume with Apprenticeship in Education | ALL CAPS section headers with bottom --- line | Title - Employer - Dates | hyphen bullets",
+      "notes": "Master Electrician with apprenticeship training and NEC code skills.",
+      "expected": {
+        "name": "Travis Callahan",
+        "headline": "Licensed Master Electrician (Commercial & Industrial)",
+        "email": "travis.callahan@example.com",
+        "phone": "(616) 555-0133",
+        "location": "Grand Rapids, MI",
+        "jobs": [
+          {
+            "title": "Lead Commercial Electrician",
+            "employer": "Lakeview Electrical Contractors",
+            "start": "2021-01",
+            "end": "Present",
+            "startRaw": "Jan 2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Journeyman Electrician",
+            "employer": "West Michigan Power & Service",
+            "start": "2017-05",
+            "end": "2020-12",
+            "startRaw": "May 2017",
+            "endRaw": "Dec 2020",
+            "bulletCount": 2
+          },
+          {
+            "title": "Electrical Apprentice",
+            "employer": "Kent County Electrical Guild",
+            "start": "2013-08",
+            "end": "2017-04",
+            "startRaw": "Aug 2013",
+            "endRaw": "Apr 2017",
+            "bulletCount": 1
+          }
+        ],
+        "education": [
+          {
+            "institution": "West Michigan JATC Electrical Apprenticeship Program",
+            "degree": "Journeyman Completion Certificate",
+            "year": "2017"
+          }
+        ],
+        "skills": [
+          "NEC Code Compliance",
+          "480V Three-Phase Power",
+          "Blueprint Reading",
+          "Conduit Bending (EMT/Rigid)",
+          "VFD & PLC Troubleshooting",
+          "Switchgear Installation",
+          "Lockout/Tagout",
+          "Crew Supervision"
+        ]
+      }
+    },
+    {
+      "id": "34",
+      "file": "34-hector-ramirez-hvac.txt",
+      "category": "trades-health-service",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "34: Contact with 'Cell:' and 'Email:' prefixes | Title at Employer (Dates) | solid square bullets ■ | EPA 608 certs",
+      "notes": "Commercial HVAC Service Technician pasted from Word.",
+      "expected": {
+        "name": "Hector Ramirez",
+        "headline": "Commercial HVAC/R Service Technician",
+        "email": "hector.ramirez@example.com",
+        "phone": "(210) 555-0134",
+        "location": "San Antonio, TX",
+        "jobs": [
+          {
+            "title": "Senior HVAC Service Technician",
+            "employer": "Alamo Climate Mechanical",
+            "start": "2021-02",
+            "end": "Present",
+            "startRaw": "Feb 2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "HVAC Installer & Technician",
+            "employer": "Hill Country Comfort Air",
+            "start": "2018-06",
+            "end": "2021-01",
+            "startRaw": "Jun 2018",
+            "endRaw": "Jan 2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "St. Philip's College",
+            "degree": "Certificate in Heating, Air Conditioning & Refrigeration Technology",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "EPA 608 Universal",
+          "Commercial Rooftop Units (RTUs)",
+          "Brazing & Soldering",
+          "Refrigeration Diagnostics",
+          "Low-Voltage Controls",
+          "ServiceTitan",
+          "Preventive Maintenance",
+          "Customer Communication"
+        ]
+      }
+    },
+    {
+      "id": "35",
+      "file": "35-dale-kemp-machinist.txt",
+      "category": "trades-health-service",
+      "sourceOrigin": "pdf-single-column",
+      "layoutStyle": "35: Compact top-left name/contact + Skills FIRST | Employer — City, ST — Dates, Title on line 2 | bullet • with spaces",
+      "notes": "CNC Machinist & MIG/TIG Welder with Skills before Experience.",
+      "expected": {
+        "name": "Dale Kemp",
+        "headline": "CNC Machinist & Precision Welder",
+        "email": "dale.kemp@example.com",
+        "phone": "330-555-0135",
+        "location": "Akron, OH",
+        "jobs": [
+          {
+            "title": "Lead CNC Machinist",
+            "employer": "Summit Tool & Die Co.",
+            "start": "2020-09",
+            "end": "Present",
+            "startRaw": "Sep 2020",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "CNC Operator & Welder",
+            "employer": "Portage Metal Fabrication",
+            "start": "2017-05",
+            "end": "2020-08",
+            "startRaw": "May 2017",
+            "endRaw": "Aug 2020",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Stark State College",
+            "degree": "Associate of Applied Science in Industrial Machining Technology",
+            "year": "2017"
+          }
+        ],
+        "skills": [
+          "5-Axis CNC Milling (Haas, Mazak)",
+          "G-Code & M-Code",
+          "Mastercam",
+          "GD&T Blueprint Reading",
+          "Micrometers & Calipers",
+          "MIG & TIG Welding",
+          "CMM Inspection",
+          "Forklift Certified"
+        ]
+      }
+    },
+    {
+      "id": "36",
+      "file": "36-shawn-graham-plumber.txt",
+      "category": "trades-health-service",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "36: High school diploma + trade license | Title / Employer (City, ST) | YYYY to Present | plain asterisk * bullets",
+      "notes": "Commercial Plumber / Pipefitter with high school diploma and trade license.",
+      "expected": {
+        "name": "Shawn Graham",
+        "headline": "Journeyman Commercial Plumber",
+        "email": "shawn.graham@example.com",
+        "phone": "(402) 555-0136",
+        "location": "Omaha, NE",
+        "jobs": [
+          {
+            "title": "Journeyman Plumber",
+            "employer": "Heartland Mechanical Plumbing",
+            "start": "2021",
+            "end": "Present",
+            "startRaw": "2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Service & Rough-In Plumber",
+            "employer": "Platte River Plumbing Co.",
+            "start": "2017",
+            "end": "2021",
+            "startRaw": "2017",
+            "endRaw": "2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Millard North High School",
+            "degree": "Diploma",
+            "year": "2016"
+          }
+        ],
+        "skills": [
+          "Commercial Rough-In",
+          "Copper Soldering",
+          "ProPress",
+          "PEX & Cast Iron DWV",
+          "Backflow Testing",
+          "Blueprint Interpretation",
+          "Hydro-Jetting",
+          "OSHA-10"
+        ]
+      }
+    },
+    {
+      "id": "37",
+      "file": "37-mateo-delgado-sous-chef.txt",
+      "category": "trades-health-service",
+      "sourceOrigin": "google-docs-paste",
+      "layoutStyle": "37: Food-service resume | Title — Employer | Mon. YYYY - Mon. YYYY | arrow bullets ➔ | ServSafe cert",
+      "notes": "Sous Chef & Line Cook with arrow bullets and ServSafe certification.",
+      "expected": {
+        "name": "Mateo Delgado",
+        "headline": "Sous Chef & High-Volume Line Cook",
+        "email": "mateo.delgado@example.com",
+        "phone": "(512) 555-0137",
+        "location": "Austin, TX",
+        "jobs": [
+          {
+            "title": "Sous Chef",
+            "employer": "Cedar & Ember Kitchen",
+            "start": "2022-10",
+            "end": "Present",
+            "startRaw": "Oct. 2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Lead Line Cook",
+            "employer": "Barton Creek Tavern",
+            "start": "2019-04",
+            "end": "2022-09",
+            "startRaw": "Apr. 2019",
+            "endRaw": "Sep. 2022",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Austin Community College",
+            "degree": "Certificate in Culinary Arts",
+            "year": "2019"
+          }
+        ],
+        "skills": [
+          "High-Volume Line Execution",
+          "Menu Costing",
+          "Inventory & Purchasing",
+          "ServSafe / HACCP",
+          "Butcher & Grill Station",
+          "Prep Scheduling",
+          "Staff Training"
+        ]
+      }
+    },
+    {
+      "id": "38",
+      "file": "38-angela-whitaker-rest-mgr.txt",
+      "category": "trades-health-service",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "38: ALL CAPS headings with underline | Employer | City, ST on line 1, Title | Dates on line 2 | dash bullets -",
+      "notes": "Restaurant General Manager with P&L and Toast POS experience.",
+      "expected": {
+        "name": "Angela Whitaker",
+        "headline": "Restaurant General Manager",
+        "email": "angela.whitaker@example.com",
+        "phone": "(919) 555-0138",
+        "location": "Raleigh, NC",
+        "jobs": [
+          {
+            "title": "General Manager",
+            "employer": "Oak City Bistro Group",
+            "start": "2021-05",
+            "end": "Present",
+            "startRaw": "May 2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Assistant General Manager",
+            "employer": "Triangle Tap & Kitchen",
+            "start": "2018-08",
+            "end": "2021-04",
+            "startRaw": "Aug 2018",
+            "endRaw": "Apr 2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "East Carolina University",
+            "degree": "B.S. in Hospitality Management",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "P&L Management",
+          "Labor & Food Cost Control",
+          "Toast POS",
+          "7shifts Scheduling",
+          "Hiring & Retention",
+          "ServSafe Manager",
+          "Catering Operations",
+          "Guest Recovery"
+        ]
+      }
+    },
+    {
+      "id": "39",
+      "file": "39-marta-zielinski-baker.txt",
+      "category": "trades-health-service",
+      "sourceOrigin": "pdf-single-column",
+      "layoutStyle": "39: Minimalist 1-page bakery paste | no summary | Title, Employer | Month YYYY - Present | bullet •",
+      "notes": "Artisan Baker & Pastry Lead with no Summary section.",
+      "expected": {
+        "name": "Marta Zielinski",
+        "headline": "Head Artisan Baker",
+        "email": "marta.zielinski@example.com",
+        "phone": "608-555-0139",
+        "location": "Madison, WI",
+        "jobs": [
+          {
+            "title": "Head Baker",
+            "employer": "Bramble & Hearth Bakery",
+            "start": "2022-01",
+            "end": "Present",
+            "startRaw": "January 2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Pastry Cook",
+            "employer": "Capitol Square Cafe",
+            "start": "2018-09",
+            "end": "2021-12",
+            "startRaw": "September 2018",
+            "endRaw": "December 2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Madison Area Technical College",
+            "degree": "Baking & Decorative Arts Diploma",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "Sourdough Fermentation",
+          "Laminated Doughs",
+          "Deck & Convection Ovens",
+          "Baker's Percentages",
+          "Wholesale Fulfillment",
+          "Food Allergen Safety",
+          "Early-Morning Shift Leadership"
+        ]
+      }
+    },
+    {
+      "id": "40",
+      "file": "40-derek-tate-retail.txt",
+      "category": "trades-health-service",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "40: Retail manager | Title | Employer — Dates on one line, Location on next | numbered bullets 1) 2) 3)",
+      "notes": "Retail Store Manager using 1) 2) numbered parentheses bullets.",
+      "expected": {
+        "name": "Derek Tate",
+        "headline": "Retail Store Manager",
+        "email": "derek.tate@example.com",
+        "phone": "(216) 555-0140",
+        "location": "Cleveland, OH",
+        "jobs": [
+          {
+            "title": "Store Manager",
+            "employer": "Northcoast Outdoor Gear",
+            "start": "2021-03",
+            "end": "Present",
+            "startRaw": "Mar 2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Assistant Store Manager",
+            "employer": "Cuyahoga Home Outfitters",
+            "start": "2018-07",
+            "end": "2021-02",
+            "startRaw": "Jul 2018",
+            "endRaw": "Feb 2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Cuyahoga Community College",
+            "degree": "Associate of Arts in Business",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "Store P&L",
+          "Visual Merchandising",
+          "Loss Prevention & Shrink Control",
+          "POS Reconciliation",
+          "Staff Scheduling",
+          "Coaching & Hiring",
+          "Inventory Cycle Counts",
+          "Customer Service"
+        ]
+      }
+    },
+    {
+      "id": "41",
+      "file": "41-jasmine-cole-pharm-tech.txt",
+      "category": "trades-health-service",
+      "sourceOrigin": "google-docs-paste",
+      "layoutStyle": "41: CPhT credential | Title — Employer (City, ST) | MM/YY - Present 2-digit years! | dash bullets",
+      "notes": "Certified Pharmacy Technician using 2-digit year dates (04/22 - Present).",
+      "expected": {
+        "name": "Jasmine Cole",
+        "headline": "Certified Pharmacy Technician",
+        "email": "jasmine.cole@example.com",
+        "phone": "(901) 555-0141",
+        "location": "Memphis, TN",
+        "jobs": [
+          {
+            "title": "Lead Pharmacy Technician",
+            "employer": "Bluff City Community Pharmacy",
+            "start": "2022-04",
+            "end": "Present",
+            "startRaw": "04/22",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Pharmacy Technician",
+            "employer": "Shelby Outpatient Clinic",
+            "start": "2019-08",
+            "end": "2022-03",
+            "startRaw": "08/19",
+            "endRaw": "03/22",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Southwest Tennessee Community College",
+            "degree": "Pharmacy Technician Certificate",
+            "year": "2019"
+          }
+        ],
+        "skills": [
+          "Prescription Dispensing",
+          "Insurance Claims & Prior Auth",
+          "Controlled Substance Inventory",
+          "HIPAA Compliance",
+          "PioneerRx",
+          "Non-Sterile Compounding",
+          "Customer Care"
+        ]
+      }
+    },
+    {
+      "id": "42",
+      "file": "42-wayne-miller-cdl.txt",
+      "category": "trades-health-service",
+      "sourceOrigin": "plain-text-ats",
+      "layoutStyle": "42: Commercial driving resume | ENDORSEMENTS section | Employer / Title / Dates | bullet • | clean safety record",
+      "notes": "CDL-A Regional Freight Driver with endorsements and no college degree.",
+      "expected": {
+        "name": "Wayne Miller",
+        "headline": "CDL-A Regional Freight Driver",
+        "email": "wayne.miller@example.com",
+        "phone": "515-555-0142",
+        "location": "Des Moines, IA",
+        "jobs": [
+          {
+            "title": "CDL-A Regional Driver",
+            "employer": "Hawkeye Dedicated Freight",
+            "start": "2021-02",
+            "end": "Present",
+            "startRaw": "Feb 2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Local Delivery Driver (Class B)",
+            "employer": "Prairie State Beverage Distributors",
+            "start": "2017-06",
+            "end": "2021-01",
+            "startRaw": "Jun 2017",
+            "endRaw": "Jan 2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Des Moines Area Community College",
+            "degree": "Commercial Truck Driving Certificate",
+            "year": "2021"
+          },
+          {
+            "institution": "Ankeny High School",
+            "degree": "Diploma",
+            "year": "2016"
+          }
+        ],
+        "skills": [
+          "Class A Tractor-Trailer",
+          "53' Dry Van & Reefer",
+          "Samsara ELD",
+          "FMCSA Hours of Service",
+          "Pre-Trip DOT Inspections",
+          "Backing & Dock Maneuvering",
+          "Bill of Lading Documentation",
+          "Load Securement"
+        ]
+      }
+    },
+    {
+      "id": "43",
+      "file": "43-andre-washington-dispatch.txt",
+      "category": "trades-health-service",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "43: Fleet Dispatcher & Driver | Role + Employer separated by 'with' | em-dash bullets — | skills on separate comma groups",
+      "notes": "Last-mile fleet dispatcher using 'with' between title and employer.",
+      "expected": {
+        "name": "Andre Washington",
+        "headline": "Fleet Dispatcher & Last-Mile Delivery Lead",
+        "email": "andre.washington@example.com",
+        "phone": "(904) 555-0143",
+        "location": "Jacksonville, FL",
+        "jobs": [
+          {
+            "title": "Fleet Dispatcher",
+            "employer": "First Coast Parcel Express",
+            "start": "2021-11",
+            "end": "Present",
+            "startRaw": "Nov 2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Lead Delivery Driver",
+            "employer": "River City Medical Couriers",
+            "start": "2018-03",
+            "end": "2021-10",
+            "startRaw": "Mar 2018",
+            "endRaw": "Oct 2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Florida State College at Jacksonville",
+            "degree": "Certificate in Logistics & Transportation",
+            "year": "2020"
+          }
+        ],
+        "skills": [
+          "Route Optimization (Route4Me)",
+          "Geotab Telematics",
+          "Fleet Dispatch",
+          "Cold-Chain Courier Compliance",
+          "Chain-of-Custody Scanning",
+          "Driver Coaching",
+          "Fuel & Maintenance Tracking"
+        ]
+      }
+    },
+    {
+      "id": "44",
+      "file": "44-miriam-goldstein-math-teacher.txt",
+      "category": "trades-health-service",
+      "sourceOrigin": "google-docs-paste",
+      "layoutStyle": "44: Teaching resume | Academic year ranges (Aug 2021 - Present) | Certifications + Education before Teaching Experience | round bullets",
+      "notes": "High School Mathematics Teacher with Education and Licenses above Experience.",
+      "expected": {
+        "name": "Miriam Goldstein",
+        "headline": "High School Mathematics Teacher (Algebra II & AP Calculus)",
+        "email": "miriam.goldstein@example.com",
+        "phone": "(314) 555-0144",
+        "location": "St. Louis, MO",
+        "jobs": [
+          {
+            "title": "Mathematics Teacher",
+            "employer": "Redwood Valley High School",
+            "start": "2021-08",
+            "end": "Present",
+            "startRaw": "Aug 2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Mathematics Teacher",
+            "employer": "Maplewood Central High School",
+            "start": "2019-08",
+            "end": "2021-06",
+            "startRaw": "Aug 2019",
+            "endRaw": "Jun 2021",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Washington University in St. Louis",
+            "degree": "M.A.T. in Secondary Mathematics Education",
+            "year": "2019"
+          },
+          {
+            "institution": "University of Missouri",
+            "degree": "B.S. in Mathematics",
+            "year": "2017"
+          }
+        ],
+        "skills": [
+          "Curriculum Design",
+          "AP Calculus & Algebra",
+          "Differentiated Instruction",
+          "Desmos Classroom",
+          "Canvas LMS",
+          "Formative Assessment",
+          "Classroom Management",
+          "IEP/504 Accommodations"
+        ]
+      }
+    },
+    {
+      "id": "45",
+      "file": "45-teresa-alvarado-sped.txt",
+      "category": "trades-health-service",
+      "sourceOrigin": "pdf-single-column",
+      "layoutStyle": "45: Special Education teacher | School District — Title | YYYY–YYYY | bullet ▪ | Bilingual skills",
+      "notes": "Elementary Special Education Teacher with IEP case management.",
+      "expected": {
+        "name": "Teresa Alvarado",
+        "headline": "Elementary Special Education Teacher (K–5)",
+        "email": "teresa.alvarado@example.com",
+        "phone": "(505) 555-0145",
+        "location": "Albuquerque, NM",
+        "jobs": [
+          {
+            "title": "Special Education Teacher",
+            "employer": "Sandia Foothills Elementary (Albuquerque Public Schools)",
+            "start": "2020",
+            "end": "Present",
+            "startRaw": "2020",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Instructional Paraprofessional",
+            "employer": "Rio Grande Charter Academy",
+            "start": "2018",
+            "end": "2020",
+            "startRaw": "2018",
+            "endRaw": "2020",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of New Mexico",
+            "degree": "Master of Education (M.Ed.) in Special Education",
+            "year": "2020"
+          },
+          {
+            "institution": "University of New Mexico",
+            "degree": "B.A. in Elementary Education",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "IEP Development & Compliance",
+          "Orton-Gillingham Reading",
+          "Behavior Intervention Plans (BIP)",
+          "Co-Teaching",
+          "Progress Monitoring",
+          "Bilingual English/Spanish",
+          "Parent Collaboration"
+        ]
+      }
+    },
+    {
+      "id": "46",
+      "file": "46-hannah-sutton-career-gap.txt",
+      "category": "hard-edge-cases",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "46: Explicit Career Break / Caregiving Sabbatical entry inside Experience (not a paid employer) + 3-year gap",
+      "notes": "Hard edge case: explicit 3-year career gap / family caregiving break listed chronologically between paid jobs.",
+      "expected": {
+        "name": "Hannah Sutton",
+        "headline": "Operations & Client Services Lead",
+        "email": "hannah.sutton@example.com",
+        "phone": "(513) 555-0146",
+        "location": "Cincinnati, OH",
+        "jobs": [
+          {
+            "title": "Client Operations Specialist",
+            "employer": "Tri-State Packaging Group",
+            "start": "2026-01",
+            "end": "Present",
+            "startRaw": "Jan 2026",
+            "endRaw": "Present",
+            "bulletCount": 2
+          },
+          {
+            "title": "Career Break",
+            "employer": "Full-Time Family Caregiving",
+            "start": "2022-10",
+            "end": "2025-12",
+            "startRaw": "Oct 2022",
+            "endRaw": "Dec 2025",
+            "bulletCount": 1
+          },
+          {
+            "title": "Senior Account Coordinator",
+            "employer": "Riverbend Office Solutions",
+            "start": "2018-05",
+            "end": "2022-09",
+            "startRaw": "May 2018",
+            "endRaw": "Sep 2022",
+            "bulletCount": 2
+          },
+          {
+            "title": "Client Services Representative",
+            "employer": "Midwest Print & Mail",
+            "start": "2015-07",
+            "end": "2018-04",
+            "startRaw": "Jul 2015",
+            "endRaw": "Apr 2018",
+            "bulletCount": 1
+          }
+        ],
+        "education": [
+          {
+            "institution": "Miami University",
+            "degree": "B.A. in Economics",
+            "year": "2015"
+          }
+        ],
+        "skills": [
+          "Client Operations",
+          "NetSuite",
+          "Salesforce",
+          "Excel",
+          "SLA Reporting",
+          "Contract Renewals",
+          "Order Management",
+          "Bookkeeping"
+        ]
+      }
+    },
+    {
+      "id": "47",
+      "file": "47-daniel-cho-multi-role-same-employer.txt",
+      "category": "hard-edge-cases",
+      "sourceOrigin": "linkedin-web-copy",
+      "layoutStyle": "47: LinkedIn nested promotions — 1 company header with total tenure, followed by 3 sub-roles without repeating company name",
+      "notes": "Hard edge case: three promoted roles under a single employer header (LinkedIn grouped-tenure paste).",
+      "expected": {
+        "name": "Daniel Cho",
+        "headline": "Engineering Manager & Former Principal Software Engineer",
+        "email": "daniel.cho@example.com",
+        "phone": "(206) 555-0147",
+        "location": "Seattle, WA",
+        "jobs": [
+          {
+            "title": "Engineering Manager, Platform Core",
+            "employer": "Cascadia Telemetry Systems",
+            "start": "2024-05",
+            "end": "Present",
+            "startRaw": "May 2024",
+            "endRaw": "Present",
+            "bulletCount": 2
+          },
+          {
+            "title": "Senior Software Engineer",
+            "employer": "Cascadia Telemetry Systems",
+            "start": "2021-04",
+            "end": "2024-04",
+            "startRaw": "Apr 2021",
+            "endRaw": "Apr 2024",
+            "bulletCount": 2
+          },
+          {
+            "title": "Software Engineer",
+            "employer": "Cascadia Telemetry Systems",
+            "start": "2019-05",
+            "end": "2021-03",
+            "startRaw": "May 2019",
+            "endRaw": "Mar 2021",
+            "bulletCount": 1
+          },
+          {
+            "title": "Software Developer",
+            "employer": "Soundview Web Agency",
+            "start": "2017-07",
+            "end": "2019-04",
+            "startRaw": "Jul 2017",
+            "endRaw": "Apr 2019",
+            "bulletCount": 1
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of Washington",
+            "degree": "B.S. in Computer Science",
+            "year": "2017"
+          }
+        ],
+        "skills": [
+          "Engineering Management",
+          "Go",
+          "PostgreSQL",
+          "Kafka",
+          "TypeScript",
+          "Distributed Systems",
+          "System Design",
+          "Incident Response"
+        ]
+      }
+    },
+    {
+      "id": "48",
+      "file": "48-caleb-harrison-military.txt",
+      "category": "hard-edge-cases",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "48: Military transition resume | Rank/MOS/Unit format + security clearance | ALL CAPS military dates (JUN 2018 - MAY 2024) | bullet •",
+      "notes": "Hard edge case: U.S. Army veteran transitioning to civilian fleet maintenance supervision.",
+      "expected": {
+        "name": "Caleb Harrison",
+        "headline": "Fleet Maintenance Supervisor — U.S. Army Veteran (91B)",
+        "email": "caleb.harrison@example.com",
+        "phone": "(719) 555-0148",
+        "location": "Colorado Springs, CO",
+        "jobs": [
+          {
+            "title": "Fleet Maintenance Supervisor",
+            "employer": "Front Range Municipal Transit",
+            "start": "2024-07",
+            "end": "Present",
+            "startRaw": "JUL 2024",
+            "endRaw": "PRESENT",
+            "bulletCount": 2
+          },
+          {
+            "title": "Staff Sergeant (E-6), Wheeled Vehicle Mechanic & Motor Pool NCOIC (MOS 91B)",
+            "employer": "United States Army",
+            "start": "2019-06",
+            "end": "2024-05",
+            "startRaw": "JUN 2019",
+            "endRaw": "MAY 2024",
+            "bulletCount": 3
+          },
+          {
+            "title": "Specialist (E-4), Wheeled Vehicle Mechanic",
+            "employer": "United States Army",
+            "start": "2016-05",
+            "end": "2019-05",
+            "startRaw": "MAY 2016",
+            "endRaw": "MAY 2019",
+            "bulletCount": 1
+          }
+        ],
+        "education": [
+          {
+            "institution": "U.S. Army Advanced Leader Course (ALC)",
+            "degree": "Honor Graduate",
+            "year": "2021"
+          },
+          {
+            "institution": "Pikes Peak State College",
+            "degree": "Associate of Applied Science in Automotive & Diesel Technology",
+            "year": "2024"
+          }
+        ],
+        "skills": [
+          "Heavy Diesel Diagnostics",
+          "Fleet Preventive Maintenance",
+          "GCSS-Army",
+          "Fleetio",
+          "Hydraulic & Air Brake Systems",
+          "Team Leadership",
+          "Parts Inventory Control",
+          "OSHA Safety"
+        ]
+      }
+    },
+    {
+      "id": "49",
+      "file": "49-nadia-benali-freelance.txt",
+      "category": "hard-edge-cases",
+      "sourceOrigin": "google-docs-paste",
+      "layoutStyle": "49: Freelance / Self-Employed with overlapping concurrent client retainers | 'Independent' employer labels | dash bullets",
+      "notes": "Hard edge case: self-employed consultant with overlapping concurrent contracts.",
+      "expected": {
+        "name": "Nadia Benali",
+        "headline": "Independent UX Researcher & Product Copywriter",
+        "email": "nadia.benali@example.com",
+        "phone": "(718) 555-0149",
+        "location": "Brooklyn, NY",
+        "jobs": [
+          {
+            "title": "Independent UX Researcher & Copywriter",
+            "employer": "Self-Employed",
+            "start": "2022-01",
+            "end": "Present",
+            "startRaw": "Jan 2022",
+            "endRaw": "Present",
+            "bulletCount": 2
+          },
+          {
+            "title": "Contract UX Researcher",
+            "employer": "Harbor Health Portal",
+            "start": "2024-03",
+            "end": "2025-11",
+            "startRaw": "Mar 2024",
+            "endRaw": "Nov 2025",
+            "bulletCount": 2
+          },
+          {
+            "title": "Contract Conversion Copywriter",
+            "employer": "Copperline Accounting App",
+            "start": "2023-09",
+            "end": "2024-02",
+            "startRaw": "Sep 2023",
+            "endRaw": "Feb 2024",
+            "bulletCount": 1
+          },
+          {
+            "title": "Product Copywriter",
+            "employer": "Mercer Street Digital",
+            "start": "2019-06",
+            "end": "2021-12",
+            "startRaw": "Jun 2019",
+            "endRaw": "Dec 2021",
+            "bulletCount": 1
+          }
+        ],
+        "education": [
+          {
+            "institution": "New York University",
+            "degree": "B.A. in Psychology",
+            "year": "2019"
+          }
+        ],
+        "skills": [
+          "User Interviews",
+          "Usability Testing",
+          "UX Writing",
+          "Information Architecture",
+          "Figma",
+          "Dovetail",
+          "Survey Design",
+          "SaaS Onboarding Copy"
+        ]
+      }
+    },
+    {
+      "id": "50",
+      "file": "50-ethan-wu-new-grad-no-jobs.txt",
+      "category": "hard-edge-cases",
+      "sourceOrigin": "pdf-single-column",
+      "layoutStyle": "50: New graduate with ZERO jobs (no Experience section at all — only Education, Projects, Coursework, Leadership, Skills)",
+      "notes": "Hard edge case: recent college graduate with zero work history (must parse jobs=[] without turning projects into fake jobs).",
+      "expected": {
+        "name": "Ethan Wu",
+        "headline": "Computer Science New Graduate",
+        "email": "ethan.wu@example.com",
+        "phone": "(734) 555-0150",
+        "location": "Ann Arbor, MI",
+        "jobs": [],
+        "education": [
+          {
+            "institution": "University of Michigan",
+            "degree": "Bachelor of Science in Computer Science",
+            "year": "2026"
+          }
+        ],
+        "skills": [
+          "C++",
+          "Python",
+          "TypeScript",
+          "JavaScript",
+          "SQL",
+          "React",
+          "PostgreSQL",
+          "gRPC",
+          "Linux",
+          "Git",
+          "Docker"
+        ]
+      }
+    },
+    {
+      "id": "51",
+      "file": "51-robert-kessler-30yr-career.txt",
+      "category": "hard-edge-cases",
+      "sourceOrigin": "pdf-single-column",
+      "layoutStyle": "51: 30-year career (1996-2026) with 8 jobs + repeated PDF page header/footer noise ('Robert Kessler — Page 2 of 3')",
+      "notes": "Hard edge case: 30-year industrial engineering career spanning 8 jobs across multi-page PDF paste with running headers/footers.",
+      "expected": {
+        "name": "Robert Kessler",
+        "headline": "Director of Manufacturing Engineering",
+        "email": "robert.kessler@example.com",
+        "phone": "(419) 555-0151",
+        "location": "Toledo, OH",
+        "jobs": [
+          {
+            "title": "Director of Manufacturing Engineering",
+            "employer": "Great Lakes Stamping Corp.",
+            "start": "2022-01",
+            "end": "Present",
+            "startRaw": "Jan 2022",
+            "endRaw": "Present",
+            "bulletCount": 2
+          },
+          {
+            "title": "Plant Engineering Manager",
+            "employer": "Great Lakes Stamping Corp.",
+            "start": "2017-04",
+            "end": "2021-12",
+            "startRaw": "Apr 2017",
+            "endRaw": "Dec 2021",
+            "bulletCount": 2
+          },
+          {
+            "title": "Senior Manufacturing Engineer",
+            "employer": "Maumee Precision Assemblies",
+            "start": "2013-06",
+            "end": "2017-03",
+            "startRaw": "Jun 2013",
+            "endRaw": "Mar 2017",
+            "bulletCount": 2
+          },
+          {
+            "title": "Lead Process Engineer",
+            "employer": "Huron Valley Metalworks",
+            "start": "2009-09",
+            "end": "2013-05",
+            "startRaw": "Sep 2009",
+            "endRaw": "May 2013",
+            "bulletCount": 1
+          },
+          {
+            "title": "Manufacturing Engineer III",
+            "employer": "Erie Forging & Axle",
+            "start": "2005-05",
+            "end": "2009-08",
+            "startRaw": "May 2005",
+            "endRaw": "Aug 2009",
+            "bulletCount": 2
+          },
+          {
+            "title": "Manufacturing Engineer II",
+            "employer": "Buckeye Valve & Fitting Co.",
+            "start": "2001-03",
+            "end": "2005-04",
+            "startRaw": "Mar 2001",
+            "endRaw": "Apr 2005",
+            "bulletCount": 1
+          },
+          {
+            "title": "Process Engineer",
+            "employer": "Northern Ohio Plastics",
+            "start": "1998-08",
+            "end": "2001-02",
+            "startRaw": "Aug 1998",
+            "endRaw": "Feb 2001",
+            "bulletCount": 1
+          },
+          {
+            "title": "Junior Industrial Engineer",
+            "employer": "Lakefront Component Systems",
+            "start": "1996-06",
+            "end": "1998-07",
+            "startRaw": "Jun 1996",
+            "endRaw": "Jul 1998",
+            "bulletCount": 1
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of Toledo",
+            "degree": "B.S. in Industrial Engineering",
+            "year": "1996"
+          }
+        ],
+        "skills": [
+          "Capital Automation",
+          "Lean Manufacturing",
+          "Six Sigma Black Belt",
+          "APQP / PPAP / PFMEA",
+          "ISO 9001",
+          "IATF 16949",
+          "OEE Optimization",
+          "AutoCAD",
+          "SPC",
+          "Plant Turnarounds"
+        ]
+      }
+    },
+    {
+      "id": "52",
+      "file": "52-oliver-hartley-uk-dates.txt",
+      "category": "hard-edge-cases",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "52: UK CV format | DD/MM/YYYY non-US dates (14/03/2022 - Present) | UK Ofcom drama phone +44 20 7946 0152 | British spelling ('Personal Profile', 'Employment History')",
+      "notes": "Hard edge case: UK CV using DD/MM/YYYY dates (unambiguous day > 12 and ambiguous day <= 12) and +44 international phone.",
+      "expected": {
+        "name": "Oliver Hartley",
+        "headline": "Senior Commercial Quantity Surveyor",
+        "email": "oliver.hartley@example.com",
+        "phone": "+44 20 7946 0152",
+        "location": "London, United Kingdom",
+        "jobs": [
+          {
+            "title": "Senior Quantity Surveyor",
+            "employer": "Thamesway Civil Engineering Ltd",
+            "start": "2022-03",
+            "end": "Present",
+            "startRaw": "14/03/2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Quantity Surveyor",
+            "employer": "Midlands Infrastructure Partners",
+            "start": "2018-09",
+            "end": "2022-02",
+            "startRaw": "01/09/2018",
+            "endRaw": "28/02/2022",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Loughborough University",
+            "degree": "BSc (Hons) Quantity Surveying",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "NEC3 / NEC4 Contracts",
+          "Cost Value Reconciliation",
+          "Tender Evaluation",
+          "Final Accounts",
+          "Subcontractor Procurement",
+          "CostX",
+          "Microsoft Excel",
+          "Risk Management"
+        ]
+      }
+    },
+    {
+      "id": "53",
+      "file": "53-lukas-muller-weiss-eu.txt",
+      "category": "hard-edge-cases",
+      "sourceOrigin": "pdf-single-column",
+      "layoutStyle": "53: European/German CV | accented & ß name (Lukas Müller-Weiß) | MM.YYYY dot dates (04.2022 – Present) | German phone +49 30 5550 0153",
+      "notes": "Hard edge case: German/European English CV with umlaut + eszett in name, dot-separated MM.YYYY dates, and +49 phone.",
+      "expected": {
+        "name": "Lukas Müller-Weiß",
+        "headline": "Automation & Controls Engineer",
+        "email": "lukas.muller.weiss@example.com",
+        "phone": "+49 30 5550 0153",
+        "location": "Berlin, Germany",
+        "jobs": [
+          {
+            "title": "Lead Automation Engineer",
+            "employer": "SpreeGrid Energy GmbH",
+            "start": "2022-04",
+            "end": "Present",
+            "startRaw": "04.2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Controls Engineer",
+            "employer": "Nordwerk Maschinenbau AG",
+            "start": "2018-10",
+            "end": "2022-03",
+            "startRaw": "10.2018",
+            "endRaw": "03.2022",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Technische Universität Berlin",
+            "degree": "M.Sc. Mechatronics",
+            "year": "2018"
+          },
+          {
+            "institution": "RWTH Aachen University",
+            "degree": "B.Sc. Electrical Engineering",
+            "year": "2015"
+          }
+        ],
+        "skills": [
+          "Siemens TIA Portal",
+          "S7-1500 PLC",
+          "Structured Text",
+          "WinCC SCADA",
+          "Profinet",
+          "Modbus TCP",
+          "IEC 61850",
+          "ISO 13849 Safety",
+          "Python"
+        ]
+      }
+    },
+    {
+      "id": "54",
+      "file": "54-dr-jose-alvarez-pena.txt",
+      "category": "hard-edge-cases",
+      "sourceOrigin": "google-docs-paste",
+      "layoutStyle": "54: Prefix 'Dr.' + accented multi-word hyphenated name + dual credentials 'Ph.D., PE' | Publications section + Experience",
+      "notes": "Hard edge case: prefix (Dr.), multiple accents (José María Álvarez-Peña), and credentials (Ph.D., PE).",
+      "expected": {
+        "name": "Dr. José María Álvarez-Peña",
+        "headline": "Principal Structural & Seismic Engineer",
+        "email": "jose.alvarez.pena@example.com",
+        "phone": "(619) 555-0154",
+        "location": "San Diego, CA",
+        "jobs": [
+          {
+            "title": "Principal Structural Engineer",
+            "employer": "Pacific Rim Seismic Consultants",
+            "start": "2021-01",
+            "end": "Present",
+            "startRaw": "Jan 2021",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Senior Structural Engineer",
+            "employer": "Coronado Bridge & Civil Group",
+            "start": "2016-08",
+            "end": "2020-12",
+            "startRaw": "Aug 2016",
+            "endRaw": "Dec 2020",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of California, San Diego",
+            "degree": "Ph.D. in Structural Engineering",
+            "year": "2016"
+          },
+          {
+            "institution": "Universidad Politécnica de Madrid",
+            "degree": "M.S. in Civil Engineering",
+            "year": "2012"
+          }
+        ],
+        "skills": [
+          "Seismic Retrofitting",
+          "Nonlinear Time-History Analysis",
+          "SAP2000",
+          "ETABS",
+          "CSI Bridge",
+          "Revit Structure",
+          "HCAI / ASCE 7",
+          "Peer Review",
+          "Bilingual English/Spanish"
+        ]
+      }
+    },
+    {
+      "id": "55",
+      "file": "55-prof-siobhan-oconnor-belanger.txt",
+      "category": "hard-edge-cases",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "55: Prefix 'Prof.' + accent + apostrophe + hyphen + Roman numeral suffix 'III' + clinical credentials 'RN, MSN'",
+      "notes": "Hard edge case: extreme name punctuation (Prof. Siobhán O'Connor-Bélanger III, RN, MSN).",
+      "expected": {
+        "name": "Prof. Siobhán O'Connor-Bélanger III",
+        "headline": "Clinical Nursing Educator & Simulation Director",
+        "email": "siobhan.oconnor@example.com",
+        "phone": "(802) 555-0155",
+        "location": "Burlington, VT",
+        "jobs": [
+          {
+            "title": "Clinical Associate Professor & Simulation Lab Director",
+            "employer": "Green Mountain College of Nursing",
+            "start": "2020-08",
+            "end": "Present",
+            "startRaw": "Aug 2020",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Clinical Nurse Educator",
+            "employer": "Champlain Valley Health Center",
+            "start": "2016-05",
+            "end": "2020-07",
+            "startRaw": "May 2016",
+            "endRaw": "Jul 2020",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of Vermont",
+            "degree": "Master of Science in Nursing (MSN), Nursing Education",
+            "year": "2016"
+          },
+          {
+            "institution": "Saint Anselm College",
+            "degree": "Bachelor of Science in Nursing (BSN)",
+            "year": "2012"
+          }
+        ],
+        "skills": [
+          "Clinical Simulation Design",
+          "NCLEX-RN Preparation",
+          "Curriculum Accreditation",
+          "Debriefing (PEARLS)",
+          "Joint Commission Standards",
+          "Adult Learning Theory",
+          "Epic EHR"
+        ]
+      }
+    },
+    {
+      "id": "56",
+      "file": "56-jordan-ellis-two-col-pdf.txt",
+      "category": "hard-edge-cases",
+      "sourceOrigin": "pdf-two-column-linearized",
+      "layoutStyle": "56: Two-column PDF linearized paste — sidebar Contact/Skills/Education dumped first, then Experience with wrapped bullets and no bullet chars",
+      "notes": "Hard edge case: typical Canva/Word 2-column PDF text extraction where sidebar dumps before Experience and bullets lose glyphs.",
+      "expected": {
+        "name": "Jordan Ellis",
+        "headline": "PRODUCT DESIGNER",
+        "email": "jordan.ellis@example.com",
+        "phone": "(503) 555-0156",
+        "location": "Portland, OR",
+        "jobs": [
+          {
+            "title": "Senior Product Designer",
+            "employer": "Willamette Field Software",
+            "start": "2022-03",
+            "end": "Present",
+            "startRaw": "Mar 2022",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Product Designer",
+            "employer": "Alder Grove Media",
+            "start": "2018-07",
+            "end": "2022-02",
+            "startRaw": "Jul 2018",
+            "endRaw": "Feb 2022",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "Pacific Northwest College of Art",
+            "degree": "B.F.A. Graphic Design",
+            "year": "2018"
+          }
+        ],
+        "skills": [
+          "Figma",
+          "Prototyping",
+          "Design Systems",
+          "UX Research",
+          "HTML & CSS",
+          "WCAG Accessibility",
+          "Workshop Facilitation"
+        ]
+      }
+    },
+    {
+      "id": "57",
+      "file": "57-valerie-brooks-employer-first-two-roles.txt",
+      "category": "hard-edge-cases",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "57: Word paste — ALL-CAPS Employer + City, ST on line 1, then TWO consecutive Title + right-spaced date sub-blocks under same employer",
+      "notes": "Hard edge case: classic Word resume with two roles stacked directly under one ALL-CAPS employer header.",
+      "expected": {
+        "name": "Valerie Brooks",
+        "headline": "Supply Chain & Logistics Analyst",
+        "email": "valerie.brooks@example.com",
+        "phone": "(312) 555-0157",
+        "location": "Evanston, IL",
+        "jobs": [
+          {
+            "title": "Senior Logistics Analyst",
+            "employer": "MIDWEST COLD STORAGE LOGISTICS",
+            "start": "2023-06",
+            "end": "Present",
+            "startRaw": "Jun 2023",
+            "endRaw": "Present",
+            "bulletCount": 2
+          },
+          {
+            "title": "Logistics Analyst",
+            "employer": "MIDWEST COLD STORAGE LOGISTICS",
+            "start": "2020-08",
+            "end": "2023-05",
+            "startRaw": "Aug 2020",
+            "endRaw": "May 2023",
+            "bulletCount": 2
+          },
+          {
+            "title": "Operations Intern",
+            "employer": "LAKE COUNTY FREIGHT BROKERAGE",
+            "start": "2019-05",
+            "end": "2019-08",
+            "startRaw": "May 2019",
+            "endRaw": "Aug 2019",
+            "bulletCount": 1
+          }
+        ],
+        "education": [
+          {
+            "institution": "NORTHWESTERN UNIVERSITY",
+            "degree": "B.A. in Economics",
+            "year": "2020"
+          }
+        ],
+        "skills": [
+          "SQL",
+          "Tableau",
+          "Excel (Pivot Tables, Power Query)",
+          "TMS Administration",
+          "Freight Auditing",
+          "RFP Analysis",
+          "Lane Cost Modeling"
+        ]
+      }
+    },
+    {
+      "id": "58",
+      "file": "58-francois-xavier-gagne-canada.txt",
+      "category": "hard-edge-cases",
+      "sourceOrigin": "google-docs-paste",
+      "layoutStyle": "58: Canadian bilingual CV | accented hyphenated name + 'Jr.' suffix | ISO YYYY-MM dates | Canadian province QC & +1 (514) 555-0158",
+      "notes": "Hard edge case: François-Xavier Gagné, Jr. in Montréal, QC with ISO dates and accented institutions/cities.",
+      "expected": {
+        "name": "François-Xavier Gagné, Jr.",
+        "headline": "Audio DSP & Embedded Systems Developer",
+        "email": "fx.gagne@example.com",
+        "phone": "+1 (514) 555-0158",
+        "location": "Montréal, QC, Canada",
+        "jobs": [
+          {
+            "title": "Senior Audio DSP Engineer",
+            "employer": "Boréal Audio Labs",
+            "start": "2022-03",
+            "end": "Present",
+            "startRaw": "2022-03",
+            "endRaw": "Present",
+            "bulletCount": 3
+          },
+          {
+            "title": "Embedded Audio Developer",
+            "employer": "Saint-Laurent Acoustic Systems",
+            "start": "2019-05",
+            "end": "2022-02",
+            "startRaw": "2019-05",
+            "endRaw": "2022-02",
+            "bulletCount": 2
+          }
+        ],
+        "education": [
+          {
+            "institution": "École de technologie supérieure (ÉTS)",
+            "degree": "B.Eng. in Electrical Engineering",
+            "year": "2019"
+          }
+        ],
+        "skills": [
+          "C++",
+          "JUCE",
+          "DSP",
+          "SIMD (AVX2/NEON)",
+          "Real-Time Audio",
+          "Lock-Free Queues",
+          "Embedded Linux",
+          "ALSA",
+          "CMake",
+          "Python"
+        ]
+      }
+    },
+    {
+      "id": "59",
+      "file": "59-cynthia-boyd-functional-zero-bullets.txt",
+      "category": "hard-edge-cases",
+      "sourceOrigin": "word-paste",
+      "layoutStyle": "59: Functional skills-first resume with CORE ACCOMPLISHMENTS above a brief 0-bullet chronological Employment History + career gap",
+      "notes": "Hard edge case: functional resume where Employment History has 3 one-line jobs with 0 bullets each and a 2-year gap.",
+      "expected": {
+        "name": "Cynthia Boyd",
+        "headline": "Event Production & Venue Coordinator",
+        "email": "cynthia.boyd@example.com",
+        "phone": "(615) 555-0159",
+        "location": "Nashville, TN",
+        "jobs": [
+          {
+            "title": "Senior Event Producer",
+            "employer": "Music City Convention Partners",
+            "start": "2023",
+            "end": "Present",
+            "startRaw": "2023",
+            "endRaw": "Present",
+            "bulletCount": 0
+          },
+          {
+            "title": "Event Coordinator",
+            "employer": "Belmont Heritage Hall",
+            "start": "2018",
+            "end": "2021",
+            "startRaw": "2018",
+            "endRaw": "2021",
+            "bulletCount": 0
+          },
+          {
+            "title": "Banquet Captain",
+            "employer": "Cumberland River Hotel",
+            "start": "2015",
+            "end": "2018",
+            "startRaw": "2015",
+            "endRaw": "2018",
+            "bulletCount": 0
+          }
+        ],
+        "education": [
+          {
+            "institution": "Belmont University",
+            "degree": "B.S. in Entertainment Industry Studies",
+            "year": "2015"
+          }
+        ],
+        "skills": [
+          "Event Production",
+          "Vendor Negotiation",
+          "Run-of-Show Management",
+          "Budget Reconciliation",
+          "Cvent",
+          "Social Tables",
+          "AV Coordination",
+          "Hospitality Leadership"
+        ]
+      }
+    },
+    {
+      "id": "60",
+      "file": "60-liam-oconnell-linkedin-pdf.txt",
+      "category": "hard-edge-cases",
+      "sourceOrigin": "linkedin-pdf-export",
+      "layoutStyle": "60: Authentic LinkedIn 'Save to PDF' export — Contact/Top Skills/Languages/Certs sidebar BEFORE Name/Headline/Summary/Experience + 'Page 1 of 2' footer",
+      "notes": "Hard edge case: LinkedIn Save-to-PDF paste order where Contact and Top Skills appear BEFORE the person's name, plus Page 1 of 2 noise and AU phone.",
+      "expected": {
+        "name": "Liam O'Connell",
+        "headline": "Lead Product Analyst — Growth & Subscription Retention",
+        "email": "liam.oconnell@example.com",
+        "phone": "+61 2 5550 0160",
+        "location": "Sydney, New South Wales, Australia",
+        "jobs": [
+          {
+            "title": "Lead Product Analyst",
+            "employer": "Southern Cross SaaS Pty Ltd",
+            "start": "2023-03",
+            "end": "Present",
+            "startRaw": "March 2023",
+            "endRaw": "Present",
+            "bulletCount": 2
+          },
+          {
+            "title": "Senior Data Analyst",
+            "employer": "Harbourline Media Group",
+            "start": "2020-01",
+            "end": "2023-02",
+            "startRaw": "January 2020",
+            "endRaw": "February 2023",
+            "bulletCount": 2
+          },
+          {
+            "title": "Junior Analyst",
+            "employer": "Tasman Digital Retail",
+            "start": "2018-02",
+            "end": "2019-12",
+            "startRaw": "February 2018",
+            "endRaw": "December 2019",
+            "bulletCount": 1
+          }
+        ],
+        "education": [
+          {
+            "institution": "University of Sydney",
+            "degree": "Bachelor of Commerce, Business Analytics",
+            "year": "2017"
+          }
+        ],
+        "skills": [
+          "Product Analytics",
+          "SQL",
+          "Experimentation & A/B Testing"
+        ]
+      }
+    }
+  ]
+}

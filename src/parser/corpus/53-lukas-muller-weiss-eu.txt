@@ -1,0 +1,24 @@
+Lukas Müller-Weiß
+Automation & Controls Engineer
+Berlin, Germany | +49 30 5550 0153 | lukas.muller.weiss@example.com
+
+EXPERIENCE
+
+04.2022 – Present   Lead Automation Engineer | SpreeGrid Energy GmbH, Berlin
+- Programmed Siemens S7-1500 PLCs and WinCC SCADA screens for grid-scale battery storage substations.
+- Commissioned Modbus TCP and IEC 61850 telemetry links across 9 European utility installations.
+- Standardized FAT/SAT commissioning protocols reducing on-site bring-up from 10 days to 6 days.
+
+10.2018 – 03.2022   Controls Engineer | Nordwerk Maschinenbau AG, Hamburg
+- Developed Structured Text and Ladder Logic routines for high-speed packaging robotics.
+- Performed CE machinery safety risk assessments (ISO 13849) and Profinet diagnostics.
+
+EDUCATION
+09.2015 – 08.2018   M.Sc. Mechatronics, Technische Universität Berlin
+10.2011 – 08.2015   B.Sc. Electrical Engineering, RWTH Aachen University
+
+LANGUAGES
+German (Native), English (Fluent C1)
+
+SKILLS
+Siemens TIA Portal, S7-1500 PLC, Structured Text, WinCC SCADA, Profinet, Modbus TCP, IEC 61850, ISO 13849 Safety, Python

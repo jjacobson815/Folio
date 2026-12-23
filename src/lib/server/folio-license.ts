@@ -39,7 +39,12 @@ export function createPayhipProvider(secret: string, fetcher: typeof fetch = fet
         if (typeof data !== "object") return denied("unavailable");
         const record = data as { enabled?: unknown; license_key?: unknown };
         if (record.enabled === false) return denied("disabled");
-        if (record.enabled === true && record.license_key === normalized) return { valid: true };
+        if (record.enabled === true) {
+          // Payhip's v2 guide shows an exact key echo, but does not promise case-insensitive keys.
+          // A missing echo is a malformed reply; a different nonempty key is not confirmation.
+          if (typeof record.license_key !== "string" || !record.license_key.trim()) return denied("unavailable");
+          return record.license_key === normalized ? { valid: true } : denied("invalid");
+        }
         return denied("unavailable");
       } catch {
         return denied("unavailable");

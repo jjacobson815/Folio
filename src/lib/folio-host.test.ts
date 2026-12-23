@@ -27,3 +27,15 @@ describe("Folio host routing", () => {
     expect(folioRoute("portfolio.example", configured, path)).toEqual({kind:"pass"});
   });
 });
+
+describe("D16 product-only host allowlist", () => {
+  const host = "folio.example";
+  it.each(["/", "/create", "/folio/opengraph-image", "/api/folio/license", "/_next/static/chunks/app.js", "/favicon.ico"])("allows required path %s", path => {
+    expect(folioRoute(host, host, path)).toEqual({kind:"pass"});
+  });
+  it.each(["/demos/accretion", "/demos/something", "/demos/accretion/sprites/amoeba_sheet.webp", "/api/other", "/api/folio/license/extra", "/create/extra", "/folio/refund", "/folio/privacy", "/_next/image", "/unknown", "/favicon.ico/extra"])("denies unlisted path %s only on product host", path => {
+    expect(folioRoute(host, host, path)).toEqual({kind:"deny"});
+    expect(folioRoute("portfolio.example", host, path)).toEqual({kind:"pass"});
+    expect(folioRoute(host, "", path)).toEqual({kind:"pass"});
+  });
+});

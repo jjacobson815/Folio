@@ -17,10 +17,10 @@ export type FolioRoute = { kind: "pass" } | { kind: "deny" } | { kind: "redirect
 
 export function folioRoute(requestHost: string | null, configured: string | undefined, pathname: string): FolioRoute {
   if (!matchesFolioHost(requestHost, configured)) return { kind: "pass" };
-  const matches = (path: string) => pathname === path || pathname.startsWith(path + "/");
-  if (matches("/login") || matches("/hub") || matches("/api/hub") || matches("/api/auth")) return { kind: "deny" };
-  // The server root directly chooses the product or portfolio layout using the verified host.
+  // The product host is an allowlist, not a growing list of portfolio routes to block.
   if (pathname === "/folio") return { kind: "redirect", pathname: "/" };
   if (pathname === "/demos/folio") return { kind: "redirect", pathname: "/create" };
-  return { kind: "pass" };
+  if (["/", "/create", "/folio/opengraph-image", "/api/folio/license", "/favicon.ico"].includes(pathname) ||
+      pathname.startsWith("/_next/static/")) return { kind: "pass" };
+  return { kind: "deny" };
 }

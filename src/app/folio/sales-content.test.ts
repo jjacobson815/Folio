@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkoutHref, isSalesEnabled, sampleWebsite, salesMetadataBase, SAMPLE_RESUME } from "./sales-content";
+import { checkoutHref, isSalesEnabled, sampleWebsite, salesMetadataBase, SAMPLE_RESUME, BUYER_STEPS, POLICY_LINKS } from "./sales-content";
 
 describe("Folio gated sales page", () => {
   it("is disabled unless the public flag is exactly true", () => {
@@ -27,4 +27,10 @@ describe("Folio gated sales page", () => {
     expect(html).toContain("Replay Ledger");
     expect(html).not.toMatch(/<script\b|<link\b[^>]*href=/i);
   });
+});
+
+it("explains the buyer steps without promising a particular location of the license in a receipt", () => {
+  expect(BUYER_STEPS.join(" ")).toMatch(/Payhip.*license key.*receipt.*editor.*Export.*Download website.*key exactly/i);
+  expect(BUYER_STEPS.join(" ")).not.toMatch(/license key is in (?:the|your) email/i);
+  expect(POLICY_LINKS).toEqual([]);
 });

@@ -92,3 +92,25 @@ describe("fake Payhip verification", () => {
     expect(licenseClientBucket(req,true)).toMatch(/^[a-f0-9]{64}$/);
   });
 });
+
+describe("D16 license and capacity edges", () => {
+  it("rejects case-only mismatches without assuming case-insensitive Payhip keys", async () => {
+    const reply = { data: { enabled: true, license_key: fakeKey.toLowerCase() } };
+    const provider = createPayhipProvider(fakeSecret, vi.fn(async () => Response.json(reply)) as unknown as typeof fetch);
+    expect(await provider.verify(fakeKey)).toEqual({ valid: false, reason: "invalid" });
+    expect(await provider.verify(fakeKey.toLowerCase())).toEqual({ valid: true });
+  });
+  it("fails closed if an enabled response has no echoed license key", async () => {
+    const provider = createPayhipProvider(fakeSecret, vi.fn(async () => Response.json({ data: { enabled: true } })) as unknown as typeof fetch);
+    expect(await provider.verify(fakeKey)).toEqual({ valid: false, reason: "unavailable" });
+  });
+  it("at capacity rejects new buckets without flushing active limits; permits expired slots", () => {
+    const limiter = new LicenseAttemptLimiter(2, 100, 1000, 2);
+    expect(limiter.allow("a", 0)).toBe(true);
+    expect(limiter.allow("a", 0)).toBe(true);
+    expect(limiter.allow("b", 0)).toBe(true);
+    expect(limiter.allow("c", 1)).toBe(false);
+    expect(limiter.allow("a", 1)).toBe(false);
+    expect(limiter.allow("c", 1000)).toBe(true);
+  });
+});

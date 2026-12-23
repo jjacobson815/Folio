@@ -1,8 +1,11 @@
 import type { DateRange, DateValue, Resume } from "../../parser/types";
+import { accentColor, sitePrivacyFilter, type SiteAccent, type SitePrivacy } from "./site-options";
 
 export interface SiteRenderOptions {
   /** Optional browser-tab title. All supplied text is escaped. */
   documentTitle?: string;
+  privacy?: Partial<SitePrivacy>;
+  accent?: SiteAccent;
 }
 
 /** Use this for all resume-derived text and attribute values, never raw HTML. */
@@ -77,8 +80,8 @@ function item(titleMarkup: string, metadata: string, details: string): string {
   return `<article class="entry">${titleMarkup ? `<h3 dir="auto">${titleMarkup}</h3>` : ""}${paragraph(metadata, true)}${details}</article>`;
 }
 
-const STYLES = `
-:root { color-scheme: light; --ink: #111111; --muted: #505050; --rule: #dedede; }
+const STYLES = (accent: string) => `
+:root { color-scheme: light; --ink: #111111; --muted: #505050; --rule: #dedede; --accent: ${accent}; }
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--ink); background: #fcfcfc; font: 1rem/1.65 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; overflow-wrap: anywhere; }
 main { width: min(100%, 64rem); margin-inline: auto; padding: 2rem clamp(1rem, 4vw, 2.75rem) 3rem; }
@@ -87,12 +90,12 @@ header { padding-block: 2rem 3rem; }
 .eyebrow { letter-spacing: .08em; text-transform: uppercase; }
 h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; line-height: 1.15; margin: 0; }
 h1 { font-size: clamp(2.6rem, 7vw, 5rem); letter-spacing: -.045em; margin-block: .7rem; }
-h2 { font-size: clamp(1.8rem, 3.6vw, 2.5rem); letter-spacing: -.03em; }
+h2 { color: var(--accent); font-size: clamp(1.8rem, 3.6vw, 2.5rem); letter-spacing: -.03em; }
 h3 { font-size: 1.5rem; }
 .headline { font-size: clamp(1.1rem, 3vw, 1.55rem); color: var(--muted); margin: .5rem 0; }
 .lead { font-size: 1.15rem; max-width: 60ch; }
 p { margin: .5rem 0; }
-a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+a { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
 a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 nav { display: flex; flex-wrap: wrap; gap: .65rem 1.2rem; padding-block: 1rem; border-bottom: 1px solid var(--rule); }
 section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 1.5rem 2rem; padding-block: 2.5rem; border-top: 1px solid var(--rule); }
@@ -134,7 +137,8 @@ footer { border-top: 1px solid var(--rule); padding-block: 2rem 0; }
 
 /** Render one self-contained, offline Minimal-style portfolio document. */
 export function renderSite(resume: Resume, options: SiteRenderOptions = {}): string {
-  const { basics, experience, projects, skills, education, certifications, awards, languages, extras } = resume;
+  const filter = sitePrivacyFilter(resume, options.privacy);
+  const { basics, experience, projects, skills, education, certifications, awards, languages, extras } = filter.sanitizedResume();
   const name = present(basics.name) ? basics.name : "Your Name";
   const sectionBlocks: Array<{ id: string; title: string; html: string }> = [];
   function addSection(id: string, title: string, contents: string) {
@@ -202,8 +206,8 @@ export function renderSite(resume: Resume, options: SiteRenderOptions = {}): str
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
-<title>${escapeHtml(present(options.documentTitle) ? options.documentTitle : name)}</title>
-<style>${STYLES}</style>
+<title>${escapeHtml(present(options.documentTitle) ? (filter.text(options.documentTitle).trim() || name) : name)}</title>
+<style>${STYLES(accentColor(options.accent))}</style>
 </head>
 <body>
 <main>

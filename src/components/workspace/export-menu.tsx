@@ -9,6 +9,7 @@ import { LICENSE_STORAGE_KEY, verifyWebsiteLicense } from "@/lib/folio-license-c
 import { licenseFailureMessage, normalizedLicenseKey } from "@/lib/folio-license-contract";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { renderSite } from "@/export/site/render-site";
+import { DEFAULT_SITE_PRIVACY, SITE_ACCENTS, sitePrivacyFilter, type SiteAccent, type SitePrivacy } from "@/export/site/site-options";
 import { downloadText } from "@/lib/download";
 import { slugify } from "@/lib/utils";
 import { toJsonResume, type ParseResult, type SourceFormat } from "@/parser";
@@ -37,6 +38,8 @@ export function ExportMenu({ result }: { result: ParseResult }) {
   const [rememberLicense, setRememberLicense] = useState(true);
   const [licenseMessage, setLicenseMessage] = useState("");
   const [licenseBusy, setLicenseBusy] = useState(false);
+  const [sitePrivacy, setSitePrivacy] = useState<SitePrivacy>({ ...DEFAULT_SITE_PRIVACY });
+  const [siteAccent, setSiteAccent] = useState<SiteAccent>("ink");
   const licenseRequest = useRef<AbortController | null>(null);
   const licenseInput = useRef<HTMLInputElement>(null);
 
@@ -68,6 +71,8 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     try { stored = localStorage.getItem(LICENSE_STORAGE_KEY) ?? ""; } catch { /* storage can be disabled */ }
     setLicenseKey(stored);
     setRememberLicense(true);
+    setSitePrivacy({ ...DEFAULT_SITE_PRIVACY });
+    setSiteAccent("ink");
     setLicenseMessage("");
     setLicenseOpen(true);
   };
@@ -117,7 +122,8 @@ export function ExportMenu({ result }: { result: ParseResult }) {
       } catch { /* a verified download still works without local storage */ }
 
       // All résumé content stays in this browser. Re-verify even a remembered key before every export.
-      downloadText(`${slugify(result.resume.basics.name) || "your-name"}-portfolio.html`, renderSite(result.resume), "text/html;charset=utf-8");
+      const publicName = sitePrivacyFilter(result.resume, sitePrivacy).text(result.resume.basics.name);
+      downloadText(`${slugify(publicName) || "your-name"}-portfolio.html`, renderSite(result.resume, { privacy: sitePrivacy, accent: siteAccent }), "text/html;charset=utf-8");
       setFeedback("downloaded");
       closeWebsiteLicense(false);
     } catch {
@@ -181,7 +187,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     </DropdownMenu>
     {SITE_EXPORT_ENABLED && (
       <Dialog open={licenseOpen} onOpenChange={closeWebsiteLicense}>
-        <DialogContent onOpenAutoFocus={event => { event.preventDefault(); licenseInput.current?.focus(); }}>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" onOpenAutoFocus={event => { event.preventDefault(); licenseInput.current?.focus(); }}>
           <DialogTitle>Unlock website download</DialogTitle>
           <DialogDescription>Enter your purchase license key to save the standalone HTML file. Your résumé stays in this browser.</DialogDescription>
           {CHECKOUT_HREF && <p className="text-sm text-muted-foreground">Don&apos;t have a key? <a href={CHECKOUT_HREF} rel="noreferrer" className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Buy the website download</a></p>}
@@ -194,6 +200,31 @@ export function ExportMenu({ result }: { result: ParseResult }) {
               <input type="checkbox" checked={rememberLicense} onChange={event => setRememberLicense(event.target.checked)} disabled={licenseBusy} />
               Remember the verified key on this browser only
             </label>
+            <fieldset disabled={licenseBusy} className="grid gap-2 rounded-md border p-3">
+              <legend className="px-1 text-sm font-medium">What to include in the website</legend>
+              {([
+                ["phone", "Phone number (off by default)"],
+                ["email", "Email address"],
+                ["location", "Locations (contact, work and education)"],
+              ] as const).map(([field, label]) => (
+                <label key={field} className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" className="mt-0.5" checked={sitePrivacy[field]} onChange={event => setSitePrivacy(current => ({ ...current, [field]: event.target.checked }))} />
+                  {label}
+                </label>
+              ))}
+              <p className="text-xs text-muted-foreground">Hidden phone and email are removed, including matching links. Hidden location fields are removed, but place names in your own sentences, names and links stay. Review the file before publishing for other personal details.</p>
+              <label htmlFor="folio-accent" className="mt-2 text-sm font-medium">Website accent</label>
+              <div className="flex items-center gap-2">
+                <span aria-hidden="true" className="size-5 shrink-0 rounded-full border" style={{ backgroundColor: SITE_ACCENTS.find(option => option.id === siteAccent)?.color }} />
+                <select id="folio-accent" value={siteAccent} onChange={event => setSiteAccent(event.target.value as SiteAccent)} className="w-full rounded-md border bg-background px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                  {SITE_ACCENTS.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+                </select>
+              </div>
+            </fieldset>
+            <details className="rounded-md border p-3 text-sm">
+              <summary className="cursor-pointer font-medium">How to put this online</summary>
+              <p className="mt-2 text-muted-foreground">Open your downloaded HTML to check it first. Save a copy named index.html and upload it to your chosen static website host. Use the public address your host provides; check the host&apos;s terms and any costs before adding a custom domain.</p>
+            </details>
             {licenseMessage && <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{licenseMessage}</p>}
             <div className="flex flex-wrap justify-between gap-2">
               <Button type="button" variant="ghost" disabled={licenseBusy} onClick={forgetLicense}>Forget saved key</Button>

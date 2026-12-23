@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/server/auth";
+import { FOLIO_HOST_HEADER, folioRoute, matchesFolioHost, normalizeFolioHost } from "@/lib/folio-host";
 
 function isHubPath(pathname: string): boolean {
   return pathname === "/hub" || pathname.startsWith("/hub/");
@@ -26,17 +27,16 @@ function createNonceAndCsp(): { nonce: string; cspReportOnly: string } {
   return { nonce, cspReportOnly };
 }
 
-function nextWithCsp(request: NextRequest): NextResponse {
+function nextWithCsp(request: NextRequest, productHost?: string): NextResponse {
   const { nonce, cspReportOnly } = createNonceAndCsp();
   const requestHeaders = new Headers(request.headers);
+  requestHeaders.delete(FOLIO_HOST_HEADER);
+  if (productHost) requestHeaders.set(FOLIO_HOST_HEADER, productHost);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy-Report-Only", cspReportOnly);
 
-  const response = NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
-  });
+  const options = { request: { headers: requestHeaders } };
+  const response = NextResponse.next(options);
   response.headers.set("Content-Security-Policy-Report-Only", cspReportOnly);
   return response;
 }
@@ -56,7 +56,36 @@ const hubAuthProxy = auth((request) => {
 });
 
 export function proxy(request: NextRequest) {
-  if (isHubPath(request.nextUrl.pathname)) {
+  const path = request.nextUrl.pathname;
+  const configured = process.env.NEXT_PUBLIC_FOLIO_HOST;
+  const requestHost = request.headers.get("host");
+  const productHost = matchesFolioHost(requestHost, configured) ? normalizeFolioHost(configured) : null;
+  const route = folioRoute(requestHost, configured, path);
+  if (route.kind === "deny") {
+    return new NextResponse("Not found", { status: 404 });
+  }
+
+  if (route.kind === "redirect") {
+    const host = normalizeFolioHost(configured);
+    if (!host) return new NextResponse("Not found", { status: 404 });
+    const url = new URL(route.pathname, "https://" + host);
+    url.search = request.nextUrl.search;
+    return NextResponse.redirect(url);
+  }
+
+  // Forward only the host we validated,
+  // never a client-supplied product marker, so the server page can choose canonical metadata.
+  if (productHost) return nextWithCsp(request, productHost);
+
+  // Preserve the previous API/prefetch behavior on every other host; strip spoofed markers.
+  if (path.startsWith("/api/") || (!isHubPath(path) &&
+      (request.headers.has("next-router-prefetch") || request.headers.get("purpose") === "prefetch"))) {
+    if (!request.headers.has(FOLIO_HOST_HEADER)) return NextResponse.next();
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.delete(FOLIO_HOST_HEADER);
+    return NextResponse.next({ request: { headers: requestHeaders } });
+  }
+  if (isHubPath(path)) {
     return hubAuthProxy(request, { params: Promise.resolve({}) });
   }
 
@@ -66,6 +95,13 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/hub/:path*",
+    "/login/:path*",
+    "/api/hub/:path*",
+    "/api/auth/:path*",
+    "/",
+    "/create",
+    "/folio/:path*",
+    "/demos/folio",
     {
       source: "/((?!api|_next/static|_next/image|_vercel|favicon.ico).*)",
       missing: [

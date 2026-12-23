@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { renderSite } from "@/export/site/render-site";
 import { parseResume } from "@/parser";
 
@@ -22,6 +23,18 @@ export function checkoutHref(value: string | undefined): string | null {
 export function salesMetadataBase(configuredSiteUrl: string | undefined): URL {
   const configured = checkoutHref(configuredSiteUrl);
   return new URL(configured ? new URL(configured).origin : "https://folio-delta-pearl.vercel.app");
+}
+
+export function salesMetadata(productHost: string | null): Metadata {
+  const image = { url: "/folio/opengraph-image", width: 1200, height: 630, alt: SALES_TITLE };
+  return {
+    metadataBase: productHost ? new URL("https://" + productHost) : salesMetadataBase(process.env.NEXT_PUBLIC_SITE_URL),
+    alternates: { canonical: productHost ? "/" : "/folio" },
+    title: "Folio | Download your own portfolio website",
+    description: SALES_DESCRIPTION,
+    openGraph: { title: SALES_TITLE, description: SALES_DESCRIPTION, type: "website", images: [image] },
+    twitter: { card: "summary_large_image", title: SALES_TITLE, description: SALES_DESCRIPTION, images: [image.url] },
+  };
 }
 
 // Invented launch example. Both panels use this single source.

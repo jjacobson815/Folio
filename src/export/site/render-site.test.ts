@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Resume } from "../../parser/types";
+import { coerceDate, formatDate, formatRange } from "../../parser/dates";
 import { renderSite as renderWebsite, type SiteRenderOptions } from "./render-site";
 import { THEME_IDS, THEMES, type ThemeId } from "../../lib/themes";
 import { SITE_ACCENTS, accentColor, siteAccentsForTheme, sitePrivacyFilter, type SiteAccent } from "./site-options";
@@ -291,4 +292,42 @@ it("maps actual layout definitions to distinct hero, work and skill structures w
   }
   expect(renderWebsite(fixture(),{theme:'<script>evil</script>' as ThemeId})).toContain('data-theme="minimal"');
   expect(renderWebsite(fixture(),{theme:'<script>evil</script>' as ThemeId})).not.toContain("<script>evil");
+});
+describe.each(THEME_IDS)("D22 polish for %s", theme => {
+  it.each([
+    ["2020-01", "2024-01"],
+    ["2020", "2024"],
+    ["2020-01", "Present"],
+    ["2020-01", "TBD"],
+  ])("uses shared range wording for %s to %s", (start, end) => {
+    const resume = fixture();
+    const period = { start: coerceDate(start), end: coerceDate(end) };
+    resume.experience[0]!.period = period;
+    resume.projects[0]!.period = period;
+    resume.education[0]!.period = period;
+    resume.certifications[0]!.date = coerceDate(start);
+    resume.awards[0]!.date = coerceDate(end);
+    const html = renderWebsite(resume, { theme });
+    expect(html.split(formatRange(period)).length - 1).toBe(3);
+    expect(html).toContain(formatDate(coerceDate(start)));
+    expect(html).toContain(formatDate(coerceDate(end)));
+  });
+
+  it("preserves unreadable raw dates and provides a neutral closing contact panel", () => {
+    const resume = fixture();
+    resume.experience[0]!.period = { start: coerceDate("2020-01"), end: date("not recorded") };
+    resume.certifications[0]!.date = date("undocumented");
+    const html = renderWebsite(resume, { theme });
+    expect(html).toContain(formatRange(resume.experience[0]!.period));
+    expect(html).toContain("undocumented");
+    expect(html).toContain('<p class="contact-kicker">Contact</p>');
+    expect(html).toContain("<h2>Get in touch</h2>");
+    if (theme === "brutalist") expect(html).toContain('class="role-line"');
+    // Unrecognized date text is still escaped and subject to the same privacy filter.
+    resume.experience[0]!.period.end = date("not recorded <script> mara@example.test");
+    const hidden = renderWebsite(resume, { theme, privacy: { email: false } });
+    expect(hidden).toContain("&lt;script&gt;");
+    expect(hidden).not.toContain("<script>");
+    expect(hidden).not.toContain("mara@example.test");
+  });
 });

@@ -42,3 +42,19 @@ describe("D13 date regressions", () => {
     expect(match?.range.start).toEqual({ raw: "01/15/2024", year: 2024, month: 1, isPresent: false });
   });
 });
+it("keeps unreadable explicit JSON date strings without inventing current employment or tenure", () => {
+  const result = parseResume(JSON.stringify({
+    basics: { name: "Fictional Example" },
+    work: [
+      { name: "Example One", position: "Engineer", startDate: "2020-01", endDate: "not recorded" },
+      { name: "Example Two", position: "Engineer", startDate: "undocumented" },
+    ],
+    certificates: [{ name: "Fictional certificate", date: "not recorded" }],
+  }));
+  const [first, second] = result.resume.experience;
+  expect(first?.period?.end).toEqual({ raw: "not recorded", year: null, month: null, isPresent: false });
+  expect(rangeDuration(first?.period ?? null)).toBe("");
+  expect(second?.period?.start?.raw).toBe("undocumented");
+  expect(second?.period?.end).toBeNull();
+  expect(result.resume.certifications[0]?.date?.raw).toBe("not recorded");
+});

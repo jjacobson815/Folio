@@ -121,11 +121,26 @@ function heroStats(stats: ResumeStats | undefined): string {
     "<div><dt>" + label + "</dt><dd>" + String(value) + suffix + "</dd></div>").join("") + "</dl>" : "";
 }
 
+/** A conservative em-width budget for the widest unbroken name segment.
+ * Count uppercase glyphs for Brutal and leave room for non-Latin fallback fonts.
+ * Only the numeric estimate enters CSS, never user-provided text. */
+function nameFit(name: string): number {
+  let widest = 1;
+  for (const word of name.toUpperCase().match(/[^\s-]+-?/gu) ?? []) {
+    let width = 0;
+    for (const character of word) {
+      width += /[MW]/.test(character) ? 1.2 : /[I1'-]/.test(character) ? .65 : /[A-Z0-9]/.test(character) ? .92 : 1.2;
+    }
+    widest = Math.max(widest, width);
+  }
+  return Math.ceil(widest);
+}
+
 function heroMarkup(name: string, basics: Resume["basics"], contactLinks: string[], theme: ThemeDefinition, stats?: ResumeStats): string {
   const contact = basics.contact;
   const eyebrow = joinText([basics.availability, contact.location]);
   const identity = '<div class="hero-identity">' + (eyebrow ? '<p class="eyebrow" dir="auto">' + escapeHtml(eyebrow) + '</p>' : '') +
-    '<h1 dir="auto">' + escapeHtml(name) + '</h1>' +
+    '<h1 dir="auto" style="--name-fit:' + nameFit(name) + '">' + escapeHtml(name) + '</h1>' +
     (present(basics.headline) ? '<p class="headline" dir="auto">' + escapeHtml(basics.headline) + '</p>' : '') + '</div>';
   const lead = present(basics.summary[0]) ? '<p class="lead" dir="auto">' + escapeHtml(basics.summary[0]) + '</p>' : '';
   const links = contactLinks.length ? '<ul class="contact-list hero-links">' + contactLinks.slice(0,3).map(markup => '<li dir="auto">' + markup + '</li>').join("") + '</ul>' : '';

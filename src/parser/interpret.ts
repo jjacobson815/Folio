@@ -12,6 +12,7 @@ import {
   prettyUrl,
   smartCase,
   splitList,
+  stripInlineMarkdown,
   toParagraphs,
   trimDecorations,
   uniqueBy,
@@ -36,7 +37,7 @@ type Draft<T> = Omit<T, "id">;
 const PART_SEPARATOR = /\s+[|•·∙‧]\s+|\s+[—–]\s+|\s+-{1,2}\s+|\s{3,}|\s*\|\s*/;
 
 const ROLE_WORDS =
-  /\b(engineer(?:ing)?|developer|dev|programmer|architect|designer|manager|lead|leader|head|director|vp|vice president|president|chief|cto|ceo|coo|cfo|cpo|founder|co-?founder|owner|intern|apprentice|scientist|analyst|consultant|advisor|adviser|specialist|administrator|officer|coordinator|associate|assistant|researcher|fellow|instructor|teacher|professor|lecturer|writer|editor|advocate|evangelist|strategist|product|sre|devops|qa|tester|technician|principal|staff|senior|sr|junior|jr|contractor|freelancer|partner|volunteer|mentor|executive|producer|artist|nurse|cook|chef|welder|electrician|plumber|carpenter|cashier|barista|server|driver|mechanic|gardener|custodian|receptionist|bookkeeper|hygienist|sonographer|paramedic|machinist|baker|tailor|member of technical staff)\b/gi;
+  /\b(engineer(?:ing)?|developer|dev|programmer|architect|designer|manager|lead|leader|head|director|vp|vice president|president|chief|cto|ceo|coo|cfo|cpo|founder|co-?founder|owner|intern|apprentice|scientist|analyst|consultant|advisor|adviser|specialist|administrator|officer|coordinator|associate|assistant|researcher|fellow|instructor|teacher|professor|lecturer|writer|editor|advocate|evangelist|strategist|product|sre|devops|qa|tester|technician|principal|staff|senior|sr|junior|jr|contractor|freelancer|partner|volunteer|mentor|executive|producer|artist|nurse|cook|chef|welder|electrician|plumber|carpenter|cashier|barista|server|driver|mechanic|gardener|custodian|receptionist|bookkeeper|paralegal|buyer|paraprofessional|dispatcher|captain|surveyor|sergeant|pharmacist|hygienist|sonographer|paramedic|machinist|baker|tailor|member of technical staff)\b/gi;
 const COMPANY_HINTS =
   /\b(inc|llc|ltd|limited|corp|corporation|co|company|gmbh|ag|plc|pty|labs?|technologies|systems|solutions|software|studios?|group|holdings|ventures|capital|agency|consulting|bank|hospital|health|media|games|networks?|foundation|university|college|institute|ai|hq)\b\.?|\.(?:com|io|ai|dev|co)\b/i;
 
@@ -94,12 +95,14 @@ function peelLocationSuffix(part: string): { value: string; location: string | n
 }
 
 /** Pulls the first date range out of an entry's header lines and returns the remaining header text. */
-function extractPeriod(lines: readonly EntryLine[]): { period: DateRange | null; texts: string[]; match: DateMatch | null } {
+function extractPeriod(lines: readonly EntryLine[], preserveColumns = false): { period: DateRange | null; texts: string[]; match: DateMatch | null } {
   let period: DateRange | null = null;
   let firstMatch: DateMatch | null = null;
   const texts: string[] = [];
   for (const line of lines) {
-    let working = removeLinkText(line.text, line.links);
+    const columnText = preserveColumns && line.raw && /\S[ \t]{3,}\S/.test(line.raw) && !line.links.length
+      ? stripInlineMarkdown(line.raw.trim().replace(/[ \t]{3,}/g, " | ")).text : line.text;
+    let working = removeLinkText(columnText, line.links);
     if (!period) {
       const found = findDateRange(working);
       if (found) {
@@ -176,7 +179,7 @@ function assignRoleAndCompany(parts: string[], datedComma: boolean): { role: str
 }
 
 export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
-  const { period, texts } = extractPeriod(entry.header);
+  const { period, texts } = extractPeriod(entry.header, true);
   let role = "";
   let company = "";
   let location: string | null = null;
@@ -184,9 +187,21 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
   const parts: string[] = [];
 
   for (const text of texts) {
-    for (const part of splitParts(text)) {
-      const at = /^(.+?)\s+(?:at|@)\s+(.+)$/i.exec(part);
-      if (at && !role && !company && roleScore(at[1] ?? "") > 0) {
+    // Keep specializations inside pipe-delimited titles, while still separating
+    // a location after a dash on either side. Otherwise split as before.
+    const pipeParts = text.includes("|") ? text.split(/\s*\|\s*/).map(trimDecorations).filter(Boolean) : null;
+    const experienceParts = pipeParts && pipeParts.length >= 2
+      ? pipeParts.flatMap(value => {
+        const dash = /^(.*?)\s+[–—]\s+(.+)$/.exec(value);
+        return dash && isLocationLike(dash[2] ?? "") ? [dash[1]!,dash[2]!] : [value];
+      }) : splitParts(text);
+    for (const part of experienceParts) {
+      const explicit = /^(.+?)(?:\s+(?:at|@|with)\s+|\s+\/\s+|:\s+)(.+)$/i.exec(part);
+      const parenthetical = /^(.+?)\s+\(([^()]+)\)$/.exec(part);
+      const at = explicit ?? (parenthetical && experienceParts.length === 1 && !isLocationLike(parenthetical[2]!) && !employmentTypeOf(parenthetical[2]!) &&
+        (COMPANY_HINTS.test(parenthetical[2]!) || wordCount(parenthetical[2]!) >= 2 && roleScore(parenthetical[2]!) === 0) ? parenthetical : null);
+      if (at && !role && !company && roleScore(at[1] ?? "") > 0 &&
+          (/\s+(?:at|@)\s+/i.test(part) || COMPANY_HINTS.test(at[2] ?? "") || wordCount(at[2] ?? "") >= 2 && /^[\p{Lu}]/u.test(at[2] ?? ""))) {
         role = trimDecorations(at[1] ?? "");
         const peeled = peelQualifier(trimDecorations(at[2] ?? ""));
         company = peeled.value;
@@ -207,8 +222,7 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
     }
     // A separate title line followed by "Employer, City, ST" is not a three-part
     // location. Peel the city/region suffix before the whole-line location heuristic.
-    const employerLocation = !location && remaining.some(value => roleScore(value) > 0)
-      ? /^(.+?),\s*([^,]+,\s*[A-Z]{2})$/.exec(part) : null;
+    const employerLocation = !location ? /^(.+?),\s*([^,]+,\s*[A-Z]{2})$/.exec(part) : null;
     if (employerLocation && !/^[A-Z]{2},/.test(employerLocation[2] ?? "") && isLocationLike(employerLocation[2] ?? "")) {
       location = employerLocation[2]!.trim();
       remaining.push(employerLocation[1]!.trim());
@@ -647,7 +661,24 @@ export function interpretCustom(section: RawSection): string[] {
 }
 
 export function interpretEntrySection(section: RawSection, mode: "experience" | "projects" | "education"): RawEntry[] {
-  return explodeBulletEntries(groupEntries(section.lines), mode);
+  const entries = explodeBulletEntries(groupEntries(section.lines, mode), mode);
+  if (mode === "experience") {
+    // Column-aligned promotions under an explicit uppercase employer/city
+    // heading: only inherit for a subsequent single dated role column.
+    let owner: EntryLine | null = null;
+    for (const entry of entries) {
+      const first = entry.header[0];
+      const org = first && /^([^,]+),\s*([^,]+,\s*[A-Z]{2})$/.exec(first.text);
+      if (org && isAllCaps(org[1]!) && isLocationLike(org[2]!) && entry.header.length > 1 &&
+          entry.header.slice(1).some(l => /\S[ \t]{3,}\S/.test(l.raw ?? "") && findDateRange(l.text))) {
+        owner = first!;
+      } else if (owner && first && entry.header.length === 1 && /\S[ \t]{3,}\S/.test(first.raw ?? "") &&
+          findDateRange(first.text) && !interpretExperience(entry).company) {
+        entry.header.unshift(owner);
+      } else owner = null;
+    }
+  }
+  return entries;
 }
 
 export function contactLines(section: RawSection): SourceLine[] {

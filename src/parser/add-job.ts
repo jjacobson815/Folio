@@ -38,9 +38,8 @@ export function addJob(source: string, preference: FormatPreference, fields: Job
     const dates = jobs.map(dateOrder);
     const ascending = dates.every((d, i) => i === 0 || d !== null && dates[i-1] !== null && d >= dates[i-1]!);
     const descending = dates.every((d, i) => i === 0 || d !== null && dates[i-1] !== null && d <= dates[i-1]!);
-    if (!ascending && !descending) return fail("The existing job dates aren't in a clear order.");
     const date = start?.year ? start.year * 12 + (start.month ?? 1) : null;
-    if (date === null || dates.some(v => v === null)) index = jobs.length;
+    if ((!ascending && !descending) || date === null || dates.some(v => v === null)) index = end?.isPresent ? 0 : jobs.length;
     else {
       index = dates.findIndex(d => ascending && !descending ? d! > date : d! < date);
       if (index < 0) index = jobs.length;

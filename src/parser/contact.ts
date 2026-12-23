@@ -1,8 +1,9 @@
 import type { SourceLine } from "./lines";
-import { hostOf, normalizeUrl, stripLeadingSymbols, trimDecorations, uniqueBy, wordCount, type InlineLink } from "./text";
+import { hostOf, normalizeUrl, stripLeadingSymbols, stripInlineMarkdown, trimDecorations, uniqueBy, wordCount, type InlineLink } from "./text";
 import type { ContactInfo, ProfileNetwork, SocialProfile } from "./types";
 
 export const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+const INTERNATIONAL_PHONE_RE = /\+\d{1,3}\s+\d{1,4}(?:[\s.-]+\d{2,4}){2,4}/;
 const PHONE_RE = /(?:\+\d{1,3}[\s.-]?)?(?:\(\d{1,4}\)[\s.-]?)?\d{2,4}(?:[\s.-]?\d{2,4}){1,4}/;
 const YEAR_RANGE_RE = /^(?:19|20)\d{2}\s*[-–—]\s*(?:19|20)\d{2}$/;
 const AVAILABILITY_RE = /\b(open to|available for|available from|seeking|looking for|currently exploring|actively interviewing)\b/i;
@@ -61,6 +62,7 @@ const LABELED_RE =
 const US_REGIONS = new Set(
   "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC AB BC MB NB NL NS NT NU ON PE QC SK YT".split(" "),
 );
+const US_STATE_NAMES = new Set(["alabama","alaska","arizona","arkansas","california","colorado","connecticut","delaware","florida","georgia","hawaii","idaho","illinois","indiana","iowa","kansas","kentucky","louisiana","maine","maryland","massachusetts","michigan","minnesota","mississippi","missouri","montana","nebraska","nevada","new hampshire","new jersey","new mexico","new york","north carolina","north dakota","ohio","oklahoma","oregon","pennsylvania","rhode island","south carolina","south dakota","tennessee","texas","utah","vermont","virginia","washington","west virginia","wisconsin","wyoming"]);
 const COUNTRIES = new Set(
   [
     "usa", "us", "u.s.", "u.s.a.", "united states", "uk", "u.k.", "united kingdom", "england", "scotland", "wales", "ireland",
@@ -78,7 +80,7 @@ const CITIES = new Set(
   [
     "new york", "new york city", "nyc", "san francisco", "sf", "bay area", "sf bay area", "san francisco bay area",
     "los angeles", "seattle", "austin", "boston", "chicago", "denver", "portland", "atlanta", "miami", "toronto",
-    "vancouver", "montreal", "london", "berlin", "munich", "hamburg", "paris", "amsterdam", "dublin", "lisbon",
+    "vancouver", "montreal", "london", "birmingham", "berlin", "munich", "hamburg", "paris", "amsterdam", "dublin", "lisbon",
     "madrid", "barcelona", "stockholm", "copenhagen", "oslo", "helsinki", "zurich", "vienna", "prague", "warsaw",
     "tallinn", "tel aviv", "dubai", "lagos", "nairobi", "cape town", "bangalore", "bengaluru", "mumbai", "delhi",
     "new delhi", "hyderabad", "pune", "chennai", "tokyo", "seoul", "sydney", "melbourne", "auckland", "são paulo",
@@ -108,7 +110,7 @@ export function isLocationLike(input: string): boolean {
   const last = rest.at(-1) ?? "";
   const originalLast = text.split(/\s*,\s*/).at(-1) ?? "";
   if (/^[A-Z]{2}$/.test(originalLast) && US_REGIONS.has(originalLast)) return true;
-  return COUNTRIES.has(last) || CITIES.has(first);
+  return COUNTRIES.has(last) || US_STATE_NAMES.has(last) || CITIES.has(first);
 }
 
 function handleFromUrl(network: ProfileNetwork, url: URL): string {
@@ -154,7 +156,7 @@ export function profileFromLabel(label: string, value: string): SocialProfile | 
 }
 
 export function findPhone(text: string): string | null {
-  const match = PHONE_RE.exec(text);
+  const match = INTERNATIONAL_PHONE_RE.exec(text) ?? PHONE_RE.exec(text);
   if (!match) return null;
   const candidate = match[0].trim();
   const digits = candidate.replace(/\D/g, "");
@@ -210,7 +212,15 @@ export function scanContactLines(lines: readonly SourceLine[], seed: ContactInfo
 
   for (const line of lines) {
     if (line.kind === "blank" || line.kind === "rule") continue;
-    const chunks = line.text.split(CHUNK_SPLIT).map((chunk) => stripLeadingSymbols(chunk)).filter(Boolean);
+    const contactEvidence = EMAIL_RE.test(line.text) || Boolean(findPhone(line.text));
+    // Tokenization collapses tab/column whitespace; use raw text only on
+    // contact-evidenced header lines, preserving commas inside City, Region.
+    const rawColumns = contactEvidence && /\S[ \t]{3,}\S/.test(line.raw)
+      ? line.raw.trim().split(/[ \t]{3,}/).map(part => stripInlineMarkdown(part).text).join(" | ") : line.text;
+    const contactSeparated = contactEvidence
+      ? rawColumns.replace(/\s*;\s*|\s+\/\s+|,\s*(?=(?:\+?\d|\()|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi, " | ")
+      : rawColumns;
+    const chunks = contactSeparated.split(CHUNK_SPLIT).map((chunk) => stripLeadingSymbols(chunk)).filter(Boolean);
     const rest: string[] = [];
 
     for (const rawChunk of chunks) {
@@ -262,7 +272,9 @@ export function scanContactLines(lines: readonly SourceLine[], seed: ContactInfo
         continue;
       }
 
-      if (isLocationLike(chunk)) {
+      // A decorated personal name can end in PE (also a region code).
+      const credentialName = /,\s*(?:Ph\.D\.|M\.D\.|CPhT|CPA|RN|BSN|MSN|PE|Jr\.|Sr\.)(?:\s*,|$)/i.test(chunk);
+      if (!credentialName && isLocationLike(chunk)) {
         contact.location ??= chunk.replace(/^location\s*/i, "").trim();
         continue;
       }

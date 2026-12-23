@@ -73,6 +73,11 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Framework assets have no product marker or CSP nonce requirement.
+  if (path.startsWith("/_next/static/") || path === "/favicon.ico") return NextResponse.next();
+  // Preserve the old matcher exclusions for non-product image and platform assets.
+  if (!productHost && (path.startsWith("/_next/image") || path.startsWith("/_vercel"))) return NextResponse.next();
+
   // Forward only the host we validated,
   // never a client-supplied product marker, so the server page can choose canonical metadata.
   if (productHost) return nextWithCsp(request, productHost);
@@ -93,21 +98,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    "/hub/:path*",
-    "/login/:path*",
-    "/api/hub/:path*",
-    "/api/auth/:path*",
-    "/",
-    "/create",
-    "/folio/:path*",
-    "/demos/folio",
-    {
-      source: "/((?!api|_next/static|_next/image|_vercel|favicon.ico).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
-    },
-  ],
+  // Include API and prefetch requests; neither may bypass the product-host allowlist.
+  matcher: ["/:path*"],
 };

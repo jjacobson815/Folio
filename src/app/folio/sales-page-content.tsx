@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { checkoutHref, isSalesEnabled, SAMPLE_RESUME, sampleWebsite, SALES_TITLE } from "./sales-content";
+import { checkoutHref, isSalesEnabled, SAMPLE_RESUME, sampleWebsite, SALES_TITLE, BUYER_STEPS, POLICY_LINKS } from "./sales-content";
 const features = [
   ["One HTML file", "A complete, standalone website made from your résumé, with a clean minimal design."],
   ["Keep your copy", "Save the file, edit it yourself or move it to a different host. It works offline."],
@@ -76,11 +76,18 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
             {!checkout && <p className="mt-4 text-xs text-muted-foreground">Checkout is not open yet.</p>}
           </div>
         </section>
+        <section className="border-t py-12" aria-labelledby="purchase-steps-title">
+          <h2 id="purchase-steps-title" className="text-2xl font-semibold tracking-tight">After paying, what happens?</h2>
+          <ol className="mt-5 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-muted-foreground">
+            {BUYER_STEPS.map(step => <li key={step}>{step}</li>)}
+          </ol>
+          <p className="mt-4 text-sm text-muted-foreground">Already have a key? <Link href={demoHref} className="font-medium underline underline-offset-4">Open the editor</Link> to download your website.</p>
+        </section>
         <section className="border-t py-12" aria-labelledby="faq-title">
           <h2 id="faq-title" className="text-2xl font-semibold tracking-tight">Common questions</h2>
           <div className="mt-6 divide-y rounded-xl border">{faq.map(([q,a]) => <details key={q} className="px-5 py-4"><summary className="cursor-pointer font-medium focus-visible:ring-2 focus-visible:ring-ring">{q}</summary><p className="mt-3 text-sm leading-relaxed text-muted-foreground">{a}</p></details>)}</div>
         </section>
-        <footer className="flex flex-wrap items-center justify-between gap-4 border-t py-8"><p className="text-sm text-muted-foreground">See what your résumé can become.</p><DemoLink href={demoHref} /></footer>
+        <footer className="flex flex-wrap items-center justify-between gap-4 border-t py-8"><p className="text-sm text-muted-foreground">See what your résumé can become.</p><div className="flex flex-wrap items-center gap-4">{POLICY_LINKS.map(({href, label}) => <Link key={href} href={href} className="text-sm underline underline-offset-4">{label}</Link>)}<DemoLink href={demoHref} /></div></footer>
       </div>
     </main>
   );

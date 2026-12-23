@@ -4,6 +4,7 @@ import { Check, ClipboardCopy, Download, FileDown, FileText, Printer } from "luc
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { checkoutHref } from "@/lib/folio-checkout";
 import { LICENSE_STORAGE_KEY, verifyWebsiteLicense } from "@/lib/folio-license-client";
 import { licenseFailureMessage, normalizedLicenseKey } from "@/lib/folio-license-contract";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -17,6 +18,7 @@ import { usePortfolioStore } from "@/store/portfolio-store";
 type Feedback = "copied" | "downloaded" | "failed" | null;
 
 const SITE_EXPORT_ENABLED = process.env.NEXT_PUBLIC_FOLIO_SITE_EXPORT === "true";
+const CHECKOUT_HREF = checkoutHref(process.env.NEXT_PUBLIC_FOLIO_CHECKOUT_URL);
 
 const SOURCE_FILES: Record<SourceFormat, { extension: string; type: string }> = {
   json: { extension: "json", type: "application/json" },
@@ -182,6 +184,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
         <DialogContent onOpenAutoFocus={event => { event.preventDefault(); licenseInput.current?.focus(); }}>
           <DialogTitle>Unlock website download</DialogTitle>
           <DialogDescription>Enter your purchase license key to save the standalone HTML file. Your résumé stays in this browser.</DialogDescription>
+          {CHECKOUT_HREF && <p className="text-sm text-muted-foreground">Don&apos;t have a key? <a href={CHECKOUT_HREF} rel="noreferrer" className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Buy the website download</a></p>}
           <form onSubmit={verifyAndDownload} className="grid gap-3">
             <label htmlFor="folio-license-key" className="text-sm font-medium">License key</label>
             <input id="folio-license-key" ref={licenseInput} type="password" autoComplete="off" spellCheck={false} maxLength={100} value={licenseKey}

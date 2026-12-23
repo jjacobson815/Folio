@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { renderSite } from "@/export/site/render-site";
 import { parseResume } from "@/parser";
+import { checkoutHref } from "@/lib/folio-checkout";
 
 export const SALES_TITLE = "Turn your résumé into a website you own";
 export const SALES_DESCRIPTION = "Try Folio's free résumé preview, then download a standalone portfolio website for $19 once. Host the file wherever you choose.";
@@ -9,15 +10,22 @@ export function isSalesEnabled(flag: string | undefined): boolean {
   return flag === "true";
 }
 
-export function checkoutHref(value: string | undefined): string | null {
-  if (!value?.trim()) return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && url.hostname && !url.username && !url.password ? url.href : null;
-  } catch {
-    return null;
-  }
-}
+export { checkoutHref } from "@/lib/folio-checkout";
+
+// Payhip confirms a unique key is issued with purchase, and a receipt links to the download page.
+// It does not specify the exact location of the key in the receipt.
+export const BUYER_STEPS = [
+  "Buy through Payhip to receive your purchase license key. Keep the receipt and its link to your purchase.",
+  "Open the Folio editor, paste your résumé and check the preview.",
+  "Choose Export, then Download website (.html). Enter your license key exactly as issued to save your file.",
+] as const;
+
+// Add links here only with the actual G11 policy pages and their product-host allowlist entries.
+const pendingPolicyLinks: readonly { href: string | null; label: string }[] = [
+  { label: "Refund policy", href: null },
+  { label: "Privacy note", href: null },
+];
+export const POLICY_LINKS = pendingPolicyLinks.filter((link): link is { href: string; label: string } => link.href !== null);
 
 /** The existing documented live host is the fallback for off-host builds and share crawlers. */
 export function salesMetadataBase(configuredSiteUrl: string | undefined): URL {

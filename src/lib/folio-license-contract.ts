@@ -9,7 +9,7 @@ export function normalizedLicenseKey(input: unknown): string | null {
 
 export function licenseFailureMessage(reason: LicenseFailure): string {
   switch (reason) {
-    case "invalid": return "That license key was not recognized. Check the key and try again.";
+    case "invalid": return "That license key was not recognized. Copy the key exactly, including letter case, and try again.";
     case "disabled": return "This license has been disabled or refunded. Use an active license.";
     case "rate_limited": return "Too many attempts. Please wait a minute and try again.";
     case "unavailable": return "License verification is temporarily unavailable. Your website has not been downloaded. Try again later.";

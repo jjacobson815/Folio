@@ -28,6 +28,37 @@ function looksLikeName(text: string, isHeading: boolean): boolean {
   return NAME_RE.test(text) && !NOT_A_NAME.test(text);
 }
 
+
+// Recognise common explicit name adornments without treating an arbitrary header
+// (a job title, address or URL) as a name. Credentials are not part of the name.
+const POST_NOMINAL_RE = /^(?:[A-Z][A-Z0-9]{1,11}(?:v\d+)?|(?:[A-Z]\.){2,}|(?:Ph|Ed|M|B|D)\.?(?:D|Sc|S|A|Phil)\.?)$/;
+const GENERATIONAL_SUFFIX_RE = /^(?:Jr\.?|Sr\.?|I{2,3}|IV|V)$/i;
+
+function explicitName(text: string, isHeading: boolean): string | null {
+  // Corporate designators are not personal credentials, even in an H1.
+  if (/(?:^|[\s,])(?:Corp\.?|Corporation|Inc\.?|Incorporated|LLC|LLP|L\.L\.C\.?|L\.L\.P\.?|Ltd\.?|Limited|PLC|GmbH|Co\.)$/i.test(text.trim())) return null;
+  const headingName = isHeading && wordCount(text) <= 6 && !isProse(text) && !NOT_A_NAME.test(text) && !/\d/.test(text);
+  if (headingName || looksLikeName(text, isHeading)) return text;
+
+  const [base = "", ...postNominals] = text.split(/\s*,\s*/);
+  if (postNominals.length && looksLikeName(base, isHeading) &&
+      postNominals.every(suffix => POST_NOMINAL_RE.test(suffix) && !GENERATIONAL_SUFFIX_RE.test(suffix))) {
+    return base;
+  }
+
+  // A bilingual name can include an alternate script and an optional flag.
+  // Keep both written names rather than transliterating from an email address.
+  const [primary = "", alternate, ...rest] = text.split(/\s+\/\s+/);
+  if (alternate && !rest.length && looksLikeName(primary, isHeading)) {
+    const alias = alternate.replace(/\s+\p{Regional_Indicator}{2}$/u, "").trim();
+    const hasNonLatinLetter = Array.from(alias).some(c => /\p{L}/u.test(c) && !/\p{Script_Extensions=Latin}/u.test(c));
+    if (hasNonLatinLetter && /^[\p{L}\p{M}][\p{L}\p{M}'’.\- ]{0,49}$/u.test(alias)) {
+      return primary + " / " + alias;
+    }
+  }
+  return null;
+}
+
 interface Identity {
   name: string;
   headline: string;
@@ -47,9 +78,9 @@ function resolveIdentity(scan: ContactScan, headerLines: ReadonlySet<SourceLine>
       const first = chunks[0] ?? "";
       const isHeading = line.kind === "heading";
       // Markdown H1s are trusted as names even when unconventionally cased ("maya okafor").
-      const headingName = isHeading && wordCount(first) <= 6 && !isProse(first) && !NOT_A_NAME.test(first) && !/\d/.test(first);
-      if (headingName || looksLikeName(first, isHeading)) {
-        name = first;
+      const candidate = explicitName(first, isHeading);
+      if (candidate) {
+        name = candidate;
         index = 1;
       }
     }

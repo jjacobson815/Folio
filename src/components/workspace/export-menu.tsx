@@ -4,6 +4,7 @@ import { Check, ClipboardCopy, Download, FileDown, FileText, Printer } from "luc
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { renderSite } from "@/export/site/render-site";
 import { downloadText } from "@/lib/download";
 import { slugify } from "@/lib/utils";
 import { toJsonResume, type ParseResult, type SourceFormat } from "@/parser";
@@ -11,6 +12,8 @@ import { documentLabel } from "@/storage/documents";
 import { usePortfolioStore } from "@/store/portfolio-store";
 
 type Feedback = "copied" | "downloaded" | "failed" | null;
+
+const SITE_EXPORT_ENABLED = process.env.NEXT_PUBLIC_FOLIO_SITE_EXPORT === "true";
 
 const SOURCE_FILES: Record<SourceFormat, { extension: string; type: string }> = {
   json: { extension: "json", type: "application/json" },
@@ -45,6 +48,12 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     setFeedback("downloaded");
   };
 
+  const downloadWebsite = () => {
+    if (!SITE_EXPORT_ENABLED) return;
+    downloadText(`${slugify(result.resume.basics.name) || "your-name"}-portfolio.html`, renderSite(result.resume), "text/html;charset=utf-8");
+    setFeedback("downloaded");
+  };
+
   /** The raw text is the canonical copy (the JSON Resume export is lossy), so this is the real backup. */
   const downloadSource = () => {
     const { source, documents, activeDocumentId } = usePortfolioStore.getState();
@@ -70,6 +79,12 @@ export function ExportMenu({ result }: { result: ParseResult }) {
           <Printer aria-hidden="true" />
           Print / save as PDF
         </DropdownMenuItem>
+        {SITE_EXPORT_ENABLED ? (
+          <DropdownMenuItem onSelect={downloadWebsite}>
+            <Download aria-hidden="true" />
+            Download website (.html)
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Structured data (JSON Resume)</DropdownMenuLabel>
         <DropdownMenuItem onSelect={() => void copy()}>

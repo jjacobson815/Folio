@@ -69,9 +69,13 @@ export function PortalShowcase({ data }: { data: PublishedShowcaseData }) {
           ) : null}
 
           {hasHeaderActions ? (
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex min-w-0 items-center gap-2">
               {themeSwitcher ? (
-                <div role="group" aria-label="Portfolio theme" className="flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5">
+                <div
+                  role="group"
+                  aria-label="Portfolio theme"
+                  className="flex max-w-[52vw] items-center overflow-x-auto rounded-lg border border-border/70 bg-muted/40 p-0.5 scrollbar-thin sm:max-w-none"
+                >
                   {THEME_IDS.map((id) => {
                     const active = themeId === id;
                     return (
@@ -81,7 +85,7 @@ export function PortalShowcase({ data }: { data: PublishedShowcaseData }) {
                         aria-pressed={active}
                         onClick={() => setThemeId(id)}
                         className={cn(
-                          "rounded-md px-2 py-1 text-xs font-medium transition-colors",
+                          "shrink-0 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors",
                           active
                             ? "bg-background text-foreground shadow-xs"
                             : "text-muted-foreground hover:text-foreground",
@@ -99,7 +103,7 @@ export function PortalShowcase({ data }: { data: PublishedShowcaseData }) {
                   type="button"
                   onClick={() => window.print()}
                   title="Print or save résumé as PDF"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border/70 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border/70 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   <Printer aria-hidden="true" className="size-3.5" />
                   <span className="hidden sm:inline">Print / PDF</span>
@@ -109,10 +113,10 @@ export function PortalShowcase({ data }: { data: PublishedShowcaseData }) {
               {tryFolio ? (
                 <Link
                   href="/demos/folio"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
                 >
                   <Sparkles aria-hidden="true" className="size-3.5" />
-                  <span>Try Folio</span>
+                  <span className="whitespace-nowrap">Try Folio</span>
                 </Link>
               ) : null}
 
@@ -121,7 +125,7 @@ export function PortalShowcase({ data }: { data: PublishedShowcaseData }) {
                   href="/hub"
                   aria-label="Private hub"
                   title="Private hub"
-                  className="inline-flex size-8 items-center justify-center rounded-md border border-border/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-border/70 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   <Lock aria-hidden="true" className="size-3.5" />
                 </Link>

@@ -21,10 +21,22 @@ export const GLASS_ACCENTS = [
   { id: "glass-cyan", label: "Glass cyan", color: "#22d3ee" },
   { id: "glass-pink", label: "Glass pink", color: "#f472b6" },
 ] as const;
-export type SiteAccent = (typeof SITE_ACCENTS | typeof GLASS_ACCENTS)[number]["id"];
+/** Each design's own accent, listed first so an untouched download matches the preview. */
+const CLASSIC_ACCENT = { id: "classic-navy", label: "Classic navy", color: "#1d4e89" } as const;
+const DOSSIER_ACCENT = { id: "dossier-oxblood", label: "Oxblood", color: "#7f1d1d" } as const;
+const ACCENTS_BY_THEME = {
+  minimal: SITE_ACCENTS,
+  brutalist: SITE_ACCENTS,
+  glass: GLASS_ACCENTS,
+  classic: [CLASSIC_ACCENT, ...SITE_ACCENTS],
+  craft: [SITE_ACCENTS[4], ...SITE_ACCENTS.slice(0, 4)],
+  dossier: [DOSSIER_ACCENT, ...SITE_ACCENTS],
+} as const;
+export type SiteAccent = (typeof SITE_ACCENTS | typeof GLASS_ACCENTS)[number]["id"]
+  | typeof CLASSIC_ACCENT.id | typeof DOSSIER_ACCENT.id;
 
 export function siteAccentsForTheme(theme: ThemeId) {
-  return theme === "glass" ? GLASS_ACCENTS : SITE_ACCENTS;
+  return ACCENTS_BY_THEME[theme];
 }
 
 export function accentColor(accent: SiteAccent | undefined, theme: ThemeId = "minimal"): string {

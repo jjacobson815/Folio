@@ -1,0 +1,36 @@
+JORDAN ELLIS
+PRODUCT DESIGNER
+
+CONTACT
+(503) 555-0156
+jordan.ellis@example.com
+Portland, OR
+
+SKILLS
+Figma
+Prototyping
+Design Systems
+User Research
+HTML & CSS
+WCAG Accessibility
+Workshop Facilitation
+
+EDUCATION
+B.F.A. Graphic Design
+Pacific Northwest College of Art
+2018
+
+EXPERIENCE
+
+Senior Product Designer
+Willamette Field Software | Portland, OR | Mar 2022 – Present
+Redesigned mobile work-order intake flows for field technicians, cutting average ticket
+submission time from 4 minutes to 95 seconds.
+Built a token-based Figma component library shared across iOS, Android, and web teams
+with full keyboard focus documentation.
+Ran monthly customer ride-alongs and synthesized usability findings into quarterly roadmaps.
+
+Product Designer
+Alder Grove Media | Portland, OR | Jul 2018 – Feb 2022
+Created responsive editorial templates and subscription checkout flows serving 1.2M monthly readers.
+Partnered with frontend engineers during design QA to verify spacing, typography, and dark-mode contrast.

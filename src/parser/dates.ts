@@ -15,11 +15,14 @@ const PRESENT = String.raw`(?:present|current(?:ly)?|now|today|ongoing|to\s+date
 
 const QUARTER = String.raw`Q[1-4]\s+${YEAR}`;
 const US_FULL_DATE = String.raw`${MONTH_NUMBER}/(?:1[3-9]|2\d|3[01])/${YEAR}`;
+const DMY_FULL_DATE = String.raw`(?:1[3-9]|2\d|3[01])/${MONTH_NUMBER}/${YEAR}`;
+const SHORT_MONTH_YEAR = String.raw`${MONTH_NUMBER}/\d{2}(?!\d)`;
 const UNKNOWN_END = String.raw`(?:\?{1,3}(?!\?)|unknown|tbd)`;
 
 const TOKEN = [
   QUARTER,
   US_FULL_DATE,
+  DMY_FULL_DATE,
   String.raw`(?:${MONTH}|${SEASON})\s*,?\s*(?:${YEAR}|${SHORT_YEAR})`,
   String.raw`${YEAR}\s*[-/.]\s*${MONTH_NUMBER}(?:\s*[-/.]\s*(?:0?[1-9]|[12]\d|3[01]))?(?![\d])`,
   String.raw`${MONTH_NUMBER}\s*[/.]\s*${YEAR}`,
@@ -29,7 +32,9 @@ const TOKEN = [
 
 const SEPARATOR = String.raw`\s*(?:-{1,2}|–|—|―|‒|to|until|till|through|thru|→|->|~)\s*`;
 
-const RANGE_RE = new RegExp(String.raw`(?<![\w'])(${TOKEN})${SEPARATOR}(${TOKEN}|${PRESENT}|${UNKNOWN_END})(?![\w])`, "i");
+const RANGE_TOKEN = TOKEN + "|" + SHORT_MONTH_YEAR;
+const RANGE_RE = new RegExp(String.raw`(?<![\w'/])(${RANGE_TOKEN})${SEPARATOR}(${RANGE_TOKEN}|${PRESENT}|${UNKNOWN_END})(?![\w/])`, "i");
+const FULL_SLASH_RANGE = new RegExp(String.raw`(?<![\w/])(\d{1,2}/\d{1,2}/${YEAR})${SEPARATOR}(\d{1,2}/\d{1,2}/${YEAR})(?![\w/])`, "i");
 const SINCE_RE = new RegExp(String.raw`(?<![\w])(?:since|from)\s+(${TOKEN})(?![\w])`, "i");
 const OPEN_RANGE_RE = new RegExp(String.raw`(?<![\w'])(${TOKEN})\s*(?:-|–|—)\s*(?=$|[)\]|,])`, "i");
 const SINGLE_RE = new RegExp(String.raw`(?<![\w'])(${TOKEN})(?![\w])`, "i");
@@ -60,6 +65,10 @@ export function parseDateToken(input: string): DateValue | null {
   // Only recognize an unambiguous month/day/year (day > 12). Do not guess an ambiguous locale.
   const usDate = /^(0?[1-9]|1[0-2])\/(1[3-9]|2\d|3[01])\/((?:19|20)\d{2})$/.exec(raw);
   if (usDate) return { raw, year: Number(usDate[3]), month: Number(usDate[1]), isPresent: false };
+  const dmDate = /^(1[3-9]|2\d|3[01])\/(0?[1-9]|1[0-2])\/((?:19|20)\d{2})$/.exec(raw);
+  if (dmDate) return { raw, year: Number(dmDate[3]), month: Number(dmDate[2]), isPresent: false };
+  const shortMonth = /^(0?[1-9]|1[0-2])\/(\d{2})$/.exec(raw);
+  if (shortMonth) return { raw, year: expandShortYear(shortMonth[2]!), month: Number(shortMonth[1]), isPresent: false };
 
   let match = /^([a-z]+)\.?\s*,?\s*('?\d{2}|\d{4})$/i.exec(raw);
   if (match) {
@@ -93,6 +102,18 @@ export function parseDateToken(input: string): DateValue | null {
  * "Since 2021", open ranges like "2022 –", and falls back to a lone date ("2016") when no range exists.
  */
 export function findDateRange(text: string): DateMatch | null {
+  // Two full slash dates can disambiguate each other without imposing a
+  // locale on an ambiguous standalone date. Preserve the exact raw token.
+  const paired = FULL_SLASH_RANGE.exec(text);
+  if (paired) {
+    const parts = [paired[1]!, paired[2]!].map(raw => raw.split("/").map(Number));
+    const dmy = parts.some(p => p[0]! > 12) && parts.every(p => p[1]! <= 12 && p[1]! >= 1 && p[0]! >= 1 && p[0]! <= 31);
+    const mdy = parts.some(p => p[1]! > 12) && parts.every(p => p[0]! <= 12 && p[0]! >= 1 && p[1]! >= 1 && p[1]! <= 31);
+    if (dmy || mdy) {
+      const values = parts.map((p,i) => ({raw: paired[i+1]!, year: p[2]!, month: p[dmy ? 1 : 0]!, isPresent: false}));
+      return {range:{start: values[0]!, end: values[1]!},text:paired[0],index:paired.index};
+    }
+  }
   const range = RANGE_RE.exec(text);
   if (range) {
     const start = parseDateToken(range[1] ?? "");
@@ -125,7 +146,7 @@ export function findDateRange(text: string): DateMatch | null {
 }
 
 export function hasDateRange(text: string): boolean {
-  return RANGE_RE.test(text) || SINCE_RE.test(text) || OPEN_RANGE_RE.test(text);
+  return RANGE_RE.test(text) || FULL_SLASH_RANGE.test(text) && Boolean(findDateRange(text)?.range.end) || SINCE_RE.test(text) || OPEN_RANGE_RE.test(text);
 }
 
 export function hasAnyDate(text: string): boolean {

@@ -1,0 +1,22 @@
+MELISSA CHO
+San Francisco, CA | (415) 555-0124 | melissa.cho@example.com
+Senior Financial Analyst (FP&A)
+
+EDUCATION
+UNIVERSITY OF CALIFORNIA, BERKELEY                                        Berkeley, CA
+B.S. in Business Administration (Haas School of Business)                 May 2019
+
+EXPERIENCE
+PACIFIC RENEWABLE ENERGY INC.                                             San Francisco, CA
+Senior FP&A Analyst                                                       Apr 2022 – Present
+• Owned the rolling 12-month operating expense and headcount forecast covering $85M in annual spend.
+• Built dynamic Power BI and Excel variance models comparing actual vs. budget across 9 business units.
+• Partnered with engineering and commercial leads to evaluate $12M in solar storage capital requests.
+
+BAYBRIDGE CONSUMER BRANDS                                                 Oakland, CA
+Financial Analyst                                                         Jul 2019 – Mar 2022
+• Analyzed SKU-level gross margins, freight surcharges, and promotional discounts for quarterly board reviews.
+• Automated weekly cash-flow reporting workbooks using Power Query, saving 6 analyst hours per week.
+
+SKILLS & TOOLS
+Financial Modeling, FP&A Budgeting, Variance Analysis, Excel (Power Query, XLOOKUP), Power BI, SQL, Adaptive Planning, NetSuite

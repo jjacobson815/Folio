@@ -1,3 +1,4 @@
+import { classifySectionTitle } from "./sections";
 import { isAllCaps, isStrongOnly, stripInlineMarkdown, wordCount, type InlineLink } from "./text";
 
 export type LineKind = "blank" | "rule" | "heading" | "bullet" | "text";
@@ -31,7 +32,7 @@ export interface SourceLine {
 const RULE_RE = /^\s{0,3}([-*_=~])(?:\s*\1){2,}\s*$/;
 const SETEXT_RE = /^\s{0,3}(=+|-+)\s*$/;
 const ATX_RE = /^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
-const BULLET_RE = /^(\s*)(?:[-*+•●○◦▪▫■□▸▹►▻‣⁃∙·➢➤➔→✓✔✗☐✅–—]|\d{1,2}[.)])\s+(.*\S)\s*$/;
+const BULLET_RE = /^(\s*)(?:->|--|[-*+•●○◦▪▫■□▸▹►▻‣⁃∙·➢➤➔→✓✔✗☐✅–—◆◇★»>]|o|\d{1,2}[.)])\s+(.*\S)\s*$/;
 const SPACED_CAPS_RE = /^(?:[A-Z]\s){2,}[A-Z]$/;
 
 function headingStyleOf(trimmed: string, text: string, strong: boolean): HeadingStyle | null {
@@ -84,6 +85,17 @@ export function tokenize(source: string): SourceLine[] {
         lines.push({ ...base, text, links, kind: "heading", style: "atx", level: (atx[1] ?? "#").length });
         continue;
       }
+    }
+
+    // A numbered or symmetrically decorated section label is not a list item.
+    // Require a recognized label and structural uppercase styling to avoid
+    // confusing ordinary numbered accomplishments with section headings.
+    const numbered = /^(?:\d{1,2}[.)])\s+(.+)$/.exec(trimmed);
+    const decorated = /^[-–—]+\s*(.+?)\s*[-–—]+$/.exec(trimmed);
+    const decoratedLabel = (numbered?.[1] ?? decorated?.[1] ?? "").trim();
+    if (decoratedLabel && isAllCaps(decoratedLabel) && classifySectionTitle(decoratedLabel, { allowKeywords: true })) {
+      lines.push({ ...base, text: decoratedLabel, kind: "text", style: "caps" });
+      continue;
     }
 
     const bullet = BULLET_RE.exec(raw);

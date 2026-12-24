@@ -1,0 +1,32 @@
+MARCUS CHEN
+Senior Backend Software Engineer
+Austin, TX | (512) 555-0101 | marcus.chen@example.com | github.com/mchen-dev
+
+SUMMARY
+Backend engineer with 8 years of experience building high-throughput C#/.NET Core services, SQL Server data pipelines, and resilient distributed APIs for logistics and fintech teams.
+
+EXPERIENCE
+
+Senior Backend Engineer | Veridian Cloud Systems                    Mar 2022 - Present
+Austin, TX
+• Architected a batch invoice settlement worker in .NET 8 and RabbitMQ, cutting end-of-day processing time from 42 minutes to under 3 minutes.
+• Refactored legacy Entity Framework reporting queries using indexed views and Dapper, reducing p99 API latency by 78%.
+• Led on-call reliability reviews and authored runbooks covering SQL deadlocks, circuit breakers, and zero-downtime migrations.
+• Mentored three mid-level engineers through biweekly code reviews and architecture design sessions.
+
+Software Engineer II | Cedarway Financial Tech                      Jun 2019 - Feb 2022
+Austin, TX
+• Built RESTful ACH payment reconciliation endpoints in ASP.NET Core handling 180,000 daily transactions.
+• Implemented idempotency keys and structured Serilog telemetry across six core microservices.
+• Automated integration test suites in xUnit and Docker Compose, catching schema drift before staging releases.
+
+Junior Software Developer | Lone Star Freight Systems               Jul 2017 - May 2019
+San Antonio, TX
+• Maintained internal shipment tracking portals using C#, .NET Framework 4.7, and Microsoft SQL Server.
+• Wrote stored procedures and nightly ETL jobs synchronizing warehouse manifests with carrier feeds.
+
+EDUCATION
+B.S. in Computer Science, University of Texas at Austin — 2017
+
+SKILLS
+C#, .NET 8, ASP.NET Core, Microsoft SQL Server, Entity Framework, Dapper, Docker, RabbitMQ, xUnit, Azure DevOps, Git

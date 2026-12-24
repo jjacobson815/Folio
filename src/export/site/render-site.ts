@@ -4,6 +4,7 @@ import { hasTechnicalSkillMajority, skillCountLabel } from "../../parser/taxonom
 import { THEMES, isThemeId, type ThemeDefinition, type ThemeId } from "../../lib/themes";
 import { sitePrivacyFilter, type SiteAccent, type SitePrivacy } from "./site-options";
 import { siteStyles } from "./site-theme";
+import { safePortfolioHref } from "../../lib/portfolio-link";
 
 export interface SiteRenderOptions {
   /** Optional browser-tab title. All supplied text is escaped. */
@@ -30,30 +31,11 @@ function joinText(values: Array<string | null | undefined>): string {
   return values.filter(present).join(" · ");
 }
 
-/** Only explicit, non-obfuscated absolute URLs with an allowed scheme are clickable. */
-function safeHref(value: string): string | null {
-  const candidate = value.trim();
-  const containsControl = Array.from(candidate).some((character) => {
-    const code = character.charCodeAt(0);
-    return code <= 32 || code === 127 || /\s/.test(character);
-  });
-  if (!/^(?:https?:\/\/|mailto:|tel:)/i.test(candidate) || containsControl) return null;
-  try {
-    const parsed = new URL(candidate);
-    if (!["http:", "https:", "mailto:", "tel:"].includes(parsed.protocol)) return null;
-    if ((parsed.protocol === "http:" || parsed.protocol === "https:") && (!parsed.hostname || parsed.username || parsed.password)) return null;
-    if ((parsed.protocol === "mailto:" || parsed.protocol === "tel:") && (!parsed.pathname || /%0[ad]/i.test(candidate))) return null;
-    return parsed.href;
-  } catch {
-    return null;
-  }
-}
-
 /** Unsafe destinations stay visible as text. Navigating a safe link requires a click. */
 function link(label: string, destination: string | null): string {
   if (!present(destination)) return escapeHtml(label);
   const text = present(label) ? label : destination;
-  const href = safeHref(destination);
+  const href = safePortfolioHref(destination);
   if (href === null) return escapeHtml(text === destination ? text : `${text} (${destination})`);
   return `<a href="${escapeHtml(href)}" rel="noopener noreferrer">${escapeHtml(text)}</a>`;
 }

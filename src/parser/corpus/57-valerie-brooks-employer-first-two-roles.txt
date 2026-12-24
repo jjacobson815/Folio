@@ -1,0 +1,25 @@
+VALERIE BROOKS
+Supply Chain & Logistics Analyst
+(312) 555-0157 | valerie.brooks@example.com | Evanston, IL
+
+EXPERIENCE
+
+MIDWEST COLD STORAGE LOGISTICS, Chicago, IL
+Senior Logistics Analyst                                            Jun 2023 – Present
+• Built Tableau lane-cost dashboards analyzing 4,200 monthly refrigerated truckloads across 14 distribution hubs.
+• Identified detention-fee root causes at 6 high-volume receiving docks, saving $185K annually.
+
+Logistics Analyst                                                   Aug 2020 – May 2023
+• Audited carrier freight invoices against contracted fuel-surcharge tables, recovering $92K in overbillings.
+• Supported seasonal peak-capacity RFPs with 18 regional LTL and truckload carriers.
+
+LAKE COUNTY FREIGHT BROKERAGE, Waukegan, IL
+Operations Intern                                                   May 2019 – Aug 2019
+• Tracked daily check-calls, updated TMS arrival windows, and compiled on-time carrier scorecards.
+
+EDUCATION
+NORTHWESTERN UNIVERSITY, Evanston, IL
+B.A. in Economics, June 2020
+
+SKILLS
+SQL, Tableau, Excel (Pivot Tables, Power Query), TMS Administration, Freight Auditing, RFP Analysis, Lane Cost Modeling

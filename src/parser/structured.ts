@@ -1,4 +1,4 @@
-import { EMAIL_RE, emptyContact, scanContactLines, type ContactScan } from "./contact";
+import { EMAIL_RE, emptyContact, scanContactLines, isLocationLike, type ContactScan } from "./contact";
 import { isProse } from "./entries";
 import {
   contactLines,
@@ -31,7 +31,7 @@ function looksLikeName(text: string, isHeading: boolean): boolean {
 
 // Recognise common explicit name adornments without treating an arbitrary header
 // (a job title, address or URL) as a name. Credentials are not part of the name.
-const POST_NOMINAL_RE = /^(?:[A-Z][A-Z0-9]{1,11}(?:v\d+)?|(?:[A-Z]\.){2,}|(?:Ph|Ed|M|B|D)\.?(?:D|Sc|S|A|Phil)\.?)$/;
+const POST_NOMINAL_RE = /^(?:CPhT|PharmD|[A-Z][A-Z0-9]{1,11}(?:v\d+)?|(?:[A-Z]\.){2,}|(?:Ph|Ed|M|B|D)\.?(?:D|Sc|S|A|Phil)\.?)$/;
 const GENERATIONAL_SUFFIX_RE = /^(?:Jr\.?|Sr\.?|I{2,3}|IV|V)$/i;
 
 function explicitName(text: string, isHeading: boolean): string | null {
@@ -41,6 +41,8 @@ function explicitName(text: string, isHeading: boolean): string | null {
   if (headingName || looksLikeName(text, isHeading)) return text;
 
   const [base = "", ...postNominals] = text.split(/\s*,\s*/);
+  if (postNominals.length && looksLikeName(base, isHeading) && GENERATIONAL_SUFFIX_RE.test(postNominals[0] ?? "") &&
+      postNominals.slice(1).every(suffix => POST_NOMINAL_RE.test(suffix))) return base + ", " + postNominals[0];
   if (postNominals.length && looksLikeName(base, isHeading) &&
       postNominals.every(suffix => POST_NOMINAL_RE.test(suffix) && !GENERATIONAL_SUFFIX_RE.test(suffix))) {
     return base;
@@ -113,6 +115,27 @@ export function parseStructuredText(source: string): StructuredParse {
   const diagnostics: Diagnostic[] = [];
   const lines = tokenize(source);
   const outline = segment(lines);
+  // LinkedIn PDF pastes can put the Contact/Skills/Certifications sidebar
+  // before the visible identity. Recover only a trailing name/headline/city
+  // triplet that matches the explicitly supplied email, not a credential.
+  if (!outline.header.some(l => looksLikeName(l.text, l.kind === "heading"))) {
+    const contactEmail = outline.sections.filter(s => s.kind === "contact").flatMap(s => s.lines)
+      .map(l => EMAIL_RE.exec(l.text)?.[0]).find(Boolean);
+    const canonicalIdentity = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}]/gu, "");
+    const local = canonicalIdentity(contactEmail?.split("@")[0] ?? "");
+    if (local) for (let i = 0; i + 1 < outline.sections.length; i++) {
+      const section = outline.sections[i]!;
+      if (section.kind !== "certifications" || !["summary", "experience"].includes(outline.sections[i+1]!.kind)) continue;
+      const content = section.lines.filter(l => l.kind !== "blank" && l.kind !== "rule");
+      const [name, headline, location] = content.slice(-3);
+      if (name && headline && location && explicitName(name.text, false) && canonicalIdentity(name.text) === local &&
+          isLocationLike(location.text) && !isProse(headline.text)) {
+        outline.header.push(name, headline, location);
+        section.lines = section.lines.filter(l => ![name, headline, location].includes(l));
+        break;
+      }
+    }
+  }
 
   if (outline.inferred) {
     diagnostics.push({

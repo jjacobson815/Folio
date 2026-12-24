@@ -10,6 +10,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { clickPointExpression, requireClickPoint } from "./folio-rehearsal-click.mjs";
 import { CancellationWitness, isOrdinaryRead } from "./folio-rehearsal-cancellation.mjs";
+import { requestDiagnostic } from "./folio-rehearsal-diagnostic.mjs";
 
 const workspace = process.cwd();
 const host = "folio.example";
@@ -208,14 +209,19 @@ async function main() {
         await call("Fetch.continueRequest", { requestId });
       } else {
         blocked++;
+        const diagnostic = requestDiagnostic(request, Error("Unexpected intercepted address"));
+        console.error("Intercepted request violation:", diagnostic);
+        violations.push(diagnostic);
         await call("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" });
       }
     })().catch(async error => {
       if (await cancellation.confirmed(error, token)) {
-        console.log("Confirmed cancelled request:", request.method, request.url);
+        console.log("Confirmed cancelled request:", requestDiagnostic(request, error));
         return;
       }
-      violations.push(request.method + " " + request.url + ": " + String(error));
+      const diagnostic = requestDiagnostic(request, error);
+      console.error("Intercepted request violation:", diagnostic);
+      violations.push(diagnostic);
       await call("Fetch.failRequest", { requestId, errorReason: "Failed" }).catch(() => {});
     }).finally(() => {
       cancellation.end(token);

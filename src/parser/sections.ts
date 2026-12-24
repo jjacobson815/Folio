@@ -35,7 +35,7 @@ const SECTION_ALIASES: Record<KnownSectionKind, { strong: readonly string[]; wea
     strong: [
       "experience", "work experience", "professional experience", "relevant experience", "employment",
       "employment history", "work history", "career history", "professional background", "industry experience",
-      "technical experience", "positions held", "career", "experience highlights", "leadership experience",
+      "technical experience", "academic & clinical appointments", "positions held", "career", "experience highlights", "leadership experience",
     ],
     weak: ["work", "positions"],
   },
@@ -49,7 +49,7 @@ const SECTION_ALIASES: Record<KnownSectionKind, { strong: readonly string[]; wea
   },
   skills: {
     strong: [
-      "skills", "technical skills", "core competencies", "competencies", "areas of expertise", "expertise",
+      "skills", "technical skills", "clinical skills", "technical toolkit", "core competencies", "competencies", "areas of expertise", "expertise",
       "skills & tools", "skills and tools", "technical proficiencies", "proficiencies", "skill set", "skillset",
       "key skills", "core skills", "technical expertise", "tools & technologies", "tools and technologies",
       "skills & technologies", "skills and technologies", "tech stack", "technology stack", "skills & tooling",
@@ -59,7 +59,7 @@ const SECTION_ALIASES: Record<KnownSectionKind, { strong: readonly string[]; wea
   education: {
     strong: [
       "education", "academic background", "academics", "education & training", "education and training",
-      "academic history", "degrees", "formal education", "education & certifications", "education & credentials",
+      "academic history", "training & education", "education & licensure", "education & qualifications", "education & military training", "degrees", "formal education", "education & certifications", "education & credentials",
     ],
     weak: ["training", "qualifications"],
   },
@@ -118,7 +118,7 @@ export function normalizeHeading(title: string): string {
     .toLowerCase()
     .replace(/^(?:\d{1,2}|[ivx]{1,4})\s*[.)\-–—:/]\s*/, "")
     .replace(/^[#>*\-–—\s[\]]+/, "")
-    .replace(/[:.\s[\]]+$/, "")
+    .replace(/[:.\-–—\s[\]]+$/, "")
     .replace(/\s+and\s+/g, " & ")
     .replace(/\s*&\s*/g, " & ")
     .replace(/\s+/g, " ")

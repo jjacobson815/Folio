@@ -40,7 +40,7 @@ export function EditorToolbar({ result, onImport, isImporting }: { result: Parse
         <DocumentMenu />
         {detected ? (
           <Tooltip content={`Auto-detected with ${Math.round(detected.confidence * 100)}% confidence`}>
-            <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-brand/10 px-2 text-[0.6875rem] font-medium text-brand">
+            <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-brand/10 px-2 text-[0.6875rem] font-medium text-foreground">
               {FORMAT_LABELS[detected.format]}
             </span>
           </Tooltip>
@@ -49,7 +49,7 @@ export function EditorToolbar({ result, onImport, isImporting }: { result: Parse
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-1">
+              <Button variant="ghost" size="sm" aria-label="Samples" className="gap-1">
                 <BookOpen aria-hidden="true" />
                 <span className="hidden sm:inline">Samples</span>
                 <ChevronDown aria-hidden="true" className="size-3.5 opacity-60" />

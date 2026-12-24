@@ -38,6 +38,27 @@ export function defaultSiteAccent(theme: ThemeId): SiteAccent {
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
 
+const PHONE_GAP = "[ \\t\\u00a0().\\-\\u2010-\\u2015]";
+/** Phone-shaped numbers, for résumés whose phone was not recognized as the contact phone. */
+const PHONE_SHAPES = [
+  // North American 3-3-4 groups, with an optional country code.
+  new RegExp("(?<![\\p{L}\\p{N}])(?:\\+?1" + PHONE_GAP + "*)?\\(?\\d{3}" + PHONE_GAP + "{1,3}\\d{3}" + PHONE_GAP + "{1,3}\\d{4}(?![\\p{L}\\p{N}])", "gu"),
+  // International numbers written with a plus sign.
+  new RegExp("(?<![\\p{L}\\p{N}])\\+\\d(?:" + PHONE_GAP + "{0,3}\\d){7,14}(?![\\p{L}\\p{N}])", "gu"),
+];
+/** Any grouping counts as a phone right after a word that says so. */
+const LABELED_PHONE = new RegExp("(?<!\\p{L})((?:tele)?phone|tel|mobile|ph|(?:cell|call|text)(?=:))(\\.?:?[ \\t]*)\\+?\\(?\\d(?:" + PHONE_GAP + "{0,3}\\d){6,14}(?![\\p{L}\\p{N}])", "giu");
+const BARE_PHONE = /(?<![\p{L}\p{N}])\d{10,11}(?![\p{L}\p{N}])/gu;
+
+function removePhoneShapes(value: string): string {
+  return PHONE_SHAPES.reduce((result, shape) => result.replace(shape, ""), value).replace(LABELED_PHONE, "$1$2");
+}
+
+/** A headline is often the contact line, so removing a number can leave its separators behind. */
+function tidyHeadline(value: string): string {
+  return value.replace(/([|/•·])(?:\s*[|/•·])+/g, "$1").replace(/^[\s|/•·,;:-]+|[\s|/•·,;:-]+$/g, "");
+}
+
 function decodePossibleDisclosure(value: string): string {
   // Test encoded strings and link destinations without introducing decoded HTML into the output.
   let decoded = value;
@@ -60,7 +81,7 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
   // A bare city can also be a person's name, employer, school, role, email or URL.
   // Only a specific full contact line can be removed from prose, not identity fields or links.
   const isStreetAddress = /^\d+\s+.+\b(?:street|st\.?|road|rd\.?|avenue|ave\.?|boulevard|blvd\.?|drive|dr\.?|lane|ln\.?|court|ct\.?|way|place|pl\.?|terrace|ter\.?)\b/i.test(contactLine);
-  const isCityRegion = /^[\p{L}][\p{L}\p{M} .'-]*,\s*[\p{L}][\p{L}\p{M} .'-]*$/u.test(contactLine);
+  const isCityRegion = /^[\p{L}][\p{L}\p{M} .'-]*(?:,\s*[\p{L}][\p{L}\p{M} .'-]*){1,2}(?:\s\d{5}(?:-\d{4})?)?$/u.test(contactLine);
   const contactLinePattern = isStreetAddress || isCityRegion
     ? new RegExp("(?<![\\p{L}\\p{N}])" + escapeRegExp(contactLine) + "(?![\\p{L}\\p{N}])", "gu") : null;
   const patterns = [...new Set(known.map(value => value.trim()).filter(Boolean))]
@@ -79,8 +100,9 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
     let result = value;
     if (!privacy.email) result = result.replace(/\bmailto:[^\s<>"']+/gi, "").replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "");
     if (!privacy.phone) result = result.replace(/\btel:[^\s<>"']+/gi, "");
+    // Known values go first so that a recognized number is removed whole.
     for (const pattern of patterns) result = result.replace(pattern, "");
-    return result;
+    return privacy.phone ? result : removePhoneShapes(result);
   }
 
   function text(value: string): string {
@@ -103,6 +125,11 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
       if (typeof value !== "string") return value;
       return key === "url" || key === "website" ? destination(value) : text(value);
     })) as Resume;
+    const headline = copy.basics.headline;
+    if (headline) {
+      const shown = privacy.phone ? headline : headline.replace(BARE_PHONE, "");
+      if (shown !== resume.basics.headline) copy.basics.headline = tidyHeadline(shown);
+    }
     if (contactLinePattern) {
       const prose = (value: string) => value.replace(contactLinePattern, "");
       const optionalProse = (value: string | null) => value === null ? null : prose(value);

@@ -43,6 +43,8 @@ export function ExportMenu({ result }: { result: ParseResult }) {
   const [sitePrivacy, setSitePrivacy] = useState<SitePrivacy>({ ...DEFAULT_SITE_PRIVACY });
   const [siteTheme, setSiteTheme] = useState<ThemeId>("minimal");
   const [siteAccent, setSiteAccent] = useState<SiteAccent>("ink");
+  const [showLicense, setShowLicense] = useState(false);
+  const [verifiedSite, setVerifiedSite] = useState<{ filename: string; html: string } | null>(null);
   const licenseRequest = useRef<AbortController | null>(null);
   const licenseInput = useRef<HTMLInputElement>(null);
 
@@ -79,6 +81,8 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     setSiteTheme(theme);
     setSiteAccent(defaultSiteAccent(theme));
     setLicenseMessage("");
+    setShowLicense(false);
+    setVerifiedSite(null);
     setLicenseOpen(true);
     recordFolioEvent(FOLIO_EVENTS.unlockOpened, theme);
   };
@@ -98,6 +102,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
       setLicenseBusy(false);
       setLicenseKey("");
       setLicenseMessage("");
+      setVerifiedSite(null);
     }
   };
 
@@ -107,6 +112,8 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     setRememberLicense(false);
     setLicenseMessage("Saved license removed from this browser.");
   };
+
+  const saveSite = (site: { filename: string; html: string }) => downloadText(site.filename, site.html, "text/html;charset=utf-8");
 
   const verifyAndDownload = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -137,10 +144,14 @@ export function ExportMenu({ result }: { result: ParseResult }) {
 
       // All résumé content stays in this browser. Re-verify even a remembered key before every export.
       const publicName = sitePrivacyFilter(result.resume, sitePrivacy).text(result.resume.basics.name);
-      downloadText(`${slugify(publicName) || "your-name"}-portfolio.html`, renderSite(result.resume, { privacy: sitePrivacy, accent: siteAccent, theme: siteTheme, stats: result.stats }), "text/html;charset=utf-8");
+      const site = {
+        filename: `${slugify(publicName) || "your-name"}-portfolio.html`,
+        html: renderSite(result.resume, { privacy: sitePrivacy, accent: siteAccent, theme: siteTheme, stats: result.stats }),
+      };
+      // Safari can drop a download that starts after a network wait, so keep the file ready for a direct press.
+      setVerifiedSite(site);
+      saveSite(site);
       recordFolioEvent(FOLIO_EVENTS.fileDownloaded, siteTheme);
-      setFeedback("downloaded");
-      closeWebsiteLicense(false);
     } catch {
       if (!controller.signal.aborted) setLicenseMessage("The website file could not be saved. Please try again.");
     } finally {
@@ -161,6 +172,13 @@ export function ExportMenu({ result }: { result: ParseResult }) {
   };
 
   const label = feedback === "copied" ? "Copied" : feedback === "downloaded" ? "Saved" : feedback === "failed" ? "Copy failed" : "Export";
+
+  const hostingHelp = (
+    <details className="rounded-md border p-3 text-sm">
+      <summary className="cursor-pointer font-medium">How to put this online</summary>
+      <p className="mt-2 text-muted-foreground">Open your downloaded HTML to check it first. Save a copy named index.html and upload it to your chosen static website host. Use the public address your host provides; check the host&apos;s terms and any costs before adding a custom domain.</p>
+    </details>
+  );
 
   return (
     <> <DropdownMenu>
@@ -203,14 +221,28 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     {SITE_EXPORT_ENABLED && (
       <Dialog open={licenseOpen} onOpenChange={closeWebsiteLicense}>
         <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" onOpenAutoFocus={event => { event.preventDefault(); licenseInput.current?.focus(); }}>
-          <DialogTitle>Unlock website download</DialogTitle>
-          <DialogDescription>Enter your purchase license key to save the standalone HTML file. Your résumé stays in this browser.</DialogDescription>
-          {CHECKOUT_HREF && <p className="text-sm text-muted-foreground">Don&apos;t have a key? <a href={CHECKOUT_HREF} rel="noreferrer" onClick={() => recordFolioEvent(FOLIO_EVENTS.buyPressed)} className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Buy the website download</a></p>}
-          <form onSubmit={verifyAndDownload} className="grid gap-3">
+          <DialogTitle>{verifiedSite ? "Your website is ready" : "Unlock website download"}</DialogTitle>
+          <DialogDescription>{verifiedSite
+            ? "Your key was accepted and the download has started. If your browser didn't save the file, press Save website."
+            : "Enter your purchase license key to save the standalone HTML file. Your résumé stays in this browser."}</DialogDescription>
+          {verifiedSite && <>
+            <p className="text-sm break-words">File name: <span className="font-medium">{verifiedSite.filename}</span></p>
+            {licenseMessage && <p role="status" className="text-sm text-muted-foreground">{licenseMessage}</p>}
+            {hostingHelp}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => closeWebsiteLicense(false)}>Done</Button>
+              <Button type="button" autoFocus onClick={() => saveSite(verifiedSite)}>Save website</Button>
+            </div>
+          </>}
+          {!verifiedSite && CHECKOUT_HREF && <p className="text-sm text-muted-foreground">Don&apos;t have a key? <a href={CHECKOUT_HREF} rel="noreferrer" onClick={() => recordFolioEvent(FOLIO_EVENTS.buyPressed)} className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Buy the website download</a></p>}
+          {!verifiedSite && <form onSubmit={verifyAndDownload} className="grid gap-3">
             <label htmlFor="folio-license-key" className="text-sm font-medium">License key</label>
-            <input id="folio-license-key" ref={licenseInput} type="password" autoComplete="off" spellCheck={false} maxLength={100} value={licenseKey}
-              onChange={event => setLicenseKey(event.target.value)} disabled={licenseBusy} required
-              className="min-w-0 rounded-md border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" />
+            <div className="flex gap-2">
+              <input id="folio-license-key" ref={licenseInput} type={showLicense ? "text" : "password"} autoComplete="off" spellCheck={false} maxLength={100} value={licenseKey}
+                onChange={event => setLicenseKey(event.target.value)} disabled={licenseBusy} required
+                className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" />
+              <Button type="button" variant="outline" aria-pressed={showLicense} aria-label="Show license key" onClick={() => setShowLicense(shown => !shown)}>{showLicense ? "Hide" : "Show"}</Button>
+            </div>
             <label className="flex items-center gap-2 text-sm text-muted-foreground">
               <input type="checkbox" checked={rememberLicense} onChange={event => setRememberLicense(event.target.checked)} disabled={licenseBusy} />
               Remember the verified key on this browser only
@@ -241,16 +273,13 @@ export function ExportMenu({ result }: { result: ParseResult }) {
                 </select>
               </div>
             </fieldset>
-            <details className="rounded-md border p-3 text-sm">
-              <summary className="cursor-pointer font-medium">How to put this online</summary>
-              <p className="mt-2 text-muted-foreground">Open your downloaded HTML to check it first. Save a copy named index.html and upload it to your chosen static website host. Use the public address your host provides; check the host&apos;s terms and any costs before adding a custom domain.</p>
-            </details>
+            {hostingHelp}
             {licenseMessage && <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{licenseMessage}</p>}
             <div className="flex flex-wrap justify-between gap-2">
               <Button type="button" variant="ghost" disabled={licenseBusy} onClick={forgetLicense}>Forget saved key</Button>
               <Button type="submit" disabled={licenseBusy || !normalizedLicenseKey(licenseKey)}>{licenseBusy ? "Verifying…" : "Verify and download"}</Button>
             </div>
-          </form>
+          </form>}
         </DialogContent>
       </Dialog>
     )}

@@ -3,7 +3,8 @@ export type LicenseAnswer = { valid: true } | { valid: false; reason: LicenseFai
 
 export function normalizedLicenseKey(input: unknown): string | null {
   if (typeof input !== "string") return null;
-  const key = input.trim();
+  // Keys copied from an email can carry invisible characters that a buyer cannot see or delete.
+  const key = input.replace(/[\u200B-\u200D\u2060\uFEFF]/g, "").trim();
   return key && key.length <= 100 && !Array.from(key).some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) ? key : null;
 }
 

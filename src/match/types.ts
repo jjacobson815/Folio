@@ -45,6 +45,8 @@ export interface JobRequirement {
   educationField?: string;
   /** True when the ad marks the item as preferred, bonus, or nice to have. */
   optional?: boolean;
+  /** True when a short ambiguous acronym (e.g. bare "AWS") could not be disambiguated from surrounding text. */
+  ambiguous?: boolean;
 }
 
 export interface RequirementMatch {
@@ -52,11 +54,17 @@ export interface RequirementMatch {
   status: MatchStatus;
   /** Exact résumé lines supporting a "shown" or "partly shown" status; empty for "not mentioned". */
   evidence: ResumeEvidence[];
-  /** Optional brief plain-language explanation for "partly shown" matches. */
+  /** Optional brief plain-language explanation for "partly shown" or ambiguous matches. */
   note?: string;
 }
 
-export type IgnoredLineReason = "negated" | "benefits" | "boilerplate";
+export type IgnoredLineReason =
+  | "negated"
+  | "benefits"
+  | "boilerplate"
+  | "compensation"
+  | "logistics"
+  | "intro";
 
 export interface IgnoredAdLine {
   line: string;

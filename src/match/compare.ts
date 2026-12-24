@@ -29,7 +29,7 @@ const STOPWORDS = new Set([
   "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "has", "have",
   "in", "into", "is", "it", "its", "of", "on", "or", "our", "per", "that", "the",
   "their", "them", "they", "this", "to", "using", "with", "within", "work", "working",
-  "ability", "across", "all", "both", "daily", "ensure", "ensuring", "including",
+  "ability", "able", "across", "all", "both", "daily", "ensure", "ensuring", "including",
   "must", "new", "other", "related", "required", "strong", "team", "teams", "through",
   "various", "well", "will", "your",
 ]);
@@ -165,7 +165,18 @@ function dedupeEvidence(items: ResumeEvidence[], maxItems = 3): ResumeEvidence[]
 function matchSkillOrCert(
   req: JobRequirement,
   indexed: IndexedResumeLine[],
+  fullResumeText: string,
 ): RequirementMatch {
+  // Ambiguous short names (e.g. bare "AWS" with no cloud or welding context) must stay "not mentioned"
+  if (req.ambiguous) {
+    return {
+      requirement: req,
+      status: "not mentioned",
+      evidence: [],
+      note: "Unclear from the job ad whether this refers to Amazon Web Services or American Welding Society.",
+    };
+  }
+
   const entry = TERM_BY_KEY.get(req.canonicalKey);
   if (!entry) {
     return { requirement: req, status: "not mentioned", evidence: [] };
@@ -173,7 +184,7 @@ function matchSkillOrCert(
 
   const directEvidence: ResumeEvidence[] = [];
   for (const row of indexed) {
-    if (textMatchesTerm(row.line, entry)) {
+    if (textMatchesTerm(row.line, entry, fullResumeText)) {
       directEvidence.push({ section: row.section, line: row.line });
     }
   }
@@ -194,7 +205,7 @@ function matchSkillOrCert(
     const relEntry: TermEntry | undefined = TERM_BY_KEY.get(relKey);
     if (!relEntry) continue;
     for (const row of indexed) {
-      if (textMatchesTerm(row.line, relEntry)) {
+      if (textMatchesTerm(row.line, relEntry, fullResumeText)) {
         relatedEvidence.push({ section: row.section, line: row.line });
         if (!matchedRelatedLabels.includes(relEntry.label)) {
           matchedRelatedLabels.push(relEntry.label);
@@ -253,12 +264,15 @@ function computeMergedMonths(ranges: readonly DateRange[], referenceYear: number
 }
 
 /** Words that say nothing about which kind of work the years were spent in. */
-const GENERIC_SUBJECT_WORDS = new Set(["commercial", "professional", "development", "experience", "industry", "similar", "role", "field", "setting", "environment"]);
+const GENERIC_SUBJECT_WORDS = new Set([
+  "commercial", "professional", "development", "experience", "industry",
+  "similar", "role", "field", "setting", "environment", "required", "preferred",
+]);
 
 /** Whether a job says it was in the kind of work the ad counts years of, such as "nursing" for a Registered Nurse. */
-function jobMentionsSubject(job: Resume["experience"][number], subject: string): boolean {
+function jobMentionsSubject(job: Resume["experience"][number], subject: string, fullResumeText: string): boolean {
   const text = [job.role, job.company, job.summary ?? "", ...job.highlights, ...job.technologies].join("\n");
-  if (findTermsInText(subject).some((term) => textMatchesTerm(text, term))) return true;
+  if (findTermsInText(subject, subject).some((term) => textMatchesTerm(text, term, fullResumeText))) return true;
   const words = text.toLowerCase().split(/[^a-z0-9+#]+/);
   return subject
     .toLowerCase()
@@ -273,6 +287,7 @@ function jobMentionsSubject(job: Resume["experience"][number], subject: string):
 function matchYearsRequirement(
   req: JobRequirement,
   resume: Resume,
+  fullResumeText: string,
   referenceYear: number,
   referenceMonth: number,
 ): RequirementMatch {
@@ -305,7 +320,6 @@ function matchYearsRequirement(
   const totalYears = Math.round((totalMonths / 12) * 10) / 10;
 
   if (totalMonths === 0) {
-    // Has jobs, but no parseable dates
     return {
       requirement: req,
       status: "partly shown",
@@ -316,8 +330,9 @@ function matchYearsRequirement(
 
   const subject = req.yearsSubject;
   if (subject) {
-    // Years in another line of work must not count as years in this one.
-    const ranges = resume.experience.filter((job) => jobMentionsSubject(job, subject)).flatMap((job) => (job.period ? [job.period] : []));
+    const ranges = resume.experience
+      .filter((job) => jobMentionsSubject(job, subject, fullResumeText))
+      .flatMap((job) => (job.period ? [job.period] : []));
     const subjectYears = Math.round((computeMergedMonths(ranges, referenceYear, referenceMonth) / 12) * 10) / 10;
     if (subjectYears < requiredYears && totalYears >= requiredYears) {
       return {
@@ -356,10 +371,10 @@ function matchYearsRequirement(
 
 function inferEducationLevel(edu: Education): EducationLevel | null {
   const combined = [edu.degree ?? "", edu.field ?? "", edu.institution, ...edu.details].join(" ");
-  if (/\b(?:ph\.?d\.?|doctorate|doctoral|dnp|pharmd|m\.d\.|j\.d\.)\b/i.test(combined)) return "doctorate";
-  if (/\b(?:master|m\.s\.|m\.a\.|mba|msn|m\.ed\.?)\b/i.test(combined)) return "master";
-  if (/\b(?:bachelor|bsn|b\.s\.n\.?|b\.s\.|b\.a\.)\b/i.test(combined)) return "bachelor";
-  if (/\b(?:associate|adn|a\.s\.|a\.a\.s\.|a\.a\.)\b/i.test(combined)) return "associate";
+  if (/\b(?:ph\.?d\.?|doctorate|doctoral|dnp|pharmd|m\.d\.|j\.d\.|ed\.?d\.?)\b/i.test(combined)) return "doctorate";
+  if (/\b(?:master|m\.s\.|m\.a\.|mba|msn|m\.ed\.?)\b/i.test(combined) || /\b(?:MS|MA|MSc|MEd|MPH|MSW|MPA)\b/.test(edu.degree ?? "")) return "master";
+  if (/\b(?:bachelor|bsn|b\.s\.n\.?|b\.s\.|b\.a\.)\b/i.test(combined) || /\b(?:BS|BA|BSc|BBA|BFA)\b/.test(edu.degree ?? "")) return "bachelor";
+  if (/\b(?:associate|adn|a\.s\.|a\.a\.s\.|a\.a\.)\b/i.test(combined) || /\b(?:AAS|AS|AA)\b/.test(edu.degree ?? "")) return "associate";
   if (/\b(?:high\s+school|ged|diploma)\b/i.test(combined)) return "high_school";
   return null;
 }
@@ -417,12 +432,13 @@ function tokenizeForDuty(text: string): string[] {
   const raw = text
     .toLowerCase()
     .replace(/[^a-z0-9+#/\s-]/g, " ")
-    .split(/\s+/)
-    .filter((tok) => tok.length >= 3 && !STOPWORDS.has(tok));
+    .split(/[\s-]+/)
+    .filter((tok) => (tok.length >= 3 || /^\d{2,3}$/.test(tok)) && !STOPWORDS.has(tok));
 
   // Light suffix normalization so "reconciling" matches "reconciled"/"reconciliation",
-  // "administering" matches "administered", "patients" matches "patient"
+  // "lifted" matches "lift", "lbs"/"pounds" normalize to "lb", "patients" matches "patient"
   return raw.map((tok) => {
+    if (tok === "lbs" || tok === "pounds" || tok === "pound") return "lb";
     if (tok.length > 6 && tok.endsWith("ing")) return tok.slice(0, -3);
     if (tok.length > 5 && tok.endsWith("ied")) return tok.slice(0, -3) + "y";
     if (tok.length > 5 && tok.endsWith("ed")) return tok.slice(0, -2);
@@ -453,7 +469,6 @@ function matchDutyRequirement(
       if (lineTokenSet.has(dt)) {
         overlap += 1;
       } else {
-        // Prefix check for stemmed pairs like "reconcil" vs "reconciliat"
         for (const lt of lineTokenSet) {
           if (dt.length >= 5 && lt.length >= 5 && (lt.startsWith(dt) || dt.startsWith(lt))) {
             overlap += 1;
@@ -462,7 +477,7 @@ function matchDutyRequirement(
         }
       }
     }
-    if (overlap > 0) {
+    if (overlap >= 2) {
       const ratio = overlap / dutyTokens.length;
       matchedLines.push({
         evidence: { section: row.section, line: row.line },
@@ -478,15 +493,16 @@ function matchDutyRequirement(
 
   matchedLines.sort((a, b) => b.count - a.count || b.ratio - a.ratio);
 
+  // Require at least 2 meaningful words in the same line for both "shown" and "partly shown"
   if (bestOverlapCount >= 2 && (bestScore >= 0.35 || bestOverlapCount >= 3)) {
     return {
       requirement: req,
       status: "shown",
-      evidence: dedupeEvidence(matchedLines.filter((m) => m.count >= 2).map((m) => m.evidence)),
+      evidence: dedupeEvidence(matchedLines.map((m) => m.evidence)),
     };
   }
 
-  if (bestOverlapCount >= 2 || (bestOverlapCount === 1 && bestScore >= 0.25)) {
+  if (bestOverlapCount >= 2) {
     return {
       requirement: req,
       status: "partly shown",
@@ -507,6 +523,7 @@ export function compareResumeToJobAd(
   const referenceMonth = options.referenceMonth ?? (options.referenceYear === undefined ? now.getMonth() + 1 : 12);
   const { requirements, ignoredLines } = extractJobRequirements(adText);
   const indexed = indexResumeLines(resume);
+  const fullResumeText = indexed.map((r) => r.line).join("\n");
 
   const results: RequirementMatch[] = [];
   let shown = 0;
@@ -518,10 +535,10 @@ export function compareResumeToJobAd(
     switch (req.category) {
       case "skill":
       case "certificate":
-        match = matchSkillOrCert(req, indexed);
+        match = matchSkillOrCert(req, indexed, fullResumeText);
         break;
       case "years":
-        match = matchYearsRequirement(req, resume, referenceYear, referenceMonth);
+        match = matchYearsRequirement(req, resume, fullResumeText, referenceYear, referenceMonth);
         break;
       case "education":
         match = matchEducationRequirement(req, resume);

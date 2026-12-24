@@ -17,7 +17,7 @@ export interface TermEntry {
   /** Canonical keys that count as "partly shown" if this term is requested and absent. */
   relatedKeys?: readonly string[];
   /** Optional custom matcher when simple token boundaries are not enough (e.g. C, Java, Go). */
-  customMatch?: (text: string) => boolean;
+  customMatch?: (text: string, contextText?: string) => boolean;
 }
 
 function escapeRegex(value: string): string {
@@ -144,6 +144,121 @@ function matchEpicEhr(text: string): boolean {
     return /\b(?:ehr|emr|charting|clinical|patient|hospital|nursing|nurse|medical|health|clinic|care|documentation|meditech|cerner)\b/i.test(text);
   }
   return false;
+}
+
+
+const AWS_CLOUD_CUES =
+  /\b(?:amazon\s+web\s+services|cloud|ec2|s3|rds|lambda|iam|vpc|eks|ecs|cloudformation|cdk|devops|sre|terraform|kubernetes|k8s|docker|azure|gcp|google\s+cloud|linux|backend|frontend|full[- ]?stack|software|developer|engineer|microservices|typescript|javascript|python|node\.?js|java|golang|react|sql|postgres|postgresql|solutions\s+architect|sysops|api|ci\/cd|platform\s+team)\b/i;
+
+const AWS_WELDING_CUES =
+  /\b(?:american\s+welding\s+society|weld(?:er|ing|s)?|mig|tig|smaw|gmaw|gtaw|fcaw|stick\s+weld|flux[- ]?core|d1\.1|d1\.5|d1\.6|cwi|fabricat(?:ion|or|e)|steel|pipefit(?:ter|ting)|boilermaker|metalwork|metalworks|brazing|torch|grinder|blueprint|blueprints|shop\s+welder|trailer\s+frame|structural\s+steel|3g|4g|6g)\b/i;
+
+const AWS_EXPLICIT_CLOUD =
+  /\b(?:amazon\s+web\s+services|aws\s+(?:certified\s+(?:solutions\s+architect|developer|sysops|devops|cloud\s+practitioner)|lambda|ec2|s3|rds|eks|ecs|cloud|iam|cdk))\b/i;
+
+const AWS_EXPLICIT_WELDING =
+  /\b(?:american\s+welding\s+society|aws\s+(?:d1\.\d|cwi|certified\s+welder|welding|structural\s+welding))\b/i;
+
+function matchAwsCloud(text: string, contextText?: string): boolean {
+  if (AWS_EXPLICIT_CLOUD.test(text)) return true;
+  if (AWS_EXPLICIT_WELDING.test(text)) return false;
+  if (!matchesBoundaryTerm(text, "AWS")) return false;
+  if (AWS_WELDING_CUES.test(text) && !AWS_CLOUD_CUES.test(text)) return false;
+  if (AWS_CLOUD_CUES.test(text)) return true;
+  if (contextText) {
+    const hasCloud = AWS_CLOUD_CUES.test(contextText) || AWS_EXPLICIT_CLOUD.test(contextText);
+    const hasWeld = AWS_WELDING_CUES.test(contextText) || AWS_EXPLICIT_WELDING.test(contextText);
+    if (hasCloud && !hasWeld) return true;
+  }
+  return false;
+}
+
+function matchAwsWelding(text: string, contextText?: string): boolean {
+  if (AWS_EXPLICIT_WELDING.test(text)) return true;
+  if (AWS_EXPLICIT_CLOUD.test(text)) return false;
+  if (!matchesBoundaryTerm(text, "AWS")) return false;
+  if (AWS_CLOUD_CUES.test(text) && !AWS_WELDING_CUES.test(text)) return false;
+  if (AWS_WELDING_CUES.test(text)) return true;
+  if (contextText) {
+    const hasWeld = AWS_WELDING_CUES.test(contextText) || AWS_EXPLICIT_WELDING.test(contextText);
+    const hasCloud = AWS_CLOUD_CUES.test(contextText) || AWS_EXPLICIT_CLOUD.test(contextText);
+    if (hasWeld && !hasCloud) return true;
+  }
+  return false;
+}
+
+/**
+ * Returns true when bare "AWS" appears in text but neither cloud nor welding context
+ * can disambiguate it in the line or surrounding text.
+ */
+export function hasAmbiguousAws(text: string, contextText?: string): boolean {
+  if (!matchesBoundaryTerm(text, "AWS")) return false;
+  return !matchAwsCloud(text, contextText) && !matchAwsWelding(text, contextText);
+}
+
+const PLC_INDUSTRIAL_CUES =
+  /\b(?:programmable\s+logic\s+controller|allen[- ]?bradley|siemens|ladder\s+logic|scada|hmi|vfd|vfds|motor\s+control|motor\s+controls|electrician|electrical|industrial|automation|controls|troubleshoot|troubleshooting|conduit|voltage|manufacturing|maintenance|mechanic|technician|hvac|plant|machine|machinist|cnc)\b/i;
+
+const PLC_TEACHING_CUES =
+  /\b(?:teacher|teachers|teaching|classroom|student|students|curriculum|grade[- ]?level|school|iep|lesson\s+plan|professional\s+learning\s+communit|principal|instructional)\b/i;
+
+function matchPlcIndustrial(text: string, contextText?: string): boolean {
+  if (
+    matchesBoundaryTerm(text, "Programmable Logic Controller") ||
+    matchesBoundaryTerm(text, "Allen-Bradley") ||
+    matchesBoundaryTerm(text, "ladder logic")
+  ) {
+    return true;
+  }
+  if (!matchesBoundaryTerm(text, "PLC") && !matchesBoundaryTerm(text, "PLCs")) return false;
+  if (PLC_TEACHING_CUES.test(text) && !PLC_INDUSTRIAL_CUES.test(text)) return false;
+  if (PLC_INDUSTRIAL_CUES.test(text)) return true;
+  if (contextText) {
+    const hasInd = PLC_INDUSTRIAL_CUES.test(contextText);
+    const hasTeach = PLC_TEACHING_CUES.test(contextText);
+    if (hasInd && !hasTeach) return true;
+    if (hasTeach && !hasInd) return false;
+  }
+  return false;
+}
+
+const CAD_DESIGN_CUES =
+  /\b(?:autocad|solidworks|revit|drafting|drafter|blueprint|blueprints|schematic|mechanical|civil|structural|architect|3d|2d|drawing|drawings|model|modeling|cnc|machin|manufactur|design|engineer)\b/i;
+
+const CAD_MEDICAL_CUES =
+  /\b(?:coronary|artery|cardiac|cardiology|telemetry|chf|patient|patients|hospital|nurse|nursing|icu|clinical|post[- ]?op|diagnosis|911|dispatch|dispatcher)\b/i;
+
+function matchCadDesign(text: string, contextText?: string): boolean {
+  if (
+    matchesBoundaryTerm(text, "AutoCAD") ||
+    matchesBoundaryTerm(text, "SolidWorks") ||
+    matchesBoundaryTerm(text, "Computer-Aided Design")
+  ) {
+    return true;
+  }
+  if (!matchesBoundaryTerm(text, "CAD")) return false;
+  if (CAD_MEDICAL_CUES.test(text) && !CAD_DESIGN_CUES.test(text)) return false;
+  if (CAD_DESIGN_CUES.test(text)) return true;
+  if (contextText) {
+    const hasDes = CAD_DESIGN_CUES.test(contextText);
+    const hasMed = CAD_MEDICAL_CUES.test(contextText);
+    if (hasDes && !hasMed) return true;
+  }
+  return false;
+}
+
+const SAP_DOT_CUES =
+  /\b(?:dot\s+drug|drug\s+screen|drug\s+test|substance\s+abuse|fmcsa|clearinghouse|sap\s+violation|sap\s+violations)\b/i;
+
+const SAP_ERP_CUES =
+  /\b(?:erp|s\/4hana|hana|fico|abap|quickbooks|excel|accounting|finance|payroll|procurement|supply\s+chain|inventory|warehouse|software|oracle|netsuite|workday|business|train\s+you\s+on)\b/i;
+
+function matchSapErp(text: string, contextText?: string): boolean {
+  if (matchesBoundaryTerm(text, "SAP ERP") || matchesBoundaryTerm(text, "SAP S/4HANA")) return true;
+  if (!matchesBoundaryTerm(text, "SAP")) return false;
+  if (SAP_DOT_CUES.test(text) && !SAP_ERP_CUES.test(text)) return false;
+  if (contextText && SAP_DOT_CUES.test(contextText) && !SAP_ERP_CUES.test(contextText)) return false;
+  return true;
 }
 
 export const TERM_CATALOG: readonly TermEntry[] = [
@@ -306,10 +421,11 @@ export const TERM_CATALOG: readonly TermEntry[] = [
   },
   {
     key: "aws",
-    label: "AWS",
+    label: "AWS (Amazon Web Services)",
     category: "skill",
-    aliases: ["AWS", "Amazon Web Services"],
+    aliases: [],
     relatedKeys: ["azure", "gcp"],
+    customMatch: matchAwsCloud,
   },
   {
     key: "azure",
@@ -604,13 +720,14 @@ export const TERM_CATALOG: readonly TermEntry[] = [
     key: "plc",
     label: "PLC Troubleshooting",
     category: "skill",
-    aliases: ["PLC", "PLCs", "Programmable Logic Controller", "Allen-Bradley", "ladder logic"],
+    aliases: [],
+    customMatch: matchPlcIndustrial,
   },
   {
     key: "conduit_bending",
     label: "Conduit Bending (EMT/Rigid)",
     category: "skill",
-    aliases: ["conduit bending", "EMT conduit", "rigid conduit", "conduit installation"],
+    aliases: ["conduit bending", "bend conduit", "EMT conduit", "rigid conduit", "conduit installation"],
   },
   {
     key: "loto",
@@ -669,7 +786,8 @@ export const TERM_CATALOG: readonly TermEntry[] = [
     key: "sap",
     label: "SAP",
     category: "skill",
-    aliases: ["SAP", "SAP ERP", "SAP S/4HANA"],
+    aliases: [],
+    customMatch: matchSapErp,
   },
   {
     key: "salesforce",
@@ -811,15 +929,94 @@ export const TERM_CATALOG: readonly TermEntry[] = [
     category: "skill",
     aliases: ["student assessment", "formative assessment", "progress monitoring", "state testing"],
   },
+  {
+    key: "terraform",
+    label: "Terraform",
+    category: "skill",
+    aliases: ["Terraform", "HCL"],
+    relatedKeys: ["aws", "azure", "gcp"],
+  },
+  // ===================== WELDING, TRADES & HOSPITALITY (NEON-14) =====================
+  {
+    key: "aws_welding",
+    label: "AWS Welding Certification",
+    category: "certificate",
+    aliases: [],
+    customMatch: matchAwsWelding,
+  },
+  {
+    key: "mig_welding",
+    label: "MIG Welding (GMAW)",
+    category: "skill",
+    aliases: ["MIG", "MIG welding", "GMAW"],
+    relatedKeys: ["tig_welding", "stick_welding"],
+  },
+  {
+    key: "tig_welding",
+    label: "TIG Welding (GTAW)",
+    category: "skill",
+    aliases: ["TIG", "TIG welding", "GTAW"],
+    relatedKeys: ["mig_welding", "stick_welding"],
+  },
+  {
+    key: "stick_welding",
+    label: "Stick / Flux-Core Welding",
+    category: "skill",
+    aliases: ["Stick welding", "SMAW", "FCAW", "Flux-core", "Flux core"],
+    relatedKeys: ["mig_welding", "tig_welding"],
+  },
+  {
+    key: "cnc_machining",
+    label: "CNC Machining",
+    category: "skill",
+    aliases: ["CNC", "CNC machining", "CNC mill", "CNC mills", "CNC lathe", "Haas", "Fanuc"],
+  },
+  {
+    key: "cad_design",
+    label: "CAD / AutoCAD",
+    category: "skill",
+    aliases: [],
+    customMatch: matchCadDesign,
+  },
+  {
+    key: "servsafe",
+    label: "ServSafe Certification",
+    category: "certificate",
+    aliases: ["ServSafe", "ServSafe Food Handler", "ServSafe Manager", "Food Handler Card", "Food Handler Certification"],
+  },
+  {
+    key: "rf_scanner",
+    label: "RF Scanner / WMS",
+    category: "skill",
+    aliases: ["RF scanner", "RF scanners", "WMS", "Warehouse Management System"],
+  },
+  {
+    key: "drivers_license",
+    label: "Valid Driver's License",
+    category: "certificate",
+    aliases: ["driver's license", "drivers license", "valid driver's license", "valid drivers license"],
+  },
+  {
+    key: "icd10",
+    label: "ICD-10 / Medical Billing",
+    category: "skill",
+    aliases: ["ICD-10", "ICD10", "CPT coding", "medical billing", "medical coding"],
+  },
+  {
+    key: "tableau",
+    label: "Tableau",
+    category: "skill",
+    aliases: ["Tableau"],
+  },
 ];
 
 export const TERM_BY_KEY: ReadonlyMap<string, TermEntry> = new Map(
   TERM_CATALOG.map((entry) => [entry.key, entry]),
 );
 
-export function textMatchesTerm(text: string, entry: TermEntry): boolean {
+export function textMatchesTerm(text: string, entry: TermEntry, contextText?: string): boolean {
   if (entry.customMatch) {
-    return entry.customMatch(text);
+    return entry.customMatch(text, contextText);
   }
   for (const alias of entry.aliases) {
     if (matchesBoundaryTerm(text, alias)) {
@@ -829,10 +1026,10 @@ export function textMatchesTerm(text: string, entry: TermEntry): boolean {
   return false;
 }
 
-export function findTermsInText(text: string): TermEntry[] {
+export function findTermsInText(text: string, contextText?: string): TermEntry[] {
   const matched: TermEntry[] = [];
   for (const entry of TERM_CATALOG) {
-    if (textMatchesTerm(text, entry)) {
+    if (textMatchesTerm(text, entry, contextText)) {
       matched.push(entry);
     }
   }

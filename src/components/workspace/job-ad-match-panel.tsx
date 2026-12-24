@@ -212,8 +212,7 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
                 {report.ignoredLines.length > 0 ? (
                   <details className="rounded-md border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
                     <summary className="cursor-pointer font-medium text-foreground focus-visible:rounded focus-visible:outline-2">
-                      Skipped lines ({report.ignoredLines.length} benefits, boilerplate, or
-                      not-required lines)
+                      Skipped lines ({report.ignoredLines.length} non-requirement lines)
                     </summary>
                     <ul className="mt-2 space-y-1">
                       {report.ignoredLines.map((ignored, idx) => (

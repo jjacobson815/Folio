@@ -1,5 +1,5 @@
 import { classifySectionTitle } from "./sections";
-import { hasAnyDate, hasDateRange } from "./dates";
+import { findDateRange, hasAnyDate, hasDateRange, removeDateText } from "./dates";
 import { isContentLine, type SourceLine } from "./lines";
 import { roleScore } from "./roles";
 import { extractBareUrls, wordCount, type InlineLink } from "./text";
@@ -67,10 +67,17 @@ function nextContentLine(lines: readonly SourceLine[], index: number): SourceLin
 
 const TITLE_AT_EMPLOYER_RE = /^(.+?)\s+(?:at|@)\s+(\S.*)$/i;
 
+/** "Hill Bakery, Dayton, OH | 2016 - 2019" is "hill bakery": no dates, location or punctuation. */
+function employerName(text: string): string {
+  const dates = findDateRange(text);
+  const name = (dates ? removeDateText(text, dates) : text).split(/\s*[,|(]|\s+[-–—]\s+/)[0]!;
+  return name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
 /** The employer in a dated line that already names both: "Baker at Hill Bakery | 2016 - 2019". */
 function wholeHeaderEmployer(text: string): string | null {
   const match = hasDateRange(text) ? TITLE_AT_EMPLOYER_RE.exec(text) : null;
-  return match && roleScore(match[1]!) > 0 ? match[2]! : null;
+  return match && roleScore(match[1]!) > 0 ? employerName(match[2]!) : null;
 }
 
 function appendText(target: EntryLine, line: SourceLine) {
@@ -183,8 +190,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       // "Baker at Hill Bakery | 2016 - 2019" is a whole header, so an undated line flush below a bullet
       // and above it can only be that bullet's wrapped text, unless it is the same employer's own line.
       const nextEmployer = !gap && placement === "bullet" && !hasAnyDate(text) ? wholeHeaderEmployer(next?.text ?? "") : null;
-      const aboveWholeHeader = nextEmployer !== null &&
-        !nextEmployer.toLowerCase().startsWith(text.split(/\s*[,|]/)[0]!.toLowerCase());
+      const aboveWholeHeader = nextEmployer !== null && nextEmployer !== employerName(text);
       const headerEvidence = !wrapped && !aboveWholeHeader && (hasDateRange(text) || Boolean(nextDatedHeader) ||
         (!sentence && (organization.test(text) || /[,|]\s*[^,|]+,\s*[A-Z]{2}\s*$/.test(text))));
       const glyphless = mode === "experience" && !!active && headerHasDate(active) && !gap &&

@@ -1,0 +1,42 @@
+# Temporary diagnostic branch, never merge. Production source is unchanged.
+name: D67 browser copy diagnostic
+on:
+  push:
+    branches: [dot/d67-cross-browser-diagnostic]
+permissions:
+  contents: read
+jobs:
+  copy-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+      - name: Install isolated test browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/d67" --no-save playwright@1.66.1
+          node "$RUNNER_TEMP/d67/node_modules/playwright/cli.js" install --with-deps "${{ matrix.engine }}"
+      - name: Test actual production application
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3467 > server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3467/demos/folio > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3467/demos/folio > /dev/null
+          PLAYWRIGHT_JS="$RUNNER_TEMP/d67/node_modules/playwright" node diagnostics/d67-copy.cjs "${{ matrix.engine }}"

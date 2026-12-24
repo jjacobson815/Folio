@@ -8,6 +8,7 @@ import { request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { clickPointExpression, requireClickPoint } from "./folio-rehearsal-click.mjs";
 import { CancellationWitness, isOrdinaryRead } from "./folio-rehearsal-cancellation.mjs";
 
 const workspace = process.cwd();
@@ -104,7 +105,7 @@ async function visible(expression, description) {
 
 async function click(selector) {
   await visible("Boolean(" + selector + ")", selector);
-  const point = await evaluate("(()=>{const e=" + selector + ";e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
+  const point = requireClickPoint(await evaluate(clickPointExpression(selector)), selector);
   for (const type of ["mousePressed", "mouseReleased"]) {
     await call("Input.dispatchMouseEvent", { type, x: point[0], y: point[1], button: "left", clickCount: 1 });
   }

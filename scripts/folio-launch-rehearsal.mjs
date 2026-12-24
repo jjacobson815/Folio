@@ -8,6 +8,7 @@ import { request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { CancellationWitness, isOrdinaryRead } from "./folio-rehearsal-cancellation.mjs";
 
 const workspace = process.cwd();
 const host = "folio.example";
@@ -42,6 +43,8 @@ const pending = new Map();
 let nextId = 0, interceptedCheckout = 0, blocked = 0, violations = [];
 const attempts = [];
 const fileUrls = new Set();
+const cancellation = new CancellationWitness();
+const requestHandlers = new Set();
 let artifacts;
 
 async function waitFor(predicate, description, timeout = 20000) {
@@ -181,9 +184,14 @@ async function main() {
       }
       return;
     }
+    if (message.method === "Network.loadingFailed") {
+      cancellation.observe(message.params);
+      return;
+    }
     if (message.method !== "Fetch.requestPaused") return;
-    const { requestId, request } = message.params;
-    void (async () => {
+    const { requestId, request, networkId } = message.params;
+    const token = cancellation.begin(networkId, isOrdinaryRead(request, root, fileUrls));
+    const handler = (async () => {
       if (request.url === checkout && request.method === "GET") {
         interceptedCheckout++;
         await fulfill(requestId, 200, '<!doctype html><title>Fictional checkout</title><h1>Simulated purchase complete</h1><p>No transaction occurred. Synthetic test key: ' + keys.valid + '</p><a href="' + root + '/create">Open Folio editor</a>', "text/html;charset=utf-8");
@@ -202,9 +210,17 @@ async function main() {
         await call("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" });
       }
     })().catch(async error => {
-      violations.push(String(error));
+      if (await cancellation.confirmed(error, token)) {
+        console.log("Confirmed cancelled request:", request.method, request.url);
+        return;
+      }
+      violations.push(request.method + " " + request.url + ": " + String(error));
       await call("Fetch.failRequest", { requestId, errorReason: "Failed" }).catch(() => {});
+    }).finally(() => {
+      cancellation.end(token);
+      requestHandlers.delete(handler);
     });
+    requestHandlers.add(handler);
   };
   await call("Page.enable"); await call("Network.enable");
   await call("Fetch.enable", { patterns: [{ urlPattern: "*", requestStage: "Request" }] });
@@ -291,6 +307,13 @@ async function main() {
     await call("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 1, mobile: false });
     assert.ok(await evaluate("document.documentElement.scrollWidth <= 361"), "Offline mobile overflow " + theme);
     console.log("PASS local file opened offline: " + theme);
+  }
+  // Do not inspect violations while a cancellation witness is still waiting
+  // for its matching event. A stuck request is itself a rehearsal failure.
+  const settleDeadline = Date.now() + 22000;
+  while (requestHandlers.size) {
+    assert.ok(Date.now() < settleDeadline, "Intercepted requests did not settle");
+    await Promise.race([Promise.all([...requestHandlers]), pause(100)]);
   }
   assert.deepEqual(violations, [], "No intercepted request violations");
   console.log("FOLIO LAUNCH REHEARSAL PASS; rejected external requests:", blocked);

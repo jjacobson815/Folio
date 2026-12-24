@@ -1,0 +1,27 @@
+Nina Alvarez
+Full-Stack Software Engineer (Go & React)
+
+— EXPERIENCE —
+
+Full-Stack Engineer
+Loomis Freight Marketplace | Remote (Denver, CO)
+May 2022 – Present
+o Built real-time carrier bidding workflows in Go, PostgreSQL, and React, supporting 9,000+ weekly
+  freight auctions with optimistic UI updates.
+o Designed webhook retry queues and dead-letter dashboards that lowered support tickets for missed
+  dispatch notifications by 48%.
+o Pair-programmed with product designers to ship mobile-friendly bill-of-lading uploads.
+
+Software Engineer
+Redwood Scheduling Co. | Salt Lake City, UT
+Sep 2019 – Apr 2022
+o Maintained Ruby on Rails APIs and TypeScript calendar views used by 1,200 small clinics.
+o Wrote PostgreSQL migration scripts and background Sidekiq workers for SMS appointment reminders.
+
+— EDUCATION —
+University of Utah — B.S. in Software Development, 2019
+
+— TECHNICAL TOOLKIT —
+Go, Ruby on Rails, TypeScript, React, PostgreSQL, Redis, GraphQL, Docker, AWS
+
+Contact: nina.alvarez@example.com | (801) 555-0110 | Denver, CO

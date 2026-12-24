@@ -1,0 +1,20 @@
+Chloe Beauchamp
+Platform & Developer Experience Engineer
+chloe.beauchamp@example.com | (614) 555-0114 | Columbus, OH
+
+experience
+
+Platform Engineer (Buckeye Cloud Payments) [03/2023 - Present]
+1. Built internal CLI scaffolding tools in Node.js and TypeScript that cut new microservice setup from 2 days to 15 minutes.
+2. Consolidated 11 fragmented GitHub Actions workflows into versioned, SHA-pinned reusable CI templates.
+3. Maintained Bazel remote build caching, lowering median PR feedback time from 18 minutes to 5 minutes.
+
+Build & Release Engineer (Midstate Healthcare IT) [07/2020 - 02/2023]
+1. Managed artifact promotion, SBOM generation, and signed container releases across 30 production repositories.
+2. Automated staging environment spin-ups per pull request using Docker Compose and ephemeral Postgres databases.
+
+education
+The Ohio State University — B.S. in Computer Science & Engineering, 2020
+
+skills
+TypeScript, Node.js, GitHub Actions, Docker, Bazel, Go, Bash, PostgreSQL, OpenTelemetry

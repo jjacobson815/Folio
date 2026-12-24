@@ -1,0 +1,25 @@
+Kenji Watanabe
+San Jose, CA / (408) 555-0107 / kenji.watanabe@example.com
+
+EXPERIENCE
+
+Principal Firmware Engineer, Helios Robotics Corp. (2022 - Present)
+▸ Architected real-time motor control firmware in C and C++20 on STM32H7 microcontrollers running FreeRTOS.
+▸ Implemented deterministic CAN-FD telemetry and CRC-protected over-the-air bootloader updates.
+▸ Collaborated with electrical engineers during PCB bring-up using oscilloscopes, JTAG debuggers, and logic analyzers.
+
+Embedded Software Engineer, Bayview Medical Devices (2018 - 2022)
+▸ Developed IEC 62304 Class B sensor acquisition firmware for portable infusion pumps in MISRA C.
+▸ Achieved 96% unit test branch coverage using Unity and Ceedling mocks in Jenkins CI.
+▸ Reduced standby battery draw by 27% through DMA peripheral scheduling and low-power sleep modes.
+
+Firmware Engineer, Pacific Industrial Controls (2015 - 2018)
+▸ Wrote Modbus RTU and SPI drivers for industrial temperature controllers on ARM Cortex-M4 targets.
+▸ Authored Python manufacturing test fixtures used on factory assembly lines.
+
+EDUCATION
+M.S. Electrical Engineering, San Jose State University, 2015
+B.S. Computer Engineering, UC Davis, 2013
+
+SKILLS
+C, C++20, FreeRTOS, STM32, ARM Cortex-M, CAN-FD, SPI, I2C, UART, MISRA C, JTAG, Python, Git

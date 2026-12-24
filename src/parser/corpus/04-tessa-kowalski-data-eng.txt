@@ -1,0 +1,26 @@
+Tessa Kowalski
+Data Engineer
+Chicago, IL	tessa.kowalski@example.com	312.555.0104
+
+SKILLS:
+Python, SQL, Apache Spark, dbt, Snowflake, Apache Airflow, Kafka, PostgreSQL, Docker, Great Expectations
+
+PROFESSIONAL EXPERIENCE:
+
+02/2023 - Current   Senior Data Engineer, Lakefront Retail Analytics (Chicago, IL)
+* Designed incremental dbt models in Snowflake powering daily executive margin and inventory dashboards.
+* Built Kafka-to-Snowflake ingestion pipelines in Python processing 12M POS events per day with schema validation.
+* Reduced Snowflake warehouse compute costs by 29% via clustering key tuning and query pruning.
+
+06/2020 - 01/2023   Data Engineer, Midwest Parcel Exchange (Chicago, IL)
+* Orchestrated 90+ daily Airflow DAGs with automated Slack failure alerts and Great Expectations quality gates.
+* Migrated legacy SSIS jobs to PySpark on AWS Glue, cutting nightly batch runtime from 4 hours to 35 minutes.
+* Documented data lineage and column-level contracts across logistics and finance domains.
+
+08/2018 - 05/2020   Junior Analytics Engineer, Oakridge Insurance Partners (Evanston, IL)
+* Authored PostgreSQL reporting tables and Python ETL scripts supporting actuarial loss-ratio analysis.
+* Reconciled claims warehouse discrepancies against source policy systems every month-end.
+
+EDUCATION:
+M.S. in Data Science, DePaul University (2020)
+B.S. in Statistics, University of Illinois Urbana-Champaign (2018)

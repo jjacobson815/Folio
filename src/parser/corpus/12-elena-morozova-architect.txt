@@ -1,0 +1,26 @@
+Elena Morozova
+Cloud Solutions Architect
+New York, NY | 212-555-0112 | elena.morozova@example.com
+
+EXECUTIVE PROFILE
+Hands-on cloud architect translating enterprise compliance and latency goals into pragmatic Azure and AWS reference architectures.
+
+EXPERIENCE
+
+Principal Cloud Architect — Hudson Valley FinServ (New York, NY)
+Sept. 2022 – Present
+    Led cloud landing-zone design across 40 Azure subscriptions with Terraform modules and Azure Policy guardrails.
+    Designed active-active API Gateway and Cosmos DB architectures meeting sub-50ms East/West failover requirements.
+    Presented quarterly architecture review boards and FinOps cost forecasts to engineering VPs.
+
+Solutions Architect — Empire Telecom Digital (New York, NY)
+Apr. 2019 – Aug. 2022
+    Architected event-driven customer provisioning workflows on AWS EventBridge, Lambda, and DynamoDB.
+    Guided six legacy Java teams through containerization and zero-trust service-to-service mTLS rollouts.
+
+EDUCATION
+Columbia University | M.S. in Computer Science | 2016
+Stony Brook University | B.S. in Computer Science | 2014
+
+SKILLS
+Azure, AWS, Terraform, Kubernetes, Microservices, EventBridge, Cosmos DB, API Gateway, FinOps, Java, System Design

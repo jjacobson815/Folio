@@ -1,0 +1,26 @@
+Ethan Wu
+Computer Science New Graduate
+Ann Arbor, MI | (734) 555-0150 | ethan.wu@example.com | github.com/ewu-cs
+
+EDUCATION
+University of Michigan — Ann Arbor, MI
+Bachelor of Science in Computer Science, May 2026
+GPA: 3.82 / 4.00 | Dean's List (6 semesters)
+Relevant Coursework: Data Structures & Algorithms, Operating Systems, Database Management Systems, Computer Networks, Web Systems
+
+ACADEMIC PROJECTS
+
+Distributed Key-Value Store (C++, Raft Consensus) — Winter 2026
+• Implemented leader election, log replication, and snapshot compaction passing 100% of simulated partition tests.
+• Benchmarked write throughput under 3-node and 5-node cluster topologies with gRPC.
+
+Campus Transit Accessibility Map (TypeScript, React, PostgreSQL) — Fall 2025
+• Built an interactive campus shuttle tracker highlighting step-free entrances and live elevator outages.
+• Designed PostGIS spatial queries returning nearest accessible stops in under 25ms.
+
+CAMPUS LEADERSHIP
+Peer Study Group Facilitator, EECS 281 Data Structures (Sep 2024 – Apr 2026)
+• Hosted twice-weekly problem-solving sessions for 25 undergraduates covering graph algorithms and dynamic programming.
+
+TECHNICAL SKILLS
+C++, Python, TypeScript, JavaScript, SQL, React, PostgreSQL, gRPC, Linux, Git, Docker

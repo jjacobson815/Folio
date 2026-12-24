@@ -1,0 +1,32 @@
+Priya Nair
+Staff Frontend Engineer · Design Systems & Accessibility
+priya.nair@example.com · 415-555-0102 · Seattle, WA
+
+Work Experience
+---------------
+Cobalt Health Analytics — Staff Frontend Engineer
+January 2023 – Present | Seattle, WA (Hybrid)
+- Owned the React 19 and TypeScript component library consumed by 14 clinical web applications.
+- Audited WCAG 2.2 AA compliance across intake and charting flows, resolving 60+ focus-trap and contrast defects.
+- Migrated legacy Webpack builds to Vite, cutting local HMR startup from 28 seconds to 1.4 seconds.
+
+Brightleaf Commerce — Senior UI Engineer
+August 2020 – December 2022 | Seattle, WA
+- Rebuilt the multi-step checkout experience in Next.js and Tailwind CSS, lifting mobile completion by 11%.
+- Partnered with UX researchers to run A/B tests on saved-cart recovery and keyboard navigation.
+- Established Playwright visual regression gates in GitHub Actions across Chrome, Firefox, and Safari.
+
+PixelCraft Interactive — Frontend Developer
+May 2018 – July 2020 | Portland, OR
+- Developed responsive data dashboards using React, Redux Toolkit, and D3.js for retail clients.
+- Reduced initial JavaScript bundle weight by 34% via route-level code splitting and SVG sprite optimization.
+
+Education
+---------
+University of Washington — B.S., Informatics (2018)
+
+Technical Skills
+----------------
+Languages: TypeScript, JavaScript, HTML5, CSS3
+Frameworks: React, Next.js, Tailwind CSS, Storybook
+Testing & Tooling: Playwright, Vitest, Vite, GitHub Actions, Figma

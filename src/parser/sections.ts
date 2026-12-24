@@ -49,7 +49,7 @@ const SECTION_ALIASES: Record<KnownSectionKind, { strong: readonly string[]; wea
   },
   skills: {
     strong: [
-      "skills", "technical skills", "clinical skills", "technical toolkit", "core competencies", "competencies", "areas of expertise", "expertise",
+      "skills", "technical skills", "clinical skills", "trade skills", "top skills", "technical toolkit", "core competencies", "competencies", "areas of expertise", "expertise",
       "skills & tools", "skills and tools", "technical proficiencies", "proficiencies", "skill set", "skillset",
       "key skills", "core skills", "technical expertise", "tools & technologies", "tools and technologies",
       "skills & technologies", "skills and technologies", "tech stack", "technology stack", "skills & tooling",

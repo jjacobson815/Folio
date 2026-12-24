@@ -82,6 +82,10 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
   let current: RawEntry | null = null;
   let currentHeadingLevel: number | null = null;
   let gap = false;
+  /** Indentation of the current entry's first line: its siblings start in the same column. */
+  let entryIndent = 0;
+  /** True while bullets without a printed marker are being collected. */
+  let glyphlessRun = false;
 
   /** True when the active entry's title came from a top-level bullet ("- **Nebula** — …"). */
   let startedByBullet = false;
@@ -89,6 +93,8 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
     const entry: RawEntry = { header: [toEntryLine(line)], body: [], bullets: [], line: line.number };
     entries.push(entry);
     current = entry;
+    entryIndent = line.indent;
+    glyphlessRun = false;
     currentHeadingLevel = line.kind === "heading" ? line.level : null;
     startedByBullet = line.kind === "bullet";
     return entry;
@@ -133,6 +139,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       } else {
         ensure(line).bullets.push(toEntryLine(line));
         placement = "bullet";
+        glyphlessRun = false;
       }
     } else {
       const text = line.text;
@@ -160,8 +167,12 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       const next = nextContentLine(lines, index);
       const nextDatedHeader = next?.kind === "text" && hasDateRange(next.text);
       const organization = /\b(?:inc|llc|ltd|limited|corp|corporation|company|co|group|hospital|schools?|university|college|logistics|services|systems|solutions|partners|agency|bank|clinic)\.?(?=\s*(?:$|[,|]))/i;
-      const headerEvidence = hasDateRange(text) || Boolean(nextDatedHeader) ||
-        (!sentence && (organization.test(text) || /[,|]\s*[^,|]+,\s*[A-Z]{2}\s*$/.test(text)));
+      // A wrapped line can end in an organization word ("billing systems") or sit just above
+      // the next dated job. Headers start a new column-aligned line, and not in lowercase.
+      const wrapped = !gap && (placement === "bullet" || placement === "body") &&
+        (/^[a-z(&%$]/.test(text) || line.indent > entryIndent);
+      const headerEvidence = !wrapped && (hasDateRange(text) || Boolean(nextDatedHeader) ||
+        (!sentence && (organization.test(text) || /[,|]\s*[^,|]+,\s*[A-Z]{2}\s*$/.test(text))));
       const glyphless = mode === "experience" && !!active && headerHasDate(active) && !gap &&
         !meta && !headerEvidence && action(text) && (line.indent >= 2 || placement === "bullet" || anotherAction());
 
@@ -178,9 +189,10 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
           (hasDateRange(text) || nextDatedHeader) && !sentence) {
         start(line);
         placement = "header";
-      } else if (glyphless) {
+      } else if (glyphless || (glyphlessRun && !gap && placement === "bullet" && sentence && !isContinuation(line))) {
         active.bullets.push(toEntryLine(line));
         placement = "bullet";
+        glyphlessRun = true;
       } else if (!gap && placement === "bullet" && lastBullet && isContinuation(line) &&
           !(mode === "experience" && headerEvidence)) {
         appendText(lastBullet, line);

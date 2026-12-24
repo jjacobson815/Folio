@@ -1,4 +1,4 @@
-import { isLocationLike } from "./contact";
+import { isLocationLike, US_STATE_NAMES } from "./contact";
 import { findDateRange, removeDateText, type DateMatch } from "./dates";
 import { explodeBulletEntries, groupEntries, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
 import { isContentLine, type SourceLine } from "./lines";
@@ -64,6 +64,10 @@ function looksLikeOrganization(text: string): boolean {
   const value = peelQualifier(text).value;
   return wordCount(value) >= 2 && ORGANIZATION_ENDING.test(value);
 }
+
+/** "Employer, City, ST" or "Employer, City, State name". */
+const STATE_NAME = [...US_STATE_NAMES].map((name) => name.replace(/\b[a-z]/g, (letter) => letter.toUpperCase())).join("|");
+const EMPLOYER_CITY_REGION = new RegExp(String.raw`^(.+?),\s*([^,]+,\s*(?:[A-Z]{2}|${STATE_NAME}))$`);
 
 function employmentTypeOf(text: string): EmploymentType | null {
   const trimmed = text.trim();
@@ -220,7 +224,7 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
     }
     // A separate title line followed by "Employer, City, ST" is not a three-part
     // location. Peel the city/region suffix before the whole-line location heuristic.
-    const employerLocation: RegExpExecArray | null = !location ? /^(.+?),\s*([^,]+,\s*[A-Z]{2})$/.exec(part) : null;
+    const employerLocation: RegExpExecArray | null = !location ? EMPLOYER_CITY_REGION.exec(part) : null;
     if (employerLocation && !/^[A-Z]{2},/.test(employerLocation[2] ?? "") && isLocationLike(employerLocation[2] ?? "")) {
       location = employerLocation[2]!.trim();
       remaining.push(employerLocation[1]!.trim());
@@ -248,6 +252,16 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
     const suffix: ReturnType<typeof peelLocationSuffix> = location ? { value: peeled.value, location: null } : peelLocationSuffix(peeled.value);
     location ??= suffix.location;
     remaining.push(suffix.value);
+  }
+
+  // "Cook at Riverside Diner" names both, even when other header lines follow it.
+  const namedAt = remaining.length > 1 ? /^(.+?)\s+(?:at|@)\s+(.+)$/i.exec(remaining[0]!) : null;
+  if (namedAt && roleScore(namedAt[1]!) > 0) {
+    role = trimDecorations(namedAt[1]!);
+    const peeled = peelQualifier(trimDecorations(namedAt[2]!));
+    company = peeled.value;
+    location ??= peeled.location;
+    employmentType ??= peeled.type;
   }
 
   // A compound title is opaque when another header already supplies the

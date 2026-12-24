@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { parseResume } from "./index";
+
+const resume = (experience: string) =>
+  `Dana Example\nDayton, OH | dana@example.com\n\nExperience\n${experience}\n\nEducation\nWright State University, 2012\n`;
+const jobs = (experience: string) =>
+  parseResume(resume(experience)).resume.experience.map((job) => [job.role, job.company, job.location, job.highlights]);
+
+describe("wrapped bullets next to job headers", () => {
+  it.each([
+    ["indented", "- Led a group of five people\n  working on billing systems"],
+    ["flush left", "- Led a group of five people\nworking on billing systems"],
+    ["indented capitals", "- Moved patients between wards at\n  Oakridge Hospital"],
+  ])("keeps an %s line that ends in an organization word in its bullet", (_, bullet) => {
+    const text = bullet.slice(2).replace(/\n\s*/, " ");
+    expect(jobs(`Team Lead | Orbit | 2015 - 2019\n${bullet}\n- Wrote internal guides`)).toEqual([
+      ["Team Lead", "Orbit", null, [text, "Wrote internal guides"]],
+    ]);
+  });
+
+  it.each(["\n", "\n\n"])("keeps a wrapped last bullet above the next dated job (separator %j)", (separator) => {
+    expect(jobs(`Cook | Riverside Diner | 2020 - Present\n- Cooked breakfast for two hundred\nguests every weekend${separator}Baker | Hill Bakery | 2016 - 2019\n- Baked bread`)).toEqual([
+      ["Cook", "Riverside Diner", null, ["Cooked breakfast for two hundred guests every weekend"]],
+      ["Baker", "Hill Bakery", null, ["Baked bread"]],
+    ]);
+  });
+
+  it("does not turn the last unmarked sentence into the next job's employer", () => {
+    expect(jobs("Engineer | Northwind Labs | 2019 - Present\nBuilt payment tools used by partners across several regions.\nReduced page load time by half.\n\nTeam Lead | Orbit | 2015 - 2019\n- Wrote internal guides")
+      .map((job) => job.slice(0, 2))).toEqual([["Engineer", "Northwind Labs"], ["Team Lead", "Orbit"]]);
+  });
+});
+
+describe("employer lines with a full state name", () => {
+  it.each(["OR", "Oregon"])("separates the employer from Portland, %s", (state) => {
+    expect(jobs(`Teacher, Grade 4\nLincoln Elementary, Portland, ${state}\n2017 - 2023\n- Taught reading`)).toEqual([
+      ["Teacher, Grade 4", "Lincoln Elementary", `Portland, ${state}`, ["Taught reading"]],
+    ]);
+  });
+});
+
+it("reads 'title at employer' when more header lines follow", () => {
+  expect(jobs("Line Cook at Riverside Diner (2020 - Present)\nDayton, OH\n- Cooked breakfast")).toEqual([
+    ["Line Cook", "Riverside Diner", "Dayton, OH", ["Cooked breakfast"]],
+  ]);
+});

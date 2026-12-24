@@ -1,3 +1,4 @@
+import { plainDegreeNames } from "./degree-names";
 import type { DateRange, Education, Resume } from "@/parser/types";
 import {
   findCounts,
@@ -13,7 +14,7 @@ import {
   type LineClaims,
   type ReferenceDate,
 } from "./claims";
-import { extractJobRequirements } from "./extract-ad";
+import { extractJobRequirements, UNNAMED_FIELD } from "./extract-ad";
 import { onlyPlainEntries } from "./listed";
 import { findTermsInText, matchesBoundaryTerm, TERM_BY_KEY, textMatchesTerm, type TermEntry } from "./synonyms";
 import type {
@@ -442,7 +443,15 @@ function matchYearsRequirement(
   }
 
   const subject = req.yearsSubject;
-  if (subject) {
+  if (subject && UNNAMED_FIELD.test(subject) && totalYears >= requiredYears) {
+    return {
+      requirement: req,
+      status: "partly shown",
+      evidence: dedupeEvidence(jobEvidence),
+      note: `About ${totalYears} years listed in all. The ad asks for ${subject}, so check which of these jobs count.`,
+    };
+  }
+  if (subject && !UNNAMED_FIELD.test(subject)) {
     const yearsIn = (part: string) => {
       const jobs = resume.experience.filter((job) => jobMentionsSubject(job, part, context));
       const months = computeMergedMonths(jobs.flatMap((job) => (job.period ? [job.period] : [])), referenceYear, referenceMonth);
@@ -495,10 +504,10 @@ function matchYearsRequirement(
 
 function inferEducationLevel(edu: Education): EducationLevel | null {
   // The school's name counts only when the reader found no degree and may have left it there.
-  const degree = [edu.degree ?? "", edu.field ?? "", ...(edu.degree ? [] : [edu.institution, ...edu.details])].join(" ");
+  const degree = plainDegreeNames([edu.degree ?? "", edu.field ?? "", ...(edu.degree ? [] : [edu.institution, ...edu.details])].join(" "));
   if (/\b(?:ph\.?d\.?|doctorate|doctoral|dnp|pharmd|m\.d\.|j\.d\.|ed\.?d\.?)(?!\w)/i.test(degree)) return "doctorate";
-  if (/\b(?:master|m\.s\.|m\.a\.|mba|msn|m\.ed\.?)(?!\w)|\bmaster['’]?s\b/i.test(degree) || /\b(?:MS|MA|MSc|MEd|MPH|MSW|MPA)\b/.test(degree)) return "master";
-  if (/\b(?:bachelor|bsn|b\.s\.n\.?|b\.s\.|b\.a\.)(?!\w)|\bbachelor['’]?s\b/i.test(degree) || /\b(?:BS|BA|BSc|BBA|BFA)\b/.test(degree)) return "bachelor";
+  if (/\b(?:master|m\.s\.|m\.a\.|mba|msn|m\.ed\.?)(?!\w)|\bmaster['’]?s\b/i.test(degree) || /\b(?:MS|MA|MSc|MEd|MPH|MSW|MPA|MEng|MTech|MFA)\b/.test(degree)) return "master";
+  if (/\b(?:bachelor|bsn|b\.s\.n\.?|b\.s\.|b\.a\.)(?!\w)|\bbachelor['’]?s\b/i.test(degree) || /\b(?:BS|BA|BSc|BBA|BFA|BEng|BTech|BEd|BCom)\b/.test(degree)) return "bachelor";
   if (/\b(?:associate|adn|a\.s\.|a\.a\.s\.|a\.a\.)(?!\w)|\bassociate['’]?s\b/i.test(degree) || /\b(?:AAS|AS|AA)\b/.test(degree)) return "associate";
   if (/\b(?:high\s+school|ged|diploma)\b/i.test([degree, edu.institution, ...edu.details].join(" "))) return "high_school";
   return null;

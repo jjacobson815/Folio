@@ -1,3 +1,4 @@
+import { plainDegreeNames } from "./degree-names";
 import { findTermsInText, hasAmbiguousAws, type TermEntry } from "./synonyms";
 import type {
   EducationLevel,
@@ -113,7 +114,7 @@ function splitSentences(line: string): string[] {
     return `__PROT_${idx}__`;
   };
 
-  const protectedText = line
+  const protectedText = plainDegreeNames(line)
     // Dotted tech / standard names
     .replace(/\b(?:Node|Next|Vue|Nuxt|Express|React|Angular|Ember|Three|D3|Chart)\.js\b/gi, protect)
     .replace(/\bASP\.NET\b|\.NET\b/gi, protect)
@@ -182,6 +183,24 @@ interface YearsMatch {
   label: string;
 }
 
+/** "a similar role", "a related field": the ad doesn't say which jobs count. */
+export const UNNAMED_FIELD =
+  /^(?:(?:an?|the|same|or|similar|related|relevant|comparable|equivalent|applicable)\s+)+(?:\w+\s+)?(?:roles?|fields?|positions?|jobs?|capacity|environments?|settings?|industry|industries|sectors?|areas?|disciplines?|work)$/i;
+
+/** Says how the years were worked, not what they were spent on. */
+const PLAIN_EXPERIENCE =
+  /^(?:(?:of|in|with|experience|or\s+more|and\s+above|relevant|related|professional|recent|direct|work|working|required|preferred|minimum|prior|previous|proven|demonstrated|progressive|verifiable|solid|strong|paid|full[- ]time|part[- ]time|hands[- ]on)(?:\s+|$))+$/i;
+
+/** What comes after "experience": "working in nursing", "managing warehouse staff", "at a law firm". */
+const FIELD_AFTER_EXPERIENCE =
+  /\b(\d{1,2})\s*(?:\+|(?:to|-|–)\s*\d{1,2})?\s*years?\b[^,;.()]{0,40}?\bexperience(?:\s+(?:required|preferred|minimum))?\s+(?:(?:working|operating|serving|employed)(?:\s+(?:in|within|with|as|at|on|for|under|around|across))?|in|within|with|as|at|on|for|under|around|across|(?=(?!(?:including|preferring|being|pertaining|relating|according)\b)[a-z]{2,}ing\b))(?:\s+|(?<=\s))(?:(?:an?|the)\s+)?([A-Za-z][A-Za-z0-9.+#/&\s-]{1,60}?)(?=\s*(?:,|;|\.(?:\s|$)|\(|$|(?:is\s+)?(?:required|preferred|minimum)\b))/i;
+
+/** "the nursing field" asks for nursing; "a similar field" keeps its words, since they name no field. */
+function plainField(text: string): string {
+  const field = text.trim().replace(/^(?:an?|the)\s+/i, "");
+  return UNNAMED_FIELD.test(field) ? field : field.replace(/\s+(?:field|industry|sector)$/i, "");
+}
+
 function extractYears(original: string): YearsMatch | null {
   const clause = normalizeYearWords(original);
   // Exclude pay-per-year or school/fiscal year phrasing
@@ -205,6 +224,16 @@ function extractYears(original: string): YearsMatch | null {
     /^(?:at\s+least\s+|minimum\s+(?:of\s+)?)?(\d{1,2})\s*\+?\s*years?(?:\s+(?:required|minimum))?$/i,
   ];
 
+  // A field that the ad names must never turn into "any job counts".
+  const after = FIELD_AFTER_EXPERIENCE.exec(clause);
+  const afterYears = Number.parseInt(after?.[1] ?? "", 10);
+  const field = plainField(after?.[2] ?? "");
+  const named: YearsMatch | null =
+    field && !PLAIN_EXPERIENCE.test(field) && afterYears > 0 && afterYears <= 30
+      ? { years: afterYears, subject: field, label: `${afterYears}+ years of experience: ${field}` }
+      : null;
+
+  let general: YearsMatch | null = null;
   for (const pat of patterns) {
     const m = pat.exec(clause);
     if (!m) continue;
@@ -216,20 +245,15 @@ function extractYears(original: string): YearsMatch | null {
     let subject = (m[2] ?? "")
       .trim()
       .replace(/\s+(?:experience|required|preferred|minimum|or\s+more)$/i, "")
+      .replace(/^(?:[a-z-]+\s+){0,3}experience\s+(?:in|with|as(?:\s+an?)?)\s+/i, "")
       .trim();
-    if (
-      /^(?:of|in|with|experience|or\s+more|and\s+above|relevant|related|professional|recent|direct|work|required|preferred|minimum)$/i.test(
-        subject,
-      )
-    ) {
-      subject = "";
-    }
-    const label = subject
-      ? `${years}+ years of ${subject} experience`
-      : `${years}+ years of experience`;
-    return { years, subject: subject || undefined, label };
+    subject = PLAIN_EXPERIENCE.test(subject) ? "" : plainField(subject);
+    if (named && /\bexperience\b/i.test(subject)) return named;
+    if (subject) return { years, subject, label: `${years}+ years of ${subject} experience` };
+    // "3 years of experience in nursing": a later pattern may still find what the experience has to be in.
+    general ??= { years, label: `${years}+ years of experience` };
   }
-  return null;
+  return named ?? general;
 }
 
 interface EducationMatch {
@@ -240,7 +264,7 @@ interface EducationMatch {
 
 function extractEducationList(clause: string): EducationMatch[] {
   // Guard against "Master Electrician", "MS Office/Excel/Word", "Boston, MA"
-  const scrubbed = clause
+  const scrubbed = plainDegreeNames(clause)
     .replace(/\bmaster\s+(?:electrician|plumber|technician|mechanic|schedule|calendar|class|key|plan)\b/gi, " ")
     .replace(/\bMS\s+(?:Office|Excel|Word|PowerPoint|Project|Teams|Outlook|SQL|Windows|Access|Visio|365)\b/gi, " ")
     .replace(/,\s*MA\b/g, " ");
@@ -263,13 +287,13 @@ function extractEducationList(clause: string): EducationMatch[] {
       level: "master",
       display: "Master's degree",
       regex: /\b(?:master(?:'s|s)?\s+degree|m\.s\.|m\.a\.|mba|msn|m\.ed\.?|master\s+of\s+[A-Za-z\s]{2,28})(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36}))?/gi,
-      caseSensitiveRegex: /\b(?:MS|MA|MSc|MEd|MPH|MSW|MPA)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36})|\s+degree\b|\/(?:BS|BA|PhD)\b)/g,
+      caseSensitiveRegex: /\b(?:MS|MA|MSc|MEd|MPH|MSW|MPA|MEng|MTech)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36})|\s+degree\b|\/(?:BS|BA|PhD)\b)/g,
     },
     {
       level: "bachelor",
       display: "Bachelor's degree",
       regex: /\b(?:bachelor(?:'s|s)?\s+degree|bsn|b\.s\.n\.?|b\.s\.|b\.a\.|bachelor\s+of\s+(?:science|arts|nursing|education|business)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36}))?)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36}))?/gi,
-      caseSensitiveRegex: /\b(?:BS|BA|BSc|BBA|BFA)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36})|\s+degree\b|\/(?:BA|BS|MS)\b|\s+(?:required|preferred)\b)/g,
+      caseSensitiveRegex: /\b(?:BS|BA|BSc|BBA|BFA|BEng|BTech|BEd|BCom)(?:(?=\s*(?:,|\/|or\b)\s*(?:an?\s+)?(?:MS|MA|MSc|MBA|MEng|MEd)\b)|\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36})|\s+degree\b|\/(?:BA|BS|MS)\b|\s+(?:required|preferred)\b)/g,
     },
     {
       level: "associate",

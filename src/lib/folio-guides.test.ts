@@ -88,4 +88,24 @@ describe("NEON-4 / NEON-7 Folio guides registry", () => {
     expect(guideBodyText("turn-resume-into-portfolio-website")).toContain(LIVE_PRIVACY_SENTENCE);
     expect(guideBodyText("portable-portfolio-own-your-html")).toContain(LIVE_PRIVACY_SENTENCE);
   });
+  it("D52: gives host-specific upload steps, a public-link check, and a conditional embed", () => {
+    const body = guideBodyText("host-single-html-portfolio-free");
+    for (const text of [
+      "https://docs.netlify.com/start/quickstarts/netlify-drop-quickstart/",
+      "https://developers.cloudflare.com/pages/get-started/direct-upload/",
+      "https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site",
+      "https://support.google.com/sites/answer/90569",
+      "index.html at its root",
+      "1,000 files per browser drag-and-drop upload",
+      "select production rather than preview",
+      "Allow up to ten minutes",
+      "verify the link in a signed-out window",
+      "Some hosts disallow embedding",
+      "add a normal link instead",
+    ]) expect(body).toContain(text);
+    expect(body).not.toContain("Refresh after a minute or two");
+    expect(body).not.toContain("moving to another host takes two minutes");
+    expect(body).not.toContain("drop that folder onto GitHub Pages");
+  });
+
 });

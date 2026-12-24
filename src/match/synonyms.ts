@@ -263,7 +263,22 @@ function matchSapErp(text: string, contextText?: string): boolean {
   return true;
 }
 
+/** Spoken languages. "Italian restaurant" and "French toast" are not one. */
+const SPOKEN_LANGUAGES: readonly TermEntry[] = [
+  "Spanish", "French", "German", "Italian", "Portuguese", "Mandarin", "Cantonese", "Arabic", "Vietnamese",
+  "Korean", "Japanese", "Tagalog", "Russian", "Hindi", "Polish", "Haitian Creole", "American Sign Language",
+].map((language) => {
+  const names = language === "American Sign Language" ? "American Sign Language|ASL" : language;
+  const pattern = new RegExp(
+    `(?<![\\w-])(?:${names})(?![\\w-])(?!\\s+(?:restaurants?|cuisine|food|cooking|bistro|bakery|toast|pastr\\w+|wines?|cars?|market|branch|office|clients?|history|art|companies|company))`,
+    // "Polish" is also a verb.
+    language === "Polish" ? "" : "i",
+  );
+  return { key: `language_${language.toLowerCase().replace(/ /g, "_")}`, label: language, category: "skill" as const, aliases: names.split("|"), customMatch: (text: string) => pattern.test(text) };
+});
+
 export const TERM_CATALOG: readonly TermEntry[] = [
+  ...SPOKEN_LANGUAGES,
   // ===================== SOFTWARE =====================
   {
     key: "javascript",

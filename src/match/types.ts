@@ -93,4 +93,5 @@ export interface CompareOptions {
   referenceYear?: number;
   /** Month (1-12) that goes with it. Defaults to the current month, or December when only a year is given. */
   referenceMonth?: number;
+  referenceDay?: number;
 }

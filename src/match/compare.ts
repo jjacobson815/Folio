@@ -2,7 +2,10 @@ import type { DateRange, Education, Resume } from "@/parser/types";
 import {
   findCounts,
   findQuantities,
+  claimsSkill,
   isBareEntry,
+  mayHaveLasted,
+  meetsCount,
   meetsQuantity,
   readClaims,
   saysPersonHoldsIt,
@@ -65,7 +68,7 @@ function formatPeriod(period: DateRange | null): string {
   return start || end;
 }
 
-const WISH_HEADING = /\b(?:interests?|hobb(?:y|ies)|goals?|objectives?|wish|learning)\b/i;
+const WISH_HEADING = /\b(?:interests?|hobb(?:y|ies)|goals?|objectives?|wish|want|learn(?:ing)?|studying|upcoming|planned|future|next)\b/i;
 const REFERENCES_HEADING = /^\W*references?\b/i;
 
 /**
@@ -217,6 +220,18 @@ function namesOwnCredential(row: IndexedResumeLine, entry: TermEntry, fullResume
   return row.claimed.split(/[.;](?=\s|$)/).some((sentence) => textMatchesTerm(sentence, entry, fullResumeText) && saysPersonHoldsIt(sentence));
 }
 
+/** Whether a line shows that the person has a skill, not only that the word appears in it. */
+function namesOwnSkill(row: IndexedResumeLine, entry: TermEntry, fullResumeText: string): boolean {
+  if (row.isTitle || row.section === "Headline") return true;
+  if (!row.isWorkLine && row.section !== "Résumé text") return true;
+  if (row.section === "Résumé text" && isBareEntry(row.claimed)) return true;
+  if (row.section !== "Summary" && row.section !== "Résumé text" && row.section !== "Experience" && row.section !== "Projects" && isBareEntry(row.claimed)) return true;
+  const isWorkBullet = row.section === "Experience" || row.section === "Projects";
+  // Judged on the whole sentence, because what weakens it may already be left out of the claimed part.
+  const whole = row.raw.split(/[.;!?](?=\s|$)/);
+  return row.claimed.split(/[.;!?](?=\s|$)/).some((sentence, i) => textMatchesTerm(sentence, entry, fullResumeText) && claimsSkill(whole[i] ?? sentence, isWorkBullet));
+}
+
 function matchSkillOrCert(
   req: JobRequirement,
   indexed: IndexedResumeLine[],
@@ -248,7 +263,7 @@ function matchSkillOrCert(
   for (const row of indexed) {
     const evidence = { section: row.section, line: row.line };
     const fromList = row.section === "Skills" || row.section === "Certifications";
-    if (textMatchesTerm(row.claimed, entry, fullResumeText) && !(remarked && fromList) && (req.category !== "certificate" || namesOwnCredential(row, entry, fullResumeText))) {
+    if (textMatchesTerm(row.claimed, entry, fullResumeText) && !(remarked && fromList) && (req.category === "certificate" ? namesOwnCredential(row, entry, fullResumeText) : namesOwnSkill(row, entry, fullResumeText))) {
       found.claimed.push(evidence);
     } else if (textMatchesTerm(row.mentioned, entry, fullResumeText)) {
       found.mentioned.push(evidence);
@@ -356,7 +371,10 @@ function jobMentionsSubject(
   need: "every" | "some" = "every",
 ): boolean {
   const { adText, fullResumeText, now } = context;
-  const text = [job.role, job.summary ?? "", ...job.highlights, listedTechnologies(job.technologies, [job.role, job.summary ?? "", ...job.highlights]).join(", ")].map((line) => readClaims(line, now).claimed).join("\n");
+  const text = [job.role, job.summary ?? "", ...job.highlights, listedTechnologies(job.technologies, [job.role, job.summary ?? "", ...job.highlights]).join(", ")]
+    .filter((line, i) => i === 0 || mayHaveLasted(line))
+    .map((line) => readClaims(line, now).claimed)
+    .join("\n");
   const terms = findTermsInText(subject, adText);
   if (terms.length > 0) return terms[need]((term) => textMatchesTerm(text, term, fullResumeText));
   const words = text.toLowerCase().split(/[^a-z0-9+#]+/);
@@ -600,7 +618,8 @@ function matchDutyRequirement(
   indexed: IndexedResumeLine[],
 ): RequirementMatch {
   const asked = findQuantities(req.label);
-  const dutyTokens = Array.from(new Set(tokenizeForDuty(withoutQuantities(req.label))));
+  // Counts are compared on their own: 12 employees are an answer to 10.
+  const dutyTokens = Array.from(new Set(tokenizeForDuty(withoutQuantities(req.label)))).filter((token) => !/^\d+$/.test(token));
   if (dutyTokens.length === 0) {
     return { requirement: req, status: "not mentioned", evidence: [] };
   }
@@ -611,7 +630,7 @@ function matchDutyRequirement(
     const { count, hasAction } = dutyOverlap(dutyTokens, row.mentioned);
     const quantities = findQuantities(row.mentioned);
     const counts = findCounts(row.mentioned);
-    const countsMet = findCounts(req.label).every((count) => counts.some((shown) => shown >= count));
+    const countsMet = findCounts(req.label).every((count) => meetsCount(counts, count));
     const met = asked.filter((quantity) => meetsQuantity(quantities, quantity)).length;
     const sameUnit = asked.filter((quantity) => quantities.some((shown) => shown.unit === quantity.unit)).length;
     // At least two things in common on one line, or nothing is claimed at all.
@@ -652,7 +671,8 @@ export function compareResumeToJobAd(
   const referenceYear = options.referenceYear ?? today.getFullYear();
   const referenceMonth = options.referenceMonth ?? (options.referenceYear === undefined ? today.getMonth() + 1 : 12);
   const { requirements, ignoredLines } = extractJobRequirements(adText);
-  const now = { year: referenceYear, month: referenceMonth };
+  const referenceDay = options.referenceDay ?? (options.referenceYear === undefined && options.referenceMonth === undefined ? today.getDate() : undefined);
+  const now: ReferenceDate = { year: referenceYear, month: referenceMonth, ...(referenceDay === undefined ? {} : { day: referenceDay }) };
   const lines = indexResumeLines(resume);
   const known = lines.map((row) => row.line.toLowerCase()).join("\n");
   // Names of people, employers and schools prove nothing: "Java Coffee House" is not Java.

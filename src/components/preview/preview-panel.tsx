@@ -1,12 +1,12 @@
 "use client";
 
-import { Lock, Monitor, Smartphone, Tablet } from "lucide-react";
+import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { memo, type ReactNode } from "react";
 import { EmptyPortfolio } from "@/components/portfolio/empty-portfolio";
 import { PortfolioView } from "@/components/portfolio/portfolio-view";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { cn, vanityDomain } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { EditJobControl } from "@/components/workspace/job-editor";
 import type { ParseResult } from "@/parser";
 import { usePortfolioStore, type PreviewDevice } from "@/store/portfolio-store";
@@ -25,15 +25,11 @@ const FRAME_WIDTH: Record<PreviewDevice, string> = {
 
 function SyncIndicator({ isStale }: { isStale: boolean }) {
   return (
-    <span role="status" aria-live="polite" className="relative inline-flex h-6 items-center text-xs font-medium">
-      {/* The "Updating" label only appears if a render is pending for >150ms, so fast typing never flickers. */}
-      <span className={cn("inline-flex items-center gap-1.5 text-success transition-opacity duration-200", isStale ? "opacity-0" : "opacity-100")}>
-        <span className="size-1.5 animate-pulse-ring rounded-full bg-current" />
-        Live
-      </span>
+    <span role="status" aria-live="polite" className="inline-flex h-6 items-center text-xs font-medium">
+      {/* Only show a visible indicator while a render is pending for >150ms; never claim "Live". */}
       <span
         className={cn(
-          "absolute inset-y-0 left-0 inline-flex items-center gap-1.5 whitespace-nowrap text-muted-foreground transition-opacity",
+          "inline-flex items-center gap-1.5 whitespace-nowrap text-muted-foreground transition-opacity",
           isStale ? "opacity-100 delay-150 duration-200" : "opacity-0 duration-100",
         )}
       >
@@ -77,18 +73,12 @@ export const PreviewPanel = memo(function PreviewPanel({ result, isStale, editJo
 
   return (
     <section
-      aria-label="Live portfolio preview"
+      aria-label="Portfolio preview"
       className="flex h-full min-h-0 w-full flex-col bg-canvas bg-[radial-gradient(var(--canvas-dot)_1px,transparent_1px)] bg-size-[20px_20px] print:block print:h-auto print:bg-none"
     >
       <div className="flex h-12 shrink-0 items-center gap-3 border-b bg-background/70 px-3 backdrop-blur sm:px-4 print:hidden">
-        <div aria-hidden="true" className="hidden gap-1.5 md:flex">
-          <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-          <span className="size-2.5 rounded-full bg-[#febc2e]" />
-          <span className="size-2.5 rounded-full bg-[#28c840]" />
-        </div>
-        <div className="flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md bg-muted px-3 text-xs text-muted-foreground md:max-w-80 md:flex-none md:grow">
-          <Lock aria-hidden="true" className="size-3 shrink-0" />
-          <span className="truncate">{vanityDomain(result.resume.basics.name)}</span>
+        <div className="flex h-7 min-w-0 items-center rounded-md bg-muted px-2.5 text-xs font-medium text-muted-foreground">
+          <span className="truncate">Preview, not published</span>
         </div>
         <div className="ml-auto flex items-center gap-3">
           <SyncIndicator isStale={isStale} />

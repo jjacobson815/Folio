@@ -31,7 +31,7 @@ function looksLikeName(text: string, isHeading: boolean): boolean {
 
 // Recognise common explicit name adornments without treating an arbitrary header
 // (a job title, address or URL) as a name. Credentials are not part of the name.
-const POST_NOMINAL_RE = /^(?:CPhT|PharmD|[A-Z][A-Z0-9]{1,11}(?:v\d+)?|(?:[A-Z]\.){2,}|(?:Ph|Ed|M|B|D)\.?(?:D|Sc|S|A|Phil)\.?)$/;
+const POST_NOMINAL_RE = /^(?:CPhT|PharmD|M\.Ed\.|[A-Z][A-Z0-9]{1,11}(?:v\d+)?|(?:[A-Z]\.){2,}|(?:Ph|Ed|M|B|D)\.?(?:D|Sc|S|A|Phil)\.?)$/;
 const GENERATIONAL_SUFFIX_RE = /^(?:Jr\.?|Sr\.?|I{2,3}|IV|V)$/i;
 
 function explicitName(text: string, isHeading: boolean): string | null {
@@ -205,10 +205,25 @@ export function parseStructuredText(source: string): StructuredParse {
   );
 
   const projects = byKind("projects").flatMap((section) => interpretEntrySection(section, "projects").map(interpretProject));
-  const education = byKind("education").flatMap((section) => interpretEntrySection(section, "education").map(interpretEducation));
+  const educationSections = byKind("education");
+  const educationCredentials: RawSection[] = [];
+  const education = educationSections.flatMap(section => {
+    const combined = /\beducation\s*&\s*(?:certifications|qualifications)\b/i.test(section.title);
+    return interpretEntrySection(section, "education").flatMap(entry => {
+      // Preserve explicitly labelled professional credentials from a combined
+      // section without falsely representing them as academic institutions.
+      const first = entry.header[0]?.text ?? "";
+      if (combined && (/^Member(?:ship)? of\b/i.test(first) || /\bCertified(?:\s*\(|\s*$)/i.test(first))) {
+        const numbers = new Set([...entry.header, ...entry.body, ...entry.bullets].map(line => line.line));
+        educationCredentials.push({ ...section, kind: "certifications", lines: section.lines.filter(line => numbers.has(line.number)) });
+        return [];
+      }
+      return [interpretEducation(entry)];
+    });
+  });
 
   const skillGroups: Array<Omit<SkillGroup, "id">> = byKind("skills").flatMap(interpretSkills);
-  const certifications = byKind("certifications").flatMap(interpretCertifications);
+  const certifications = [...byKind("certifications"), ...educationCredentials].flatMap(interpretCertifications);
   const awards = byKind("awards").flatMap(interpretAwards);
   const languages = byKind("languages").flatMap(interpretLanguages);
 

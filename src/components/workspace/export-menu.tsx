@@ -261,71 +261,82 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     </DropdownMenu>
     {SITE_EXPORT_ENABLED && (
       <Dialog open={licenseOpen} onOpenChange={closeWebsiteLicense}>
-        <DialogContent aria-modal="true" className="max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto"
+        <DialogContent aria-modal="true" className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0"
           onOpenAutoFocus={event => { event.preventDefault(); licenseInput.current?.focus(); }}
           onCloseAutoFocus={event => { event.preventDefault(); exportTrigger.current?.focus(); }}>
-          <DialogTitle>{verifiedSite ? "Your website is ready" : "Unlock website download"}</DialogTitle>
-          <DialogDescription>{verifiedSite
-            ? WEBSITE_DOWNLOAD_DESCRIPTION
-            : "Enter your purchase license key to save the standalone HTML file. Your résumé stays in this browser."}</DialogDescription>
-          {verifiedSite && <>
-            <p className="text-sm break-words">File name: <span className="font-medium">{verifiedSite.filename}</span></p>
-            <p role="status" aria-live="polite" aria-atomic="true" className={licenseMessage ? "text-sm text-foreground" : "sr-only"}>{licenseMessage}</p>
-            <PurchaseSupport />
-            {hostingHelp}
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => closeWebsiteLicense(false)}>Done</Button>
-              <Button type="button" autoFocus onClick={() => saveSite(verifiedSite, true)}>Save website</Button>
-            </div>
-          </>}
-          {!verifiedSite && CHECKOUT_HREF && <p className="text-sm text-muted-foreground">Haven&apos;t purchased yet? <a href={CHECKOUT_HREF} rel="noreferrer" onClick={() => recordFolioEvent(FOLIO_EVENTS.buyPressed)} className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Buy the website download</a></p>}
-          {!verifiedSite && <PurchaseRecoveryHelp />}
-          {!verifiedSite && <form onSubmit={verifyAndDownload} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
-            <label htmlFor="folio-license-key" className="text-sm font-medium">License key</label>
-            <div className="flex gap-2">
-              <input id="folio-license-key" aria-describedby="folio-license-message" ref={licenseInput} type={showLicense ? "text" : "password"} autoComplete="off" spellCheck={false} maxLength={100} value={licenseKey}
-                onChange={event => { setLicenseKey(event.target.value); setPasteRejected(false); setLicenseMessage(""); }} onPaste={pasteKey} disabled={licenseBusy} required
-                className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" />
-              <Button type="button" variant="outline" aria-pressed={showLicense} aria-label="Show license key" onClick={() => setShowLicense(shown => !shown)}>{showLicense ? "Hide" : "Show"}</Button>
-            </div>
-            <p id="folio-license-message" role="status" aria-live="polite" aria-atomic="true" className={licenseMessage ? "text-sm text-foreground" : "sr-only"}>{licenseMessage}</p>
-            {licenseMessage && <PurchaseSupport />}
-            <label className="flex items-center gap-2 text-sm text-muted-foreground">
-              <input type="checkbox" checked={rememberLicense} onChange={event => setRememberLicense(event.target.checked)} disabled={licenseBusy} />
-              Remember the verified key on this browser only
-            </label>
-            <fieldset disabled={licenseBusy} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-md border p-3">
-              <legend className="px-1 text-sm font-medium">What to include in the website</legend>
-              {([
-                ["phone", "Phone number (off by default)"],
-                ["email", "Email address"],
-                ["location", "Locations (contact, work and education)"],
-              ] as const).map(([field, label]) => (
-                <label key={field} className="flex items-start gap-2 text-sm">
-                  <input type="checkbox" className="mt-0.5" checked={sitePrivacy[field]} onChange={event => setSitePrivacy(current => ({ ...current, [field]: event.target.checked }))} />
-                  {label}
-                </label>
-              ))}
-              <p className="text-xs text-muted-foreground">Hidden phone and email are removed, including matching links. Hidden location fields are removed, but place names in your own sentences, names and links stay. Review the file before publishing for other personal details.</p>
-              <label htmlFor="folio-design" className="mt-2 text-sm font-medium">Design: {THEMES[siteTheme].shortName}</label>
-              <select id="folio-design" value={siteTheme} onChange={event => changeSiteTheme(event.target.value)} className="w-full min-w-0 rounded-md border bg-background px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                {THEME_IDS.map(id => <option key={id} value={id}>{THEMES[id].shortName}</option>)}
-              </select>
-              <p className="text-xs text-muted-foreground">Changing the design also updates the editor preview.</p>
-              <label htmlFor="folio-accent" className="mt-2 text-sm font-medium">Website accent</label>
-              <div className="flex items-center gap-2">
-                <span aria-hidden="true" className="size-5 shrink-0 rounded-full border" style={{ backgroundColor: accentColor(siteAccent, siteTheme) }} />
-                <select id="folio-accent" value={siteAccent} onChange={event => setSiteAccent(event.target.value as SiteAccent)} className="w-full min-w-0 rounded-md border bg-background px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                  {siteAccentsForTheme(siteTheme).map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
-                </select>
+          <div className="shrink-0 space-y-1.5 border-b py-4 pl-5 pr-12 sm:pl-6">
+            <DialogTitle>{verifiedSite ? "Your website is ready" : "Unlock website download"}</DialogTitle>
+            <DialogDescription>{verifiedSite
+              ? WEBSITE_DOWNLOAD_DESCRIPTION
+              : "Enter your purchase license key to save the standalone HTML file. Your résumé stays in this browser."}</DialogDescription>
+          </div>
+          {verifiedSite ? (
+            <>
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
+                <p className="text-sm break-words">File name: <span className="font-medium">{verifiedSite.filename}</span></p>
+                <p role="status" aria-live="polite" aria-atomic="true" className={licenseMessage ? "text-sm text-foreground" : "sr-only"}>{licenseMessage}</p>
+                <PurchaseSupport />
+                {hostingHelp}
               </div>
-            </fieldset>
-            {hostingHelp}
-            <div className="flex flex-wrap justify-between gap-2">
-              <Button type="button" variant="ghost" disabled={licenseBusy} onClick={forgetLicense}>Forget saved key</Button>
-              <Button type="submit" disabled={licenseBusy || pasteRejected || !normalizedLicenseKey(licenseKey)}>{licenseBusy ? "Verifying…" : "Verify and download"}</Button>
-            </div>
-          </form>}
+              <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t bg-popover px-5 py-3 sm:px-6">
+                <Button type="button" variant="outline" onClick={() => closeWebsiteLicense(false)}>Done</Button>
+                <Button type="button" autoFocus onClick={() => saveSite(verifiedSite, true)}>Save website</Button>
+              </div>
+            </>
+          ) : (
+            <form onSubmit={verifyAndDownload} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
+                <div className="grid min-w-0 gap-1.5">
+                  <label htmlFor="folio-license-key" className="text-sm font-medium">License key</label>
+                  <div className="flex gap-2">
+                    <input id="folio-license-key" aria-describedby="folio-license-message" ref={licenseInput} type={showLicense ? "text" : "password"} autoComplete="off" spellCheck={false} maxLength={100} value={licenseKey}
+                      onChange={event => { setLicenseKey(event.target.value); setPasteRejected(false); setLicenseMessage(""); }} onPaste={pasteKey} disabled={licenseBusy} required
+                      className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" />
+                    <Button type="button" variant="outline" aria-pressed={showLicense} aria-label="Show license key" onClick={() => setShowLicense(shown => !shown)}>{showLicense ? "Hide" : "Show"}</Button>
+                  </div>
+                </div>
+                <p id="folio-license-message" role="status" aria-live="polite" aria-atomic="true" className={licenseMessage ? "text-sm text-foreground" : "sr-only"}>{licenseMessage}</p>
+                {licenseMessage && <PurchaseSupport />}
+                <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <input type="checkbox" checked={rememberLicense} onChange={event => setRememberLicense(event.target.checked)} disabled={licenseBusy} />
+                  Remember the verified key on this browser only
+                </label>
+                {CHECKOUT_HREF && <p className="text-sm text-muted-foreground">Haven&apos;t purchased yet? <a href={CHECKOUT_HREF} rel="noreferrer" onClick={() => recordFolioEvent(FOLIO_EVENTS.buyPressed)} className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Buy the website download</a></p>}
+                <PurchaseRecoveryHelp />
+                <fieldset disabled={licenseBusy} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-md border p-3">
+                  <legend className="px-1 text-sm font-medium">What to include in the website</legend>
+                  {([
+                    ["phone", "Phone number (off by default)"],
+                    ["email", "Email address"],
+                    ["location", "Locations (contact, work and education)"],
+                  ] as const).map(([field, label]) => (
+                    <label key={field} className="flex items-start gap-2 text-sm">
+                      <input type="checkbox" className="mt-0.5" checked={sitePrivacy[field]} onChange={event => setSitePrivacy(current => ({ ...current, [field]: event.target.checked }))} />
+                      {label}
+                    </label>
+                  ))}
+                  <p className="text-xs text-muted-foreground">Hidden phone and email are removed, including matching links. Hidden location fields are removed, but place names in your own sentences, names and links stay. Review the file before publishing for other personal details.</p>
+                  <label htmlFor="folio-design" className="mt-2 text-sm font-medium">Design: {THEMES[siteTheme].shortName}</label>
+                  <select id="folio-design" value={siteTheme} onChange={event => changeSiteTheme(event.target.value)} className="w-full min-w-0 rounded-md border bg-background px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                    {THEME_IDS.map(id => <option key={id} value={id}>{THEMES[id].shortName}</option>)}
+                  </select>
+                  <p className="text-xs text-muted-foreground">Changing the design also updates the editor preview.</p>
+                  <label htmlFor="folio-accent" className="mt-2 text-sm font-medium">Website accent</label>
+                  <div className="flex items-center gap-2">
+                    <span aria-hidden="true" className="size-5 shrink-0 rounded-full border" style={{ backgroundColor: accentColor(siteAccent, siteTheme) }} />
+                    <select id="folio-accent" value={siteAccent} onChange={event => setSiteAccent(event.target.value as SiteAccent)} className="w-full min-w-0 rounded-md border bg-background px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                      {siteAccentsForTheme(siteTheme).map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+                    </select>
+                  </div>
+                </fieldset>
+                {hostingHelp}
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t bg-popover px-5 py-3 sm:px-6">
+                <Button type="button" variant="ghost" disabled={licenseBusy} onClick={forgetLicense}>Forget saved key</Button>
+                <Button type="submit" disabled={licenseBusy || pasteRejected || !normalizedLicenseKey(licenseKey)}>{licenseBusy ? "Verifying…" : "Verify and download"}</Button>
+              </div>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
     )}

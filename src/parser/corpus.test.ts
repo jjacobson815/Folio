@@ -5,7 +5,7 @@ import { parseResume } from "./index";
 import type { DateValue, Resume } from "./types";
 import corpus from "./corpus.json";
 
-// Exact mismatch identities observed on main 9460a08, using the unchanged
+// Exact remaining mismatch identities after D40, using the unchanged
 // human-authored corpus. A change in either direction needs review.
 import knownMismatches from "./corpus-known-mismatches.json";
 
@@ -215,7 +215,7 @@ describe("NEON-1 sixty-résumé parser regression corpus", () => {
 });
 
 describe("known-failure comparator can detect regressions and improvements", () => {
-  const entry = entries.find(row => row.id === "07")!;
+  const entry = entries.find(row => row.id === "36")!;
   it("flags a second mismatching field, including on a known-failing résumé", () => {
     const resume = readResume(entry);
     const baseline = KNOWN_FAILURES[entry.file]!;
@@ -225,8 +225,9 @@ describe("known-failure comparator can detect regressions and improvements", () 
   });
   it("flags improvement rather than silently accepting a stale known failure", () => {
     const resume = readResume(entry);
-    resume.education[1]!.institution = entry.expected.education[1]!.institution;
-    expect(mismatchFields(collectMismatches(entry, resume))).toEqual(["education 2 degree"]);
+    resume.education[0]!.degree = entry.expected.education[0]!.degree;
+    resume.education[0]!.field = null;
+    expect(mismatchFields(collectMismatches(entry, resume))).toEqual([]);
   });
   it("records individual missing and unexpected skills, not only their count", () => {
     const resume = readResume(entry);

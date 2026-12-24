@@ -1,77 +1,8 @@
 {
-  "07-kenji-watanabe-embedded.txt": [
-    "education 2 degree",
-    "education 2 institution"
-  ],
-  "09-gavin-mccoy-security.txt": [
-    "skill missing: oauth 2.0",
-    "skill unexpected: oauth"
-  ],
-  "13-darius-okafor-gamedev.txt": [
-    "skill missing: c#",
-    "skill missing: c++",
-    "skill missing: cmake",
-    "skill missing: deterministic sim",
-    "skill missing: git",
-    "skill missing: glsl / hlsl",
-    "skill missing: godot 4",
-    "skill missing: linear algebra",
-    "skill missing: multithreading",
-    "skill missing: renderdoc",
-    "skill missing: unreal engine 5",
-    "skill missing: vulkan",
-    "skill unexpected: git renderdoc cmake linear algebra"
-  ],
-  "24-melissa-cho-fin-analyst.txt": [
-    "education 1 institution"
-  ],
-  "35-dale-kemp-machinist.txt": [
-    "skill missing: 5-axis cnc milling (haas, mazak)",
-    "skill missing: cmm inspection",
-    "skill missing: forklift certified",
-    "skill missing: g-code & m-code",
-    "skill missing: gd&t blueprint reading",
-    "skill missing: mastercam",
-    "skill missing: micrometers & calipers",
-    "skill missing: mig & tig welding"
-  ],
   "36-shawn-graham-plumber.txt": [
     "education 1 degree"
   ],
-  "37-mateo-delgado-sous-chef.txt": [
-    "education 1 degree",
-    "education 1 institution",
-    "education 1 year",
-    "education count"
-  ],
   "41-jasmine-cole-pharm-tech.txt": [
     "education 1 degree"
-  ],
-  "45-teresa-alvarado-sped.txt": [
-    "headline"
-  ],
-  "47-daniel-cho-multi-role-same-employer.txt": [
-    "job 1 end",
-    "job 1 start",
-    "job 2 employer",
-    "job 3 employer"
-  ],
-  "52-oliver-hartley-uk-dates.txt": [
-    "education count"
-  ],
-  "56-jordan-ellis-two-col-pdf.txt": [
-    "skill missing: html & css",
-    "skill missing: user research",
-    "skill unexpected: ux research"
-  ],
-  "60-liam-oconnell-linkedin-pdf.txt": [
-    "skill missing: experimentation & a/b testing",
-    "skill missing: product analytics",
-    "skill unexpected: android",
-    "skill unexpected: dbt",
-    "skill unexpected: ios",
-    "skill unexpected: looker",
-    "skill unexpected: python",
-    "skill unexpected: tableau"
   ]
 }

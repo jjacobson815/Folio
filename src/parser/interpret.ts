@@ -2,6 +2,7 @@ import { isLocationLike, US_STATE_NAMES } from "./contact";
 import { findDateRange, removeDateText, type DateMatch } from "./dates";
 import { explodeBulletEntries, groupEntries, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
 import { isContentLine, type SourceLine } from "./lines";
+import { roleScore } from "./roles";
 import type { RawSection } from "./segment";
 import { canonicalizeSkill, detectTechnologies, groupByCategory, techRatio } from "./taxonomy";
 import {
@@ -36,8 +37,6 @@ type Draft<T> = Omit<T, "id">;
 
 const PART_SEPARATOR = /\s+[|•·∙‧]\s+|\s+[—–]\s+|\s+-{1,2}\s+|\s{3,}|\s*\|\s*/;
 
-const ROLE_WORDS =
-  /\b(engineer(?:ing)?|developer|dev|programmer|architect|designer|manager|lead|leader|head|director|vp|vice president|president|chief|cto|ceo|coo|cfo|cpo|founder|co-?founder|owner|intern|apprentice|scientist|analyst|consultant|advisor|adviser|specialist|administrator|officer|coordinator|associate|assistant|researcher|fellow|instructor|teacher|professor|lecturer|writer|editor|advocate|evangelist|strategist|product|sre|devops|qa|tester|technician|principal|staff|senior|sr|junior|jr|contractor|freelancer|partner|volunteer|mentor|executive|producer|artist|nurse|cook|chef|welder|electrician|plumber|carpenter|cashier|barista|server|driver|mechanic|gardener|custodian|receptionist|bookkeeper|paralegal|buyer|aide|paraprofessional|dispatcher|captain|surveyor|sergeant|pharmacist|hygienist|sonographer|paramedic|machinist|baker|tailor|member of technical staff)\b/gi;
 const COMPANY_HINTS =
   /\b(inc|llc|ltd|limited|corp|corporation|co|company|gmbh|ag|plc|pty|labs?|technologies|systems|solutions|software|studios?|group|holdings|ventures|capital|agency|consulting|bank|hospital|health|media|games|networks?|foundation|university|college|institute|ai|hq)\b\.?|\.(?:com|io|ai|dev|co)\b/i;
 
@@ -48,10 +47,6 @@ const EMPLOYMENT_TYPES: ReadonlyArray<[RegExp, EmploymentType]> = [
   [/^(?:freelance|freelancer|self[\s-]employed)$/i, "Freelance"],
   [/^(?:internship|summer internship|co-?op)$/i, "Internship"],
 ];
-
-function roleScore(text: string): number {
-  return (text.match(ROLE_WORDS) ?? []).length;
-}
 
 function companyScore(text: string): number {
   return (COMPANY_HINTS.test(text) ? 2 : 0) + (isAllCaps(text) && text.length > 2 ? 1 : 0);
@@ -66,8 +61,7 @@ function looksLikeOrganization(text: string): boolean {
 }
 
 /** "Employer, City, ST" or "Employer, City, State name". */
-const STATE_NAME = [...US_STATE_NAMES].map((name) => name.replace(/\b[a-z]/g, (letter) => letter.toUpperCase())).join("|");
-const EMPLOYER_CITY_REGION = new RegExp(String.raw`^(.+?),\s*([^,]+,\s*(?:[A-Z]{2}|${STATE_NAME}))$`);
+const EMPLOYER_CITY_REGION = /^(.+?),\s*([^,]+,\s*([^,]+))$/;
 
 function employmentTypeOf(text: string): EmploymentType | null {
   const trimmed = text.trim();
@@ -225,7 +219,8 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
     // A separate title line followed by "Employer, City, ST" is not a three-part
     // location. Peel the city/region suffix before the whole-line location heuristic.
     const employerLocation: RegExpExecArray | null = !location ? EMPLOYER_CITY_REGION.exec(part) : null;
-    if (employerLocation && !/^[A-Z]{2},/.test(employerLocation[2] ?? "") && isLocationLike(employerLocation[2] ?? "")) {
+    const region = employerLocation?.[3]?.trim() ?? "";
+    if (employerLocation && (/^[A-Z]{2}$/.test(region) || US_STATE_NAMES.has(region.toLowerCase())) && !/^[A-Z]{2},/.test(employerLocation[2] ?? "") && isLocationLike(employerLocation[2] ?? "")) {
       location = employerLocation[2]!.trim();
       remaining.push(employerLocation[1]!.trim());
       continue;
@@ -255,7 +250,11 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
   }
 
   // "Cook at Riverside Diner" names both, even when other header lines follow it.
-  const namedAt = remaining.length > 1 ? /^(.+?)\s+(?:at|@)\s+(.+)$/i.exec(remaining[0]!) : null;
+  // A later line counts only when it repeats an employer that already has a line of its own.
+  const namedAt = remaining.length > 1
+    ? remaining.map((part) => /^(.+?)\s+(?:at|@)\s+(.+)$/i.exec(part))
+      .find((match, index) => match && (index === 0 || remaining.includes(match[2]!.trim()))) ?? null
+    : null;
   if (namedAt && roleScore(namedAt[1]!) > 0) {
     role = trimDecorations(namedAt[1]!);
     const peeled = peelQualifier(trimDecorations(namedAt[2]!));

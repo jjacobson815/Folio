@@ -44,3 +44,26 @@ it("reads 'title at employer' when more header lines follow", () => {
     ["Line Cook", "Riverside Diner", "Dayton, OH", ["Cooked breakfast"]],
   ]);
 });
+
+describe("a whole 'title at employer | dates' header", () => {
+  it.each([
+    ["Guests every weekend", "\n"], ["Guests every weekend", "\n\n"],
+    ["For the whole company", "\n"], ["For the whole company", "\n\n"],
+  ])("leaves the capitalized wrap %j in the bullet above it (separator %j)", (wrap, separator) => {
+    expect(jobs(`Cook | Riverside Diner | 2020 - Present\n- Cooked breakfast for two hundred\n${wrap}${separator}Baker at Hill Bakery | 2016 - 2019\n- Baked bread`)
+      .map((job) => job.slice(0, 2))).toEqual([["Cook", "Riverside Diner"], ["Baker", "Hill Bakery"]]);
+  });
+
+  it("still accepts the employer on a line of its own above it", () => {
+    expect(jobs("Orbit Labs\nEngineer at Orbit Labs | 2019 - Present\n- Built tools\nHill Bakery\nBaker at Hill Bakery | 2016 - 2019\n- Baked bread")).toEqual([
+      ["Engineer", "Orbit Labs", null, ["Built tools"]],
+      ["Baker", "Hill Bakery", null, ["Baked bread"]],
+    ]);
+  });
+});
+
+it.each(["ohio", "Ohio", "OHIO", "OH"])("separates the employer from a state written as %s", (state) => {
+  expect(jobs(`Baker\nHill Bakery, Dayton, ${state}\n2016 - 2019\n- Baked bread`)).toEqual([
+    ["Baker", "Hill Bakery", `Dayton, ${state}`, ["Baked bread"]],
+  ]);
+});

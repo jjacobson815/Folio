@@ -1,6 +1,7 @@
 import { classifySectionTitle } from "./sections";
 import { hasAnyDate, hasDateRange } from "./dates";
 import { isContentLine, type SourceLine } from "./lines";
+import { roleScore } from "./roles";
 import { extractBareUrls, wordCount, type InlineLink } from "./text";
 
 export interface EntryLine {
@@ -62,6 +63,13 @@ function nextContentLine(lines: readonly SourceLine[], index: number): SourceLin
     if (candidate && isContentLine(candidate)) return candidate;
   }
   return null;
+}
+
+const EMPLOYER_AT_RE = /^(.+?)\s+(?:at|@)\s+\S/i;
+
+/** A dated line that already names both the title and the employer: "Baker at Hill Bakery | 2016 - 2019". */
+function isWholeHeader(text: string): boolean {
+  return hasDateRange(text) && roleScore(EMPLOYER_AT_RE.exec(text)?.[1] ?? "") > 0;
 }
 
 function appendText(target: EntryLine, line: SourceLine) {
@@ -171,7 +179,11 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       // the next dated job. Headers start a new column-aligned line, and not in lowercase.
       const wrapped = !gap && (placement === "bullet" || placement === "body") &&
         (/^[a-z(&%$]/.test(text) || line.indent > entryIndent);
-      const headerEvidence = !wrapped && (hasDateRange(text) || Boolean(nextDatedHeader) ||
+      // "Baker at Hill Bakery | 2016 - 2019" is a whole header. An undated line flush below a bullet
+      // and above it is that bullet's wrapped text, unless it names a job or repeats that employer.
+      const aboveWholeHeader = !gap && placement === "bullet" && !hasAnyDate(text) && nextDatedHeader &&
+        isWholeHeader(next?.text ?? "") && !roleScore(text) && !next?.text.includes(text) && !/[,|]/.test(text);
+      const headerEvidence = !wrapped && !aboveWholeHeader && (hasDateRange(text) || Boolean(nextDatedHeader) ||
         (!sentence && (organization.test(text) || /[,|]\s*[^,|]+,\s*[A-Z]{2}\s*$/.test(text))));
       const glyphless = mode === "experience" && !!active && headerHasDate(active) && !gap &&
         !meta && !headerEvidence && action(text) && (line.indent >= 2 || placement === "bullet" || anotherAction());
@@ -193,7 +205,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         active.bullets.push(toEntryLine(line));
         placement = "bullet";
         glyphlessRun = true;
-      } else if (!gap && placement === "bullet" && lastBullet && isContinuation(line) &&
+      } else if (!gap && placement === "bullet" && lastBullet && (isContinuation(line) || aboveWholeHeader) &&
           !(mode === "experience" && headerEvidence)) {
         appendText(lastBullet, line);
       } else if (!gap && placement === "body" && lastBody && (isContinuation(line) || sentence)) {

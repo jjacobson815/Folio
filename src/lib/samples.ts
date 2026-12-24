@@ -1,4 +1,4 @@
-export type SampleId = "markdown" | "json" | "text";
+export type SampleId = "markdown" | "json" | "text" | "nurse" | "trades" | "academic";
 
 export interface Sample {
   id: SampleId;
@@ -213,10 +213,177 @@ VOLUNTEERING
 Mentor, AI4ALL summer program (2019 – present)
 `;
 
+const NURSE_SAMPLE = `# Elena Vasquez
+Registered Nurse, BSN — Adult ICU & Clinical Care Coordination
+
+[elena.vasquez@example.com](mailto:elena.vasquez@example.com) · Columbus, OH · [elena-vasquez.example](https://elena-vasquez.example)
+
+Open to charge nurse and clinical educator roles (day shift, central Ohio).
+
+## About
+Critical care registered nurse with nine years of bedside ICU experience, rapid-response leadership, and new-graduate preceptorship across high-acuity community and academic hospitals.
+
+I focus on calm shift handoffs, family-centered communication, and evidence-based bundles that reduce preventable complications.
+
+## Experience
+
+### Medical ICU Charge Nurse · Cedarview Regional Medical Center
+*Apr 2021 – Present · Columbus, OH*
+
+28-bed adult medical-surgical intensive care unit serving central Ohio.
+
+- Coordinate shift staffing, admissions, and rapid-response coverage across 14 bedside nurses and respiratory therapists.
+- Co-led a central-line care bundle refresh that lowered unit CLABSI incidence by 42% over six quarters.
+- Precepted 11 newly licensed RNs through 16-week critical care residency orientations.
+- Partner with pharmacy and palliative care teams on daily interdisciplinary rounds.
+
+### Critical Care Registered Nurse · Riverbend General Hospital
+*Jul 2017 – Mar 2021 · Dayton, OH*
+
+- Managed continuous vasoactive infusions, ventilator weaning protocols, and post-cardiac-arrest care for 2-patient ICU assignments.
+- Served as unit Epic super-user during the 2019 EHR transition, training 35 clinicians on bedside flowsheet documentation.
+- Maintained 98% medication barcode scan compliance across four consecutive annual audits.
+
+## Projects
+
+- **ICU Family Handoff Guide** — Plain-language bedside welcome sheet explaining monitor alarms, visiting hours, and daily rounds.
+  - Adopted across all three adult critical care units at Cedarview Regional.
+- **New-Grad Shift Readiness Checklist** — Structured 12-hour shift pacing card used during nurse residency orientation.
+
+## Skills
+- **Clinical Care:** Critical Care Nursing, Mechanical Ventilation, Hemodynamic Monitoring, Rapid Response, Triage
+- **Leadership & Safety:** Shift Charge Management, New-Grad Preceptorship, Infection Prevention, Quality Audits
+- **Documentation & Systems:** Epic EHR, Medication Barcode Administration, Interdisciplinary Rounds, Family Education
+
+## Education
+**B.S.N. Nursing** — Ohio State University, 2017
+- Magna Cum Laude; clinical capstone in adult critical care.
+
+## Certifications
+- Registered Nurse (RN), Ohio Board of Nursing (Active)
+- Critical Care Registered Nurse (CCRN), AACN, 2020
+- Advanced Cardiovascular Life Support (ACLS) & BLS, American Heart Association, 2025
+
+## Languages
+English (Native), Spanish (Fluent)
+`;
+
+const TRADES_SAMPLE = `# Garrett Kowalski
+Structural Welder & Pipefitter — AWS D1.1 Certified
+
+[garrett.kowalski@example.com](mailto:garrett.kowalski@example.com) · Pittsburgh, PA · [kowalski-fab.example](https://kowalski-fab.example)
+
+Available for commercial structural steel, bridge retrofits, and industrial maintenance contracts.
+
+## About
+Certified structural welder and field pipefitter with eleven years on commercial steel erections, water-treatment plant retrofits, and heavy-equipment fabrication.
+
+Known for clean UT-passing welds, zero lost-time safety incidents, and reading complex shop drawings accurately on the first layout.
+
+## Experience
+
+### Lead Structural Welder · Allegheny Iron & Fabrication
+*May 2020 – Present · Pittsburgh, PA*
+
+- Perform FCAW, SMAW, and GTAW structural welds on wide-flange columns, moment connections, and seismic retrofit plates.
+- Achieved a 99.1% first-pass ultrasonic and magnetic-particle inspection rate across 14 commercial projects.
+- Lead a 4-person field erection crew on fit-up tolerances, rigging checks, and daily job-hazard analyses.
+- Mentor first-year apprentices on blueprint symbol interpretation, weld sequencing, and distortion control.
+
+### Combination Welder & Pipefitter · Three Rivers Mechanical
+*Aug 2015 – Apr 2020 · Erie, PA*
+
+- Fabricated and installed carbon-steel and stainless process piping for municipal water and food-grade facilities.
+- Operated oxy-fuel torches, plasma cutters, hydraulic ironworkers, and overhead bridge cranes safely under OSHA 30 standards.
+- Completed emergency weekend boiler-room repairs ahead of schedule to restore plant heating before Monday shift start.
+
+## Selected Work
+
+- **Monongahela Pedestrian Overpass Truss** — Field-welded 38 splice joints passing 100% third-party ultrasonic inspection.
+- **Clarifier Tank Stainless Manifold Rebuild** — Custom TIG-welded 8-inch schedule-40 manifold assembly with zero hydro-test leaks.
+
+## Skills
+- **Welding Processes:** FCAW, SMAW, GTAW (TIG), GMAW (MIG), Carbon Arc Gouging
+- **Fabrication & Layout:** Blueprint Reading, Structural Fit-Up, Pipefitting, Rigging & Signaling, Torch & Plasma Cutting
+- **Safety & Inspection:** AWS D1.1 Structural Code, OSHA 30-Hour Construction, Confined Space Entry, Aerial Lift Operation
+
+## Education
+**Certificate in Welding Technology** — Western Pennsylvania Technical Institute, 2015
+- 1,440 lab hours across structural plate and 6G pipe qualification.
+
+## Certifications
+- AWS D1.1 Structural Steel Welding Certification (3G & 4G), 2024
+- OSHA 30-Hour Construction Safety & Health, 2023
+- NCCCO Signalperson & Basic Rigging Qualification, 2022
+
+## Languages
+English (Native)
+`;
+
+const ACADEMIC_SAMPLE = `# Nadia Benali
+Postdoctoral Research Fellow — Environmental Hydrology & Watershed Modeling
+
+[nadia.benali@example.com](mailto:nadia.benali@example.com) · Madison, WI · [benali-lab.example](https://benali-lab.example)
+
+Seeking tenure-track Assistant Professor appointments in Civil & Environmental Engineering or Earth Sciences.
+
+## About
+Environmental hydrologist studying how agricultural drainage, winter freeze-thaw cycles, and land-use change alter groundwater recharge and nitrate transport across Great Lakes watersheds.
+
+My work combines multi-year stream-gauge field campaigns with physically based watershed models to inform municipal drinking-water protection plans.
+
+## Experience
+
+### Postdoctoral Research Fellow · Great Lakes Water Research Institute
+*Sep 2023 – Present · Madison, WI*
+
+- Lead a 3-year watershed monitoring network spanning 18 agricultural sub-basins across southern Wisconsin.
+- Co-authored an EPA Region 5 technical synthesis translating nitrate-leaching scenarios for county conservation boards.
+- Supervise two M.S. thesis students and three undergraduate summer researchers in field sampling and laboratory ion chromatography.
+
+### Graduate Research & Teaching Assistant · University of Michigan
+*Sep 2018 – Aug 2023 · Ann Arbor, MI*
+
+- Designed and executed a 4-year isotope tracing study quantifying snowmelt-driven groundwater recharge in glacial till aquifers.
+- Served as lead lab instructor for Fluid Mechanics and Physical Hydrology across six semesters (240+ undergraduates taught).
+- Secured $48,000 in competitive graduate field-instrumentation fellowships to deploy continuous conductivity loggers.
+
+## Selected Work
+
+- **Upper Yahara Nitrate Transport Atlas** — Open watershed dataset and technical report used by three municipal water utilities.
+- **Freeze-Thaw Infiltration Field Protocol** — Standardized winter soil-moisture sampling guide adopted by partner Great Lakes observatories.
+
+## Skills
+- **Hydrology & Field Methods:** Stream Gauging, Stable Isotope Tracing, Groundwater Sampling, Soil-Moisture Telemetry, Ion Chromatography
+- **Modeling & Analysis:** Watershed Simulation, Geostatistical Mapping, Hydrologic Time-Series Analysis, Uncertainty Quantification
+- **Academic Leadership:** Grant Writing, Peer Review, Curriculum Design, Undergraduate Mentoring, Stakeholder Outreach
+
+## Education
+**Ph.D. Environmental Engineering** — University of Michigan, 2023
+- Dissertation: Snowmelt Partitioning and Subsurface Nitrate Dynamics in Glaciated Agricultural Basins.
+**M.S. Hydrology & Water Resources** — University of Michigan, 2020
+**B.S. Earth & Environmental Sciences** — McGill University, 2018
+
+## Awards
+- American Geophysical Union Hydrology Section Student Presentation Award (2022)
+- Great Lakes Basin Graduate Fellowship, $30,000 (2021)
+
+## Publications
+- Benali, N., Osei, K., & Lindholm, R. (2025). Winter recharge pulses control spring nitrate export in tile-drained basins. Water Resources Research.
+- Benali, N., & Lindholm, R. (2023). Isotope partitioning of snowmelt runoff across glacial till catchments. Journal of Hydrology.
+- Benali, N., Patel, S., & Alvarez, M. (2021). Low-cost telemetry calibration for freezing stream environments. Hydrological Processes.
+
+## Languages
+English (Fluent), French (Native), Arabic (Conversational)
+`;
+
 export const SAMPLES: readonly Sample[] = [
   { id: "markdown", label: "Markdown résumé", description: "Headings, links and nested bullets", source: MARKDOWN_SAMPLE },
   { id: "json", label: "JSON Resume", description: "jsonresume.org schema", source: JSON_SAMPLE },
   { id: "text", label: "Plain-text export", description: "ALL-CAPS headings, column dates, wrapped bullets", source: TEXT_SAMPLE },
+  { id: "nurse", label: "Registered nurse", description: "Healthcare & clinical care", source: NURSE_SAMPLE },
+  { id: "trades", label: "Structural welder", description: "Trades & certifications", source: TRADES_SAMPLE },
+  { id: "academic", label: "Academic researcher", description: "Long CV & publications", source: ACADEMIC_SAMPLE },
 ];
 
 export const DEFAULT_SAMPLE = MARKDOWN_SAMPLE;

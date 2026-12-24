@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, ChevronDown, Eraser, FileJson, FileText, Hash, LoaderCircle, Upload } from "lucide-react";
+import { BookOpen, ChevronDown, Eraser, FileJson, FileText, GraduationCap, Hash, LoaderCircle, Stethoscope, Upload, Wrench } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -21,7 +21,7 @@ const FORMAT_OPTIONS: ReadonlyArray<{ value: FormatPreference; label: string }> 
   { value: "text", label: "Text" },
 ];
 
-const SAMPLE_ICONS: Record<SampleId, typeof Hash> = { markdown: Hash, json: FileJson, text: FileText };
+const SAMPLE_ICONS: Record<SampleId, typeof Hash> = { markdown: Hash, json: FileJson, text: FileText, nurse: Stethoscope, trades: Wrench, academic: GraduationCap };
 
 export function EditorToolbar({ result, onImport, isImporting }: { result: ParseResult; onImport: (file: File) => void; isImporting: boolean }) {
   const formatPreference = usePortfolioStore((state) => state.formatPreference);

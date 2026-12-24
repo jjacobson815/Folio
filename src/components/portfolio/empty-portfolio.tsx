@@ -1,16 +1,16 @@
 "use client";
 
-import { FileJson, FileText, Hash } from "lucide-react";
+import { FileJson, FileText, GraduationCap, Hash, Stethoscope, Wrench } from "lucide-react";
 import { SAMPLES, type SampleId } from "@/lib/samples";
 import { usePortfolioStore } from "@/store/portfolio-store";
 
-const ICONS: Record<SampleId, typeof FileJson> = { markdown: Hash, json: FileJson, text: FileText };
+const ICONS: Record<SampleId, typeof FileJson> = { markdown: Hash, json: FileJson, text: FileText, nurse: Stethoscope, trades: Wrench, academic: GraduationCap };
 
 export function EmptyPortfolio() {
   const loadSample = usePortfolioStore((state) => state.loadSample);
   return (
     <div className="grid min-h-full place-items-center bg-card p-8">
-      <div className="max-w-sm text-center transition-[opacity,translate] duration-700 ease-out-expo starting:translate-y-3 starting:opacity-0">
+      <div className="max-w-md text-center transition-[opacity,translate] duration-700 ease-out-expo starting:translate-y-3 starting:opacity-0">
         <div aria-hidden="true" className="mx-auto grid size-14 place-items-center rounded-2xl bg-linear-to-br from-violet-500 to-cyan-400 text-2xl font-semibold text-white shadow-lg shadow-violet-500/30">
           F
         </div>

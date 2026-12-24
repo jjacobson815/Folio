@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { SAMPLES, getSample, type SampleId } from "../../lib/samples";
+import { THEME_IDS } from "../../lib/themes";
+import { parseResume } from "../../parser";
+import { reviewImportedResume } from "../../parser/import-review";
+import { hasTechnicalSkillMajority } from "../../parser/taxonomy";
+import { renderSite } from "./render-site";
+
+const NON_TECH_IDS: readonly SampleId[] = ["nurse", "trades", "academic"];
+
+describe("NEON-8 multi-profession sample pack", () => {
+  it("provides six built-in samples including nurse, trades, and academic", () => {
+    expect(SAMPLES.map((s) => s.id)).toEqual(["markdown", "json", "text", "nurse", "trades", "academic"]);
+    for (const sample of SAMPLES) {
+      expect(getSample(sample.id).id).toBe(sample.id);
+      expect(sample.source.trim().length).toBeGreaterThan(200);
+    }
+  });
+
+  it.each(NON_TECH_IDS)("parses %s cleanly with zero import-review warnings and non-technical skill heading", (id) => {
+    const sample = getSample(id);
+    const parsed = parseResume(sample.source);
+    expect(parsed.isEmpty).toBe(false);
+    expect(parsed.resume.basics.name.length).toBeGreaterThan(3);
+    expect(parsed.resume.experience.length).toBeGreaterThanOrEqual(2);
+    expect(parsed.resume.skills.length).toBeGreaterThanOrEqual(3);
+    expect(parsed.resume.education.length).toBeGreaterThanOrEqual(1);
+    expect(reviewImportedResume(parsed, sample.source)).toEqual([]);
+    expect(hasTechnicalSkillMajority(parsed.resume.skills)).toBe(false);
+
+    const html = renderSite(parsed.resume, { theme: id === "nurse" ? "classic" : id === "trades" ? "craft" : "dossier" });
+    expect(html).toContain(">Skills</h2>");
+    expect(html).not.toContain(">Tech stack</h2>");
+    expect(html).not.toContain(">Toolkit</h2>");
+  });
+
+  it("uses invented personas and example domains only across all non-tech samples", () => {
+    for (const id of NON_TECH_IDS) {
+      const source = getSample(id).source;
+      expect(source).toMatch(/@example\.com/i);
+      expect(source).not.toMatch(/\b\d{3}[-.\s]\d{3}[-.\s]\d{4}\b/);
+    }
+  });
+});
+
+describe("NEON-8 exported HTML sharing metadata & keyboard accessibility", () => {
+  it.each(THEME_IDS)("emits meta description, Open Graph tags, and skip-to-content link in %s", (theme) => {
+    const parsed = parseResume(getSample("nurse").source);
+    const html = renderSite(parsed.resume, { theme, stats: parsed.stats });
+
+    expect(html).toContain('<meta name="description" content="');
+    expect(html).toContain('<meta property="og:type" content="website">');
+    expect(html).toContain('<meta property="og:title" content="Elena Vasquez">');
+    expect(html).toContain('<meta property="og:description" content="');
+    expect(html).toContain('<a class="skip-link" href="#main-content">Skip to content</a>');
+    expect(html).toContain('<main id="main-content" tabindex="-1">');
+    expect(html).toContain(".skip-link:focus-visible");
+    expect(html).toContain("nav, .skip-link { display:none; }");
+
+    const descMatch = html.match(/<meta name="description" content="([^"]*)"/);
+    expect(descMatch?.[1]?.length ?? 0).toBeGreaterThan(20);
+    expect(descMatch?.[1]?.length ?? 0).toBeLessThanOrEqual(160);
+  });
+
+  it("escapes hostile text and respects privacy filters in meta and Open Graph tags", () => {
+    const parsed = parseResume(getSample("nurse").source);
+    const resume = structuredClone(parsed.resume);
+    resume.basics.headline = 'ICU Nurse "Lead" <script>alert(1)</script> elena.vasquez@example.com +1 (555) 0142';
+    const html = renderSite(resume, {
+      documentTitle: 'Elena <script>x</script> elena.vasquez@example.com',
+      privacy: { email: false, phone: false, location: false },
+    });
+
+    expect(html).not.toContain("<script>");
+    expect(html.toLowerCase()).not.toContain("elena.vasquez@example.com");
+    expect(html).not.toContain("555");
+    expect(html).toContain("&lt;script&gt;");
+    expect(html).toContain("&quot;Lead&quot;");
+  });
+
+  it("never leaves attribute-like text in the metadata of a hostile résumé", () => {
+    const resume = structuredClone(parseResume(getSample("nurse").source).resume);
+    resume.basics.headline = '"> <img src=x onerror="bad()">';
+    const description = renderSite(resume).match(/<meta name="description" content="([^"]*)">/)?.[1] ?? "";
+    expect(description).toContain("onerror&#61;");
+    expect(description).not.toContain("=");
+  });
+});

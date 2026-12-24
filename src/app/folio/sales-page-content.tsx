@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FolioSalesEvents } from "./sales-events";
+import { PurchaseRecoveryHelp } from "@/components/workspace/folio-purchase-help";
 import { Button } from "@/components/ui/button";
 import { checkoutHref, isSalesEnabled, SAMPLE_RESUME, sampleWebsiteFrame, SALES_TITLE, BUYER_STEPS, POLICY_LINKS } from "./sales-content";
 const features = [
@@ -85,6 +86,7 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
             {BUYER_STEPS.map(step => <li key={step}>{step}</li>)}
           </ol>
           <p className="mt-4 text-sm text-muted-foreground">Already have a key? <Link href={demoHref} data-folio-funnel="editor" className="font-medium underline underline-offset-4">Open the editor</Link> to download your website.</p>
+          <div className="mt-4 max-w-2xl"><PurchaseRecoveryHelp /></div>
         </section>
         <section className="border-t py-12" aria-labelledby="faq-title">
           <h2 id="faq-title" className="text-2xl font-semibold tracking-tight">Before you buy</h2>

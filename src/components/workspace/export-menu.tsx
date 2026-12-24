@@ -1,13 +1,15 @@
 "use client";
 
 import { Check, ClipboardCopy, Download, FileDown, FileText, Printer } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { checkoutHref } from "@/lib/folio-checkout";
 import { FOLIO_EVENTS, recordFolioEvent } from "@/lib/folio-funnel";
 import { LICENSE_STORAGE_KEY, verifyWebsiteLicense } from "@/lib/folio-license-client";
 import { licenseFailureMessage, normalizedLicenseKey } from "@/lib/folio-license-contract";
+import { KEY_PASTE_HELP, WEBSITE_DOWNLOAD_DESCRIPTION, WEBSITE_SAVE_FAILED, WEBSITE_SAVE_REQUESTED, pastedLicenseKey, requestWebsiteSave, type PreparedWebsite } from "@/lib/folio-purchase-recovery";
+import { PurchaseRecoveryHelp, PurchaseSupport } from "./folio-purchase-help";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { renderSite } from "@/export/site/render-site";
 import { DEFAULT_SITE_PRIVACY, accentColor, defaultSiteAccent, siteAccentsForTheme, sitePrivacyFilter, type SiteAccent, type SitePrivacy } from "@/export/site/site-options";
@@ -37,6 +39,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [licenseOpen, setLicenseOpen] = useState(false);
   const [licenseKey, setLicenseKey] = useState("");
+  const [pasteRejected, setPasteRejected] = useState(false);
   const [rememberLicense, setRememberLicense] = useState(true);
   const [licenseMessage, setLicenseMessage] = useState("");
   const [licenseBusy, setLicenseBusy] = useState(false);
@@ -44,7 +47,9 @@ export function ExportMenu({ result }: { result: ParseResult }) {
   const [siteTheme, setSiteTheme] = useState<ThemeId>("minimal");
   const [siteAccent, setSiteAccent] = useState<SiteAccent>("ink");
   const [showLicense, setShowLicense] = useState(false);
-  const [verifiedSite, setVerifiedSite] = useState<{ filename: string; html: string } | null>(null);
+  const [verifiedSite, setVerifiedSite] = useState<PreparedWebsite | null>(null);
+  const downloadRecorded = useRef(false);
+  const storageWarning = useRef("");
   const licenseRequest = useRef<AbortController | null>(null);
   const licenseInput = useRef<HTMLInputElement>(null);
   const exportTrigger = useRef<HTMLButtonElement>(null);
@@ -86,6 +91,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     let stored = "";
     try { stored = localStorage.getItem(LICENSE_STORAGE_KEY) ?? ""; } catch { /* storage can be disabled */ }
     setLicenseKey(stored);
+    setPasteRejected(false);
     setRememberLicense(true);
     setSitePrivacy({ ...DEFAULT_SITE_PRIVACY });
     const theme = usePortfolioStore.getState().theme;
@@ -94,6 +100,8 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     setLicenseMessage("");
     setShowLicense(false);
     setVerifiedSite(null);
+    downloadRecorded.current = false;
+    storageWarning.current = "";
     setLicenseOpen(true);
     recordFolioEvent(FOLIO_EVENTS.unlockOpened, theme);
   };
@@ -112,25 +120,48 @@ export function ExportMenu({ result }: { result: ParseResult }) {
       licenseRequest.current = null;
       setLicenseBusy(false);
       setLicenseKey("");
+      setPasteRejected(false);
       setLicenseMessage("");
       setVerifiedSite(null);
     }
   };
 
   const forgetLicense = () => {
-    try { localStorage.removeItem(LICENSE_STORAGE_KEY); } catch { /* storage can be disabled */ }
+    let removed = false;
+    try { localStorage.removeItem(LICENSE_STORAGE_KEY); removed = true; } catch { /* storage can be disabled */ }
     setLicenseKey("");
+    setPasteRejected(false);
     setRememberLicense(false);
-    setLicenseMessage("Saved license removed from this browser.");
+    setLicenseMessage(removed ? "Saved license removed from this browser." : "The key input was cleared, but browser storage could not be updated. Check your browser storage settings without clearing your résumé data.");
   };
 
-  const saveSite = (site: { filename: string; html: string }) => downloadText(site.filename, site.html, "text/html;charset=utf-8");
+  function pasteKey(event: ClipboardEvent<HTMLInputElement>) {
+    const raw = event.clipboardData.getData("text/plain");
+    // Read the clipboard before the input's native paste sanitizes line breaks.
+    if (!raw) return;
+    event.preventDefault();
+    const input = event.currentTarget;
+    const next = pastedLicenseKey(raw, input.value, input.selectionStart ?? 0, input.selectionEnd ?? input.value.length);
+    if (next === null) { setPasteRejected(true); setLicenseMessage(KEY_PASTE_HELP); return; }
+    setLicenseKey(next);
+    setPasteRejected(false);
+    setLicenseMessage("");
+  }
+
+  function saveSite(site: PreparedWebsite, retry = false) {
+    const requested = requestWebsiteSave(site);
+    if (requested && !downloadRecorded.current) {
+      downloadRecorded.current = true;
+      recordFolioEvent(FOLIO_EVENTS.fileDownloaded, siteTheme);
+    }
+    setLicenseMessage([requested ? (retry ? WEBSITE_SAVE_REQUESTED : "") : WEBSITE_SAVE_FAILED, storageWarning.current].filter(Boolean).join(" "));
+  }
 
   const verifyAndDownload = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!SITE_EXPORT_ENABLED || licenseBusy || licenseRequest.current) return;
     const key = normalizedLicenseKey(licenseKey);
-    if (!key) { setLicenseMessage(licenseFailureMessage("invalid")); return; }
+    if (!key || pasteRejected) { setLicenseMessage(KEY_PASTE_HELP); return; }
     const controller = new AbortController();
     licenseRequest.current = controller;
     setLicenseBusy(true);
@@ -139,19 +170,19 @@ export function ExportMenu({ result }: { result: ParseResult }) {
       const answer = await verifyWebsiteLicense(key, controller.signal);
       if (controller.signal.aborted) return;
       if (!answer.valid) {
-        if (answer.reason === "invalid" || answer.reason === "disabled") {
-          try {
-            if (localStorage.getItem(LICENSE_STORAGE_KEY) === key) localStorage.removeItem(LICENSE_STORAGE_KEY);
-          } catch { /* storage can be disabled */ }
-        }
+        // Verification failure never replaces or deletes a remembered key. Every
+        // new export still re-verifies it; only explicit Forget/remember updates storage.
         setLicenseMessage(licenseFailureMessage(answer.reason));
         return;
       }
       recordFolioEvent(FOLIO_EVENTS.keyAccepted, siteTheme);
+      storageWarning.current = "";
       try {
         if (rememberLicense) localStorage.setItem(LICENSE_STORAGE_KEY, key);
         else localStorage.removeItem(LICENSE_STORAGE_KEY);
-      } catch { /* a verified download still works without local storage */ }
+      } catch {
+        storageWarning.current = "Browser storage could not be updated. Keep your purchase receipt so you can enter the key again.";
+      }
 
       // All résumé content stays in this browser. Re-verify even a remembered key before every export.
       const publicName = sitePrivacyFilter(result.resume, sitePrivacy).text(result.resume.basics.name);
@@ -162,9 +193,8 @@ export function ExportMenu({ result }: { result: ParseResult }) {
       // Safari can drop a download that starts after a network wait, so keep the file ready for a direct press.
       setVerifiedSite(site);
       saveSite(site);
-      recordFolioEvent(FOLIO_EVENTS.fileDownloaded, siteTheme);
     } catch {
-      if (!controller.signal.aborted) setLicenseMessage("The website file could not be saved. Please try again.");
+      if (!controller.signal.aborted) setLicenseMessage("The website file could not be prepared. Your key was accepted; try again without buying another license. If it still fails, contact support.");
     } finally {
       if (licenseRequest.current === controller) {
         licenseRequest.current = null;
@@ -236,26 +266,30 @@ export function ExportMenu({ result }: { result: ParseResult }) {
           onCloseAutoFocus={event => { event.preventDefault(); exportTrigger.current?.focus(); }}>
           <DialogTitle>{verifiedSite ? "Your website is ready" : "Unlock website download"}</DialogTitle>
           <DialogDescription>{verifiedSite
-            ? "Your key was accepted and the download has started. If your browser didn't save the file, press Save website."
+            ? WEBSITE_DOWNLOAD_DESCRIPTION
             : "Enter your purchase license key to save the standalone HTML file. Your résumé stays in this browser."}</DialogDescription>
           {verifiedSite && <>
             <p className="text-sm break-words">File name: <span className="font-medium">{verifiedSite.filename}</span></p>
-            {licenseMessage && <p role="status" className="text-sm text-muted-foreground">{licenseMessage}</p>}
+            <p role="status" aria-live="polite" aria-atomic="true" className={licenseMessage ? "text-sm text-foreground" : "sr-only"}>{licenseMessage}</p>
+            <PurchaseSupport />
             {hostingHelp}
             <div className="flex flex-wrap justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => closeWebsiteLicense(false)}>Done</Button>
-              <Button type="button" autoFocus onClick={() => saveSite(verifiedSite)}>Save website</Button>
+              <Button type="button" autoFocus onClick={() => saveSite(verifiedSite, true)}>Save website</Button>
             </div>
           </>}
-          {!verifiedSite && CHECKOUT_HREF && <p className="text-sm text-muted-foreground">Don&apos;t have a key? <a href={CHECKOUT_HREF} rel="noreferrer" onClick={() => recordFolioEvent(FOLIO_EVENTS.buyPressed)} className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Buy the website download</a></p>}
+          {!verifiedSite && CHECKOUT_HREF && <p className="text-sm text-muted-foreground">Haven&apos;t purchased yet? <a href={CHECKOUT_HREF} rel="noreferrer" onClick={() => recordFolioEvent(FOLIO_EVENTS.buyPressed)} className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Buy the website download</a></p>}
+          {!verifiedSite && <PurchaseRecoveryHelp />}
           {!verifiedSite && <form onSubmit={verifyAndDownload} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
             <label htmlFor="folio-license-key" className="text-sm font-medium">License key</label>
             <div className="flex gap-2">
               <input id="folio-license-key" aria-describedby="folio-license-message" ref={licenseInput} type={showLicense ? "text" : "password"} autoComplete="off" spellCheck={false} maxLength={100} value={licenseKey}
-                onChange={event => setLicenseKey(event.target.value)} disabled={licenseBusy} required
+                onChange={event => { setLicenseKey(event.target.value); setPasteRejected(false); setLicenseMessage(""); }} onPaste={pasteKey} disabled={licenseBusy} required
                 className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" />
               <Button type="button" variant="outline" aria-pressed={showLicense} aria-label="Show license key" onClick={() => setShowLicense(shown => !shown)}>{showLicense ? "Hide" : "Show"}</Button>
             </div>
+            <p id="folio-license-message" role="status" aria-live="polite" aria-atomic="true" className={licenseMessage ? "text-sm text-foreground" : "sr-only"}>{licenseMessage}</p>
+            {licenseMessage && <PurchaseSupport />}
             <label className="flex items-center gap-2 text-sm text-muted-foreground">
               <input type="checkbox" checked={rememberLicense} onChange={event => setRememberLicense(event.target.checked)} disabled={licenseBusy} />
               Remember the verified key on this browser only
@@ -287,10 +321,9 @@ export function ExportMenu({ result }: { result: ParseResult }) {
               </div>
             </fieldset>
             {hostingHelp}
-            <p id="folio-license-message" role="status" aria-live="polite" aria-atomic="true" className={licenseMessage ? "text-sm text-foreground" : "sr-only"}>{licenseMessage}</p>
             <div className="flex flex-wrap justify-between gap-2">
               <Button type="button" variant="ghost" disabled={licenseBusy} onClick={forgetLicense}>Forget saved key</Button>
-              <Button type="submit" disabled={licenseBusy || !normalizedLicenseKey(licenseKey)}>{licenseBusy ? "Verifying…" : "Verify and download"}</Button>
+              <Button type="submit" disabled={licenseBusy || pasteRejected || !normalizedLicenseKey(licenseKey)}>{licenseBusy ? "Verifying…" : "Verify and download"}</Button>
             </div>
           </form>}
         </DialogContent>

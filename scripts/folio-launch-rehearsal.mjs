@@ -267,6 +267,14 @@ async function main() {
     assert.ok(html.includes('data-theme="' + theme + '"') && html.includes("Rowan Example") && html.includes("Replay Ledger"));
     assert.ok(html.includes("Content-Security-Policy") && !/<script\b/i.test(html));
     assert.equal(await evaluate("document.querySelector('textarea').value"), fixture, "Author source preserved");
+    const dialogButton = label => "Array.from(document.querySelectorAll('[role=dialog] button')).find(b=>b.textContent.trim()===" + JSON.stringify(label) + ")";
+    await visible("Boolean(" + dialogButton("Save website") + ")", "saved state with a direct save button");
+    const again = path.join(artifacts, theme + "-again"); await mkdir(again);
+    await call("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: again });
+    await click(dialogButton("Save website"));
+    await waitFor(async () => (await readdir(again)).some(name => name.endsWith(".html")), "second save " + theme);
+    assert.equal(await readFile(path.join(again, path.basename(file)), "utf8"), html, "The second save is the same file");
+    await click(dialogButton("Done"));
     await visible("!document.querySelector('[role=dialog]')", "download dialog closed");
     files.push({ file, theme });
     console.log("PASS valid key exported " + theme);

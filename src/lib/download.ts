@@ -7,6 +7,6 @@ export function downloadText(filename: string, content: string, type: string): v
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
-  // Revoking in the same tick can cancel the download in Safari; give the browser time to start it.
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // Safari on iPhone asks before it saves, and reads the URL only after the answer. Leave time for that.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

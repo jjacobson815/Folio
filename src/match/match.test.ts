@@ -346,8 +346,8 @@ Requirements:
     expect(statusOf(report, "bls_cert")).toBe("shown");
     expect(statusOf(report, "acls_cert")).toBe("not mentioned");
     expect(statusOf(report, "pals_cert")).toBe("not mentioned");
-    expect(statusOf(report, "epic_ehr")).toBe("shown");
-    expect(report.requirements.find((r) => r.requirement.category === "years")?.status).toBe("shown");
+    expect(statusOf(report, "epic_ehr")).toBe("partly shown");
+    expect(report.requirements.find((r) => r.requirement.category === "years")?.status).toBe("partly shown");
   });
 
   // 2. Clinic Nurse vs nurseLpn
@@ -651,7 +651,7 @@ Responsibilities:
 
     const iepDuty = duties.find((d) => /lesson plans/i.test(d.requirement.label));
     const roboticsDuty = duties.find((d) => /robotics/i.test(d.requirement.label));
-    expect(iepDuty?.status).toBe("shown");
+    expect(iepDuty?.status).toBe("partly shown");
     expect(iepDuty?.evidence.length).toBeGreaterThan(0);
     expect(iepDuty?.evidence[0]?.line).toContain("individualized lesson plans");
     expect(roboticsDuty?.status).toBe("not mentioned");
@@ -669,7 +669,7 @@ Responsibilities:
   it("does not count years in another line of work", () => {
     const ad = "Requirements:\n- 3+ years of nursing experience";
     const status = (resume: Resume) => compareResumeToJobAd(resume, ad, { referenceYear: REF_YEAR }).requirements.find((r) => r.requirement.category === "years");
-    expect(status(RESUMES.nurseMedSurg)?.status).toBe("shown");
+    expect(status(RESUMES.nurseMedSurg)?.status).toBe("partly shown");
     expect(status(RESUMES.electrician)?.status).toBe("not mentioned");
     expect(status(RESUMES.electrician)?.note).toContain("none of them in jobs that mention nursing");
   });
@@ -707,7 +707,7 @@ Responsibilities:
 
     it("finds something the résumé says even when the reader left it out", () => {
       const report = compareResumeToJobAd(RESUMES.electrician, "Must have BLS", { referenceYear: REF_YEAR, sourceText: "Certifications\nBLS" });
-      expect(report.requirements[0]?.status).toBe("shown");
+      expect(report.requirements[0]?.status).toBe("partly shown");
       expect(report.requirements[0]?.evidence[0]).toEqual({ section: "Résumé text", line: "BLS" });
     });
 

@@ -14,6 +14,7 @@ import {
   type ReferenceDate,
 } from "./claims";
 import { extractJobRequirements } from "./extract-ad";
+import { onlyPlainEntries } from "./listed";
 import { findTermsInText, matchesBoundaryTerm, TERM_BY_KEY, textMatchesTerm, type TermEntry } from "./synonyms";
 import type {
   CompareOptions,
@@ -718,6 +719,7 @@ export function compareResumeToJobAd(
         break;
     }
 
+    match = onlyPlainEntries(match, resume, options.sourceText ?? "");
     if (match.status === "shown") shown += 1;
     else if (match.status === "partly shown") partlyShown += 1;
     else notMentioned += 1;

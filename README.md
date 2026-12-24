@@ -21,7 +21,7 @@ npm run typecheck && npm run lint && npm run build
 ## Portal Routes
 
 ### Public Showcase (Unauthenticated, Read-Only)
-- `/` — Published portfolio showcase: hero, live résumé render, and featured project cards across three design systems (`minimal`, `brutalist`, `glass`). Falls back gracefully to built-in seed data when `DATABASE_URL` is unset.
+- `/` — Published portfolio showcase: hero, live résumé render, and featured project cards across six design systems (`minimal`, `brutalist`, `glass`, `classic`, `craft`, `dossier`). Falls back gracefully to built-in seed data when `DATABASE_URL` is unset.
 - `/demos/folio` — Interactive Folio résumé-to-portfolio live editor & preview sandbox (paste Markdown, JSON Resume, or plain text; client-side IndexedDB persistence).
 - `/demos/[slug]` — Individual published project detail pages (sandboxed iframe demo, repository link, or interactive showcase preview).
 
@@ -97,7 +97,7 @@ GITHUB_ALLOWED_REPOS=
    npm test
    npm run build
    ```
-5. After deploy, verify `/` renders across all three themes, `/api/hub/projects` returns `401` unauthenticated, and `/hub` + `/hub/workflows` load after GitHub owner sign-in.
+5. After deploy, verify `/` renders across all six themes, `/api/hub/projects` returns `401` unauthenticated, and `/hub` + `/hub/workflows` load after GitHub owner sign-in.
 
 ## Structure
 
@@ -146,11 +146,11 @@ src/
   lib/
     portal/         domain types, URL/input validators, fallback seed
     server/         Auth.js config, single-owner guards, Drizzle/Neon client & store, GitHub Actions client
-    themes.ts       minimal / brutalist / glass structural theme descriptors
+    themes.ts       minimal / brutalist / glass / classic / craft / dossier structural theme descriptors
 ```
 
 ## Storage & Themes (Folio Engine)
 
 - **Repository boundary.** The store and components never touch IndexedDB directly; they go through `DocumentRepository` (`storage/documents.ts`). Both IndexedDB (`indexed-db.ts`), in-memory (`memory.ts`), and remote hub (`remote.ts`) implementations share the same repository contract.
 - **Autosave & failure modes.** Browser edits are written at most every 500 ms and immediately on `pagehide` via a synchronous recovery journal. If IndexedDB is blocked, the workspace falls back to in-memory documents without hanging.
-- **Themes.** Colours, type, radii, borders, shadows and blur are CSS variables keyed by `[data-theme]` in `globals.css`, exposed through `@theme inline`, with `minimal:`, `brutalist:` and `glass:` custom variants and structural differences read via React 19 `use(PortfolioThemeContext)`.
+- **Themes.** Colours, type, radii, borders, shadows and blur are CSS variables keyed by `[data-theme]` in `globals.css`, exposed through `@theme inline`, with `minimal:`, `brutalist:`, `glass:`, `classic:`, `craft:` and `dossier:` custom variants and structural differences read via React 19 `use(PortfolioThemeContext)`.

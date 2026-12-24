@@ -3,7 +3,7 @@ import type { Resume } from "../../parser/types";
 import { coerceDate, formatDate, formatRange } from "../../parser/dates";
 import { renderSite as renderWebsite, type SiteRenderOptions } from "./render-site";
 import { THEME_IDS, THEMES, type ThemeId } from "../../lib/themes";
-import { SITE_ACCENTS, accentColor, siteAccentsForTheme, sitePrivacyFilter, type SiteAccent } from "./site-options";
+import { SITE_ACCENTS, accentColor, defaultSiteAccent, siteAccentsForTheme, sitePrivacyFilter, type SiteAccent } from "./site-options";
 
 const date = (raw: string) => ({ raw, year: null, month: null, isPresent: false });
 
@@ -287,7 +287,7 @@ describe("D09 Claude review: location is a field, not a global string deletion",
 });
 
 describe("D20 chosen design", () => {
-  it.each(["minimal","brutalist","glass"] as const)("renders the selected design %s rather than always Minimal", theme => {
+  it.each(THEME_IDS)("renders the selected design %s rather than always Minimal", theme => {
     const html=renderWebsite(fixture(),{theme});
     expect(html).toContain('data-theme="'+theme+'"');
     expect(html).toContain("Northline Dispatch");
@@ -296,14 +296,26 @@ describe("D20 chosen design", () => {
     expect(html).toContain("Content-Security-Policy");
   });
 });
+it.each([["classic","#1d4e89"],["craft","#9a3412"],["dossier","#7f1d1d"]] as const)("gives %s the preview's accent unless the visitor picks another", (theme, color) => {
+  expect(renderWebsite(fixture(),{theme,accent:defaultSiteAccent(theme)}).toLowerCase()).toContain("--accent: "+color);
+  expect(renderWebsite(fixture(),{theme}).toLowerCase()).toContain("--accent: "+color);
+});
+it.each(THEME_IDS)("keeps 15 jobs and 40 skills in %s", theme => {
+  const resume=fixture();
+  resume.experience=Array.from({length:15},(_,i)=>({...resume.experience[0]!,id:"job-"+i,role:"Senior role "+(i+1),company:"Institution "+(i+1)}));
+  resume.skills=Array.from({length:4},(_,g)=>({id:"group-"+g,category:"Group "+(g+1),inferred:false,items:Array.from({length:10},(_,k)=>"Skill-"+(g*10+k+1))}));
+  const html=renderWebsite(resume,{theme});
+  for(let i=1;i<=15;i++) expect(html).toContain("Institution "+i+"<");
+  for(let i=1;i<=40;i++) expect(html).toMatch(new RegExp("Skill-"+i+"(?!\\d)"));
+});
 it("maps actual layout definitions to distinct hero, work and skill structures with no unsafe theme input", () => {
   for (const theme of THEME_IDS) {
     const html=renderWebsite(fixture(),{theme});
     const layout=THEMES[theme].layout;
     expect(html).toContain("hero-"+layout.hero);
-    expect(html).toContain("exp-"+(layout.experience==="rows"?"row":layout.experience==="cards"?"card":"timeline"));
+    expect(html).toContain("exp-"+({rows:"row",cards:"card",timeline:"timeline",ledger:"ledger",field:"field",cv:"cv"})[layout.experience]);
     expect(html.includes('class="project-grid"')).toBe(layout.projects==="grid");
-    if (layout.skills!=="definition") expect(html).toContain(layout.skills==="blocks"?'class="skill-block"':'class="skill-pill"');
+    if (layout.skills!=="definition") expect(html).toContain('class="'+({blocks:"skill-block",pills:"skill-pill",columns:"skill-column",chips:"skill-chip-card"})[layout.skills]+'"');
     expect(html).toContain("@media print");
     expect(html).toContain("color-scheme:light");
   }

@@ -211,13 +211,193 @@ export function HeroSection({
             )}
           >
             {statItems.map((stat, index) => (
-              <div key={stat.label} className={cn(
-                "flex flex-col-reverse gap-1 bg-[#0a0a12]/80 px-4 py-5 backdrop-blur-xl",
-                statItems.length === 1 && "col-span-2",
-                statItems.length === 3 && index === 2 && "col-span-2 @2xl:col-span-1",
-              )}>
+              <div
+                key={stat.label}
+                className={cn(
+                  "flex flex-col-reverse gap-1 bg-[#0a0a12]/80 px-4 py-5 backdrop-blur-xl",
+                  statItems.length === 1 && "col-span-2",
+                  statItems.length === 3 && index === 2 && "col-span-2 @2xl:col-span-1",
+                )}
+              >
                 <dt className="text-xs text-pf-muted">{stat.label}</dt>
                 <dd className="bg-linear-to-br from-white to-violet-300 bg-clip-text text-3xl font-semibold tracking-tight text-transparent">{stat.value}</dd>
+              </div>
+            ))}
+          </Reveal>
+        ) : null}
+      </section>
+    );
+  }
+
+  if (theme.layout.hero === "letterhead") {
+    return (
+      <section id="pf-top" className="scroll-mt-20 pt-8 pb-10 @3xl:pt-12">
+        <Reveal className="pf-surface border-t-4 border-t-pf-accent p-7 text-center @2xl:p-11">
+          {basics.availability || basics.contact.location ? (
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {basics.availability ? (
+                <span className="inline-flex items-center gap-2 rounded-full bg-pf-subtle px-3 py-1 pf-label font-semibold text-pf-accent">
+                  <PulseDot className="text-pf-accent-2" />
+                  <span className="max-w-[36ch] truncate">{basics.availability}</span>
+                </span>
+              ) : null}
+              {basics.contact.location ? (
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-pf-muted">
+                  <MapPin aria-hidden="true" className="size-3.5 text-pf-accent-2" />
+                  {basics.contact.location}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+          <h1 className={cn("mt-5 font-pf-display text-[clamp(2.5rem,7.5cqi,4.75rem)] leading-[1.02] tracking-[-0.02em] text-balance text-pf-fg break-words", nameClass)}>
+            {name}
+          </h1>
+          {headline ? (
+            <p className="mx-auto mt-3 max-w-2xl text-lg font-medium text-pf-accent text-balance @3xl:text-xl">
+              {headline}
+            </p>
+          ) : null}
+          {lead ? (
+            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-pf-muted text-pretty">
+              {lead}
+            </p>
+          ) : null}
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <CallsToAction contact={basics.contact} />
+          </div>
+          {statItems.length ? (
+            <dl
+              className={cn(
+                "mt-9 grid grid-cols-2 gap-4 rounded-lg border border-pf-border bg-pf-subtle p-4 text-center",
+                statItems.length === 4 ? "@2xl:grid-cols-4" : statItems.length === 3 ? "@2xl:grid-cols-3" : "",
+              )}
+            >
+              {statItems.map((stat, index) => (
+                <div
+                  key={stat.label}
+                  className={cn(
+                    "flex flex-col-reverse gap-1",
+                    statItems.length === 1 && "col-span-2",
+                    statItems.length === 3 && index === 2 && "col-span-2 @2xl:col-span-1",
+                  )}
+                >
+                  <dt className="text-xs font-medium text-pf-muted">{stat.label}</dt>
+                  <dd className="font-pf-display text-3xl leading-none text-pf-accent @2xl:text-4xl">{stat.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+        </Reveal>
+      </section>
+    );
+  }
+
+  if (theme.layout.hero === "banner") {
+    return (
+      <section id="pf-top" className="scroll-mt-20 pt-8 pb-10 @3xl:pt-12">
+        <Reveal className="overflow-hidden pf-surface">
+          {basics.availability || basics.contact.location ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-pf-accent-2 px-5 py-2.5 font-pf-label text-xs font-semibold text-white">
+              <span className="inline-flex items-center gap-2">
+                {basics.availability ? (
+                  <>
+                    <PulseDot className="text-white" />
+                    <span className="max-w-[40ch] truncate">{basics.availability}</span>
+                  </>
+                ) : null}
+              </span>
+              {basics.contact.location ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin aria-hidden="true" className="size-3.5" />
+                  {basics.contact.location}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+          <div className={cn("grid", statItems.length && "@4xl:grid-cols-[1.55fr_1fr]")}>
+            <div className="p-6 @2xl:p-9">
+              <h1 className={cn("font-pf-display text-[clamp(2.4rem,8cqi,4.75rem)] font-bold leading-[0.96] tracking-[-0.03em] text-pf-fg break-words", nameClass)}>
+                {name}
+              </h1>
+              {headline ? (
+                <p className="mt-3 text-lg font-semibold text-pf-accent text-balance @2xl:text-xl">
+                  {headline}
+                </p>
+              ) : null}
+              {lead ? (
+                <p className="mt-4 max-w-2xl text-base leading-relaxed text-pf-muted text-pretty">
+                  {lead}
+                </p>
+              ) : null}
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                <CallsToAction contact={basics.contact} />
+              </div>
+            </div>
+            {statItems.length ? (
+              <dl className="grid grid-cols-2 gap-4 border-t-2 border-pf-border bg-pf-subtle p-6 @4xl:content-center @4xl:border-t-0 @4xl:border-l-2">
+                {statItems.map((stat, index) => (
+                  <div
+                    key={stat.label}
+                    className={cn(
+                      "flex flex-col-reverse gap-1 rounded-xs border border-pf-border/40 bg-pf-card p-3.5",
+                      statItems.length % 2 === 1 && index === statItems.length - 1 && "col-span-2",
+                    )}
+                  >
+                    <dt className="pf-label font-bold text-pf-muted">{stat.label}</dt>
+                    <dd className="font-pf-display text-3xl font-bold leading-none text-pf-fg @2xl:text-4xl">{stat.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+          </div>
+        </Reveal>
+      </section>
+    );
+  }
+
+  if (theme.layout.hero === "dossier") {
+    return (
+      <section id="pf-top" className="scroll-mt-20 border-b-[3px] border-double border-pf-border pt-8 pb-8 @3xl:pt-12">
+        <Reveal className="flex flex-wrap items-center justify-between gap-2 pf-label text-pf-accent">
+          {basics.availability ? <span>{basics.availability}</span> : null}
+          {basics.contact.location ? <span className="text-pf-muted">{basics.contact.location}</span> : null}
+        </Reveal>
+        <Reveal as="h1" delay={60} className={cn("mt-3 font-pf-display text-[clamp(2.2rem,6.5cqi,3.75rem)] leading-[1.06] tracking-[-0.02em] text-pf-fg break-words", nameClass)}>
+          {name}
+        </Reveal>
+        {headline ? (
+          <Reveal as="p" delay={100} className="mt-2 max-w-3xl text-lg italic text-pf-muted">
+            {headline}
+          </Reveal>
+        ) : null}
+        {lead ? (
+          <Reveal as="p" delay={140} className="mt-4 max-w-3xl text-[0.98rem] leading-relaxed text-pf-fg/90 text-pretty">
+            {lead}
+          </Reveal>
+        ) : null}
+        <Reveal delay={180} className="mt-5 flex flex-wrap items-center gap-2.5">
+          <CallsToAction contact={basics.contact} />
+        </Reveal>
+        {statItems.length ? (
+          <Reveal
+            as="dl"
+            delay={220}
+            className={cn(
+              "mt-6 grid grid-cols-2 gap-4 border-t border-pf-border pt-4",
+              statItems.length === 4 ? "@2xl:grid-cols-4" : statItems.length === 3 ? "@2xl:grid-cols-3" : "",
+            )}
+          >
+            {statItems.map((stat, index) => (
+              <div
+                key={stat.label}
+                className={cn(
+                  "flex flex-col-reverse gap-0.5",
+                  statItems.length === 1 && "col-span-2",
+                  statItems.length === 3 && index === 2 && "col-span-2 @2xl:col-span-1",
+                )}
+              >
+                <dt className="pf-label text-pf-muted">{stat.label}</dt>
+                <dd className="font-pf-display text-2xl font-bold leading-tight text-pf-accent @2xl:text-3xl">{stat.value}</dd>
               </div>
             ))}
           </Reveal>
@@ -255,14 +435,24 @@ export function HeroSection({
         <CallsToAction contact={basics.contact} />
       </Reveal>
       {statItems.length ? (
-        <Reveal as="dl" delay={320} className={cn("mt-16 grid grid-cols-2 gap-y-6 pf-border-t",
-          statItems.length === 4 ? "@2xl:grid-cols-4" : statItems.length === 3 ? "@2xl:grid-cols-3" : "",
-        )}>
+        <Reveal
+          as="dl"
+          delay={320}
+          className={cn(
+            "mt-16 grid grid-cols-2 gap-y-6 pf-border-t",
+            statItems.length === 4 ? "@2xl:grid-cols-4" : statItems.length === 3 ? "@2xl:grid-cols-3" : "",
+          )}
+        >
           {statItems.map((stat, index) => (
-            <div key={stat.label} className={cn("flex flex-col-reverse gap-2 pt-5 pr-4", index > 0 && "@2xl:border-l @2xl:border-pf-border @2xl:pl-6",
-              statItems.length === 1 && "col-span-2",
-              statItems.length === 3 && index === 2 && "col-span-2 @2xl:col-span-1",
-            )}>
+            <div
+              key={stat.label}
+              className={cn(
+                "flex flex-col-reverse gap-2 pt-5 pr-4",
+                index > 0 && "@2xl:border-l @2xl:border-pf-border @2xl:pl-6",
+                statItems.length === 1 && "col-span-2",
+                statItems.length === 3 && index === 2 && "col-span-2 @2xl:col-span-1",
+              )}
+            >
               <dt className="pf-label text-pf-muted">{stat.label}</dt>
               <dd className="font-pf-display text-5xl leading-none">{stat.value}</dd>
             </div>

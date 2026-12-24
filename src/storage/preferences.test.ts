@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { THEME_IDS } from "@/lib/themes";
 import { MemoryStorage } from "@/test/memory-storage";
 import { LEGACY_KEY, readLegacyWorkspace } from "./legacy";
 import { readPreferences, SPLIT_LIMITS, writePreferences } from "./preferences";
 
 describe("preferences", () => {
-  it("round-trips through storage", () => {
+  it.each(THEME_IDS)("round-trips %s theme through storage", (theme) => {
     const storage = new MemoryStorage();
-    writePreferences(storage, { theme: "brutalist", device: "mobile", splitRatio: 0.5 });
-    expect(readPreferences(storage)).toEqual({ theme: "brutalist", device: "mobile", splitRatio: 0.5 });
+    writePreferences(storage, { theme, device: "mobile", splitRatio: 0.5 });
+    expect(readPreferences(storage)).toEqual({ theme, device: "mobile", splitRatio: 0.5 });
   });
 
   it("drops malformed fields and clamps the split ratio", () => {

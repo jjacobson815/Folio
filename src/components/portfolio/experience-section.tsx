@@ -20,18 +20,19 @@ function meta(entry: WorkExperience): string {
   return [entry.location, entry.employmentType].filter(Boolean).join(" · ");
 }
 
-function Highlights({ items, marker }: { items: string[]; marker: "dash" | "arrow" | "dot" }) {
+function Highlights({ items, marker }: { items: string[]; marker: "dash" | "arrow" | "dot" | "square" }) {
   if (!items.length) return null;
   return (
-    <ul className="mt-4 space-y-2.5">
+    <ul className="mt-4 space-y-2.5 dossier:mt-2.5 dossier:space-y-1.5">
       {items.map((item, index) => (
         <li
           key={index}
           className={cn(
-            "relative pl-6 leading-relaxed text-pretty",
+            "relative pl-6 leading-relaxed text-pretty dossier:text-[0.95rem]",
             marker === "dash" && "text-pf-fg/85 before:absolute before:top-[0.75em] before:left-0 before:h-px before:w-3 before:bg-pf-muted",
             marker === "arrow" && "before:absolute before:left-0 before:font-bold before:text-pf-accent-2 before:content-['▸']",
             marker === "dot" && "text-pf-fg/80 before:absolute before:top-[0.6em] before:left-1 before:size-1.5 before:rounded-full before:bg-linear-to-br before:from-violet-300 before:to-cyan-300",
+            marker === "square" && "text-pf-fg/90 before:absolute before:top-[0.65em] before:left-1 before:size-1.5 before:bg-pf-accent",
           )}
         >
           {item}
@@ -136,6 +137,128 @@ export function ExperienceSection({ items, index, editJobControl }: { items: Wor
                   </div>
                 ) : null}
               </article>
+            </Reveal>
+          ))}
+        </ol>
+      </Section>
+    );
+  }
+
+  if (theme.layout.experience === "ledger") {
+    return (
+      <Section id="experience" index={index} title="Experience">
+        <ol className="space-y-5">
+          {items.map((entry, position) => (
+            <Reveal
+              as="li"
+              key={entry.id}
+              delay={position * 60}
+              className="pf-surface border-l-4 border-l-pf-accent p-5 @2xl:p-6"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-pf-subtle pb-3">
+                <div className="min-w-0">
+                  <h3 className="font-pf-display text-2xl leading-snug text-pf-fg">{entry.role || entry.company}</h3>
+                  {entry.role && entry.company ? (
+                    <p className="mt-0.5 text-sm font-semibold text-pf-accent">
+                      <Company entry={entry} />
+                      {meta(entry) ? <span className="font-normal text-pf-muted"> · {meta(entry)}</span> : null}
+                    </p>
+                  ) : meta(entry) ? (
+                    <p className="mt-0.5 text-sm text-pf-muted">{meta(entry)}</p>
+                  ) : null}
+                </div>
+                {entry.period ? (
+                  <span className="shrink-0 rounded-full bg-pf-subtle px-3 py-1 text-xs font-semibold text-pf-fg">
+                    {formatRange(entry.period)}
+                  </span>
+                ) : null}
+              </div>
+              {entry.summary ? <p className="mt-3 leading-relaxed text-pf-muted">{entry.summary}</p> : null}
+              <Highlights items={entry.highlights} marker="square" />
+              {editJobControl?.(position)}
+              {entry.technologies.length ? (
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {entry.technologies.map((tech) => (
+                    <Tag key={tech}>{tech}</Tag>
+                  ))}
+                </div>
+              ) : null}
+            </Reveal>
+          ))}
+        </ol>
+      </Section>
+    );
+  }
+
+  if (theme.layout.experience === "field") {
+    return (
+      <Section id="experience" index={index} title="Experience">
+        <ol className="space-y-4">
+          {items.map((entry, position) => (
+            <Reveal
+              as="li"
+              key={entry.id}
+              delay={position * 55}
+              className="grid gap-3 pf-surface p-5 @3xl:grid-cols-[12rem_1fr] @3xl:gap-6"
+            >
+              <div className="self-start border-l-[3px] border-pf-accent bg-pf-subtle px-3 py-2 font-pf-label text-xs font-bold text-pf-fg">
+                {entry.period ? <p>{formatRange(entry.period)}</p> : <p>Experience</p>}
+                {rangeDuration(entry.period) ? <p className="mt-1 font-normal text-pf-muted">{rangeDuration(entry.period)}</p> : null}
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-pf-display text-xl font-bold leading-snug text-pf-fg">{entry.role || entry.company}</h3>
+                {entry.role && entry.company ? (
+                  <p className="mt-0.5 text-sm font-semibold text-pf-accent">
+                    <Company entry={entry} />
+                    {meta(entry) ? <span className="font-normal text-pf-muted"> · {meta(entry)}</span> : null}
+                  </p>
+                ) : meta(entry) ? (
+                  <p className="mt-0.5 text-sm text-pf-muted">{meta(entry)}</p>
+                ) : null}
+                {entry.summary ? <p className="mt-3 leading-relaxed text-pf-muted">{entry.summary}</p> : null}
+                <Highlights items={entry.highlights} marker="square" />
+                {editJobControl?.(position)}
+                {entry.technologies.length ? (
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {entry.technologies.map((tech) => (
+                      <Tag key={tech}>{tech}</Tag>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            </Reveal>
+          ))}
+        </ol>
+      </Section>
+    );
+  }
+
+  if (theme.layout.experience === "cv") {
+    return (
+      <Section id="experience" index={index} title="Experience">
+        <ol className="divide-y divide-pf-subtle">
+          {items.map((entry, position) => (
+            <Reveal as="li" key={entry.id} delay={position * 30} className="grid gap-2 py-4 first:pt-0 @3xl:grid-cols-[11rem_1fr] @3xl:gap-6">
+              <div className="font-pf-label text-xs text-pf-muted">
+                {entry.period ? <p>{formatRange(entry.period)}</p> : null}
+                {rangeDuration(entry.period) ? <p className="mt-0.5 normal-case">{rangeDuration(entry.period)}</p> : null}
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-bold leading-snug text-pf-fg">
+                  {entry.role || entry.company}
+                  {entry.role && entry.company ? (
+                    <span className="font-normal text-pf-muted">
+                      {" "}
+                      — <Company entry={entry} className="text-pf-fg" />
+                    </span>
+                  ) : null}
+                </h3>
+                {meta(entry) ? <p className="mt-0.5 text-xs italic text-pf-muted">{meta(entry)}</p> : null}
+                {entry.summary ? <p className="mt-2 text-sm leading-relaxed text-pf-fg/85">{entry.summary}</p> : null}
+                <Highlights items={entry.highlights} marker="dash" />
+                {editJobControl?.(position)}
+                {entry.technologies.length ? <p className="mt-2.5 pf-label text-pf-muted">{entry.technologies.join(" · ")}</p> : null}
+              </div>
             </Reveal>
           ))}
         </ol>

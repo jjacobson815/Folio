@@ -24,7 +24,7 @@ function applyTheme(theme: ThemeId) {
 
 function Swatches({ colors }: { colors: readonly [string, string, string] }) {
   return (
-    <span aria-hidden="true" className="flex -space-x-1.5">
+    <span aria-hidden="true" className="flex shrink-0 -space-x-1.5">
       {colors.map((color, index) => (
         <span key={index} className="size-3.5 rounded-full ring-2 ring-card" style={{ backgroundColor: color, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.12)" }} />
       ))}
@@ -35,7 +35,13 @@ function Swatches({ colors }: { colors: readonly [string, string, string] }) {
 export function ThemeSwitcher() {
   const theme = usePortfolioStore((state) => state.theme);
   return (
-    <ToggleGroup type="single" value={theme} onValueChange={(value) => isThemeId(value) && applyTheme(value)} aria-label="Portfolio design system">
+    <ToggleGroup
+      type="single"
+      value={theme}
+      onValueChange={(value) => isThemeId(value) && applyTheme(value)}
+      aria-label="Portfolio design system"
+      className="min-w-0 justify-start overflow-x-auto scrollbar-thin"
+    >
       {THEME_IDS.map((id) => {
         const definition = THEMES[id];
         return (
@@ -48,9 +54,9 @@ export function ThemeSwitcher() {
               </span>
             }
           >
-            <ToggleGroupItem value={id} aria-label={definition.name} className="h-8 gap-2 px-2 sm:px-2.5">
+            <ToggleGroupItem value={id} aria-label={definition.name} className="h-8 shrink-0 gap-1.5 px-2 sm:px-2.5">
               <Swatches colors={definition.swatches} />
-              <span className="hidden md:inline">{definition.shortName}</span>
+              <span className="hidden xl:inline">{definition.shortName}</span>
             </ToggleGroupItem>
           </Tooltip>
         );

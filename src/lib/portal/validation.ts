@@ -1,4 +1,4 @@
-import { isThemeId } from "@/lib/themes";
+import { THEME_IDS, isThemeId } from "@/lib/themes";
 import type {
   DemoMode,
   FontStyleId,
@@ -344,7 +344,7 @@ export function validatePublishSettingsInput(raw: unknown): ValidationResult<Pub
   }
 
   if (!isThemeId(raw.defaultTheme)) {
-    return { ok: false, error: "defaultTheme must be minimal, brutalist, or glass." };
+    return { ok: false, error: `defaultTheme must be one of ${THEME_IDS.join(", ")}.` };
   }
 
   if (!isFontStyleId(raw.fontStyle)) {

@@ -11,3 +11,19 @@ describe("D19 proxy matcher", () => {
     expect(unstable_doesMiddlewareMatch({config,url,headers:{"next-router-prefetch":"1",purpose:"prefetch"}})).toBe(true);
   });
 });
+
+import { NextRequest } from "next/server";
+import { proxy } from "./proxy";
+describe("hub page session",()=>{
+  it("checks the owner ID on the page proxy, even for an authenticated non-owner",async()=>{
+    vi.stubEnv("ALLOWED_GITHUB_ID","12345");vi.stubEnv("NEXT_PUBLIC_FOLIO_HOST","");
+    try {
+      for(const [githubId,allowed] of [["54321",false],["12345",true]] as const){
+        const req=Object.assign(new NextRequest("https://hub.example.test/hub/projects"),{auth:{user:{githubId}}});
+        const result=await proxy(req);
+        expect(result?.status).toBe(allowed?200:307);
+        if(!allowed)expect(new URL(result!.headers.get("location")!).searchParams.get("error")).toBe("AccessDenied");
+      }
+    }finally{vi.unstubAllEnvs()}
+  });
+});

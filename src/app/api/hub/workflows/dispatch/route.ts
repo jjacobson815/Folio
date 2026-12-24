@@ -5,11 +5,13 @@ import {
   GitHubClientError,
   triggerWorkflowDispatch,
 } from "@/lib/server/github";
-import { NO_STORE_HEADERS, parseJsonBody } from "../../_shared";
+import { NO_STORE_HEADERS, parseJsonBody, rejectHubMutation } from "../../_shared";
 
 export async function POST(request: Request) {
   const guard = await requireOwnerApiSession();
   if (!guard.ok) return guard.response;
+  const rejected = rejectHubMutation(request);
+  if (rejected) return rejected;
 
   const { configured, token, allowedRepos } = getGitHubEnvConfig();
   if (!configured) {

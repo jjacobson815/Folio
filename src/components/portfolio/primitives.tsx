@@ -3,6 +3,7 @@
 import { ArrowUpRight } from "lucide-react";
 import type { CSSProperties, ElementType, MouseEvent, ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { safePortfolioHref } from "@/lib/portfolio-link";
 import { usePortfolioTheme } from "./theme-context";
 
 type RevealTag = "div" | "li" | "section" | "article" | "header" | "p" | "h1" | "h2" | "dl" | "ul" | "ol" | "span" | "footer";
@@ -179,10 +180,12 @@ export function Tag({ children, className }: { children: ReactNode; className?: 
 }
 
 export function ExternalLink({ href, children, className, ariaLabel }: { href: string; children: ReactNode; className?: string; ariaLabel?: string }) {
-  const isExternal = /^https?:/i.test(href);
+  const safeHref = safePortfolioHref(href);
+  if (!safeHref) return <span className={className} aria-label={ariaLabel}>{children}</span>;
+  const isExternal = /^https?:/i.test(safeHref);
   return (
     <a
-      href={href}
+      href={safeHref}
       aria-label={ariaLabel}
       target={isExternal ? "_blank" : undefined}
       rel={isExternal ? "noreferrer noopener" : undefined}

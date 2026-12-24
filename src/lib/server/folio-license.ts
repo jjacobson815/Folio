@@ -64,10 +64,10 @@ export class LicenseAttemptLimiter {
   constructor(private readonly perClient = 8, private readonly overall = 120, private readonly windowMs = 60_000, private readonly maxClients = 512) {}
 
   allow(client: string, now = Date.now()): boolean {
-    if (now >= this.global.until) {
-      this.global = { count: 0, until: now + this.windowMs };
-    }
-    if (this.global.count >= this.overall) return false;
+    return this.allowClient(client, now) && this.allowGlobal(now);
+  }
+
+  allowClient(client: string, now = Date.now()): boolean {
     let entry = this.clients.get(client);
     if (!entry || now >= entry.until) {
       if (!entry && this.clients.size >= this.maxClients) {
@@ -79,6 +79,14 @@ export class LicenseAttemptLimiter {
     }
     if (entry.count >= this.perClient) return false;
     entry.count++;
+    return true;
+  }
+
+  allowGlobal(now = Date.now()): boolean {
+    if (now >= this.global.until) {
+      this.global = { count: 0, until: now + this.windowMs };
+    }
+    if (this.global.count >= this.overall) return false;
     this.global.count++;
     return true;
   }
@@ -107,7 +115,7 @@ const response = (answer: LicenseAnswer, status: number) =>
 async function readLicense(request: Request): Promise<string | null> {
   const lengthHeader = request.headers.get("content-length");
   if (lengthHeader !== null && (!/^\d+$/.test(lengthHeader) || Number(lengthHeader) > 1024)) return null;
-  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json") || !request.body) return null;
+  if (request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json" || !request.body) return null;
   const reader = request.body.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
   let total = 0;
@@ -131,9 +139,10 @@ async function readLicense(request: Request): Promise<string | null> {
 export async function handleLicenseRequest(request: Request, config: LicenseHandlerConfig): Promise<Response> {
   if (!config.enabled) return response(denied("unavailable"), 404);
   if (!config.secretConfigured) return response(denied("unavailable"), 503);
-  if (!config.limiter.allow(config.client)) return response(denied("rate_limited"), 429);
+  if (!config.limiter.allowClient(config.client)) return response(denied("rate_limited"), 429);
   const key = await readLicense(request);
   if (!key) return response(denied("invalid"), 400);
+  if (!config.limiter.allowGlobal()) return response(denied("rate_limited"), 429);
   let answer: LicenseAnswer;
   try { answer = await config.provider.verify(key); } catch { answer = denied("unavailable"); }
   // Reconstruct a minimal answer, even if the provider's internal object ever changes.

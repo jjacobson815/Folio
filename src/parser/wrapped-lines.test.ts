@@ -62,6 +62,15 @@ describe("a whole 'title at employer | dates' header", () => {
       .map((job) => job.slice(0, 2))).toEqual([["Cook", "Riverside Diner"], ["Baker", "Amazon Logistics"]]);
   });
 
+  it.each([
+    ["Smith", "Smith, Jones & Co"], ["Smith", "Smith, Jones & Co, Dayton, OH"], ["Hill", "Hill (Holdings) Ltd"], ["North", "North - South Freight"],
+  ])("does not take %j for the employer %j", (wrap, employer) => {
+    for (const separator of ["\n", "\n\n"]) {
+      const source = (end: string) => `Cook | Riverside Diner | 2020 - Present\n- Catered corporate events for${end}${separator}Baker at ${employer} | 2016 - 2019\n- Baked bread`;
+      expect(jobs(source(`\n${wrap}`))[1]).toEqual(jobs(source(""))[1]);
+    }
+  });
+
   it.each(["Hill Bakery", "Hill Bakery, Dayton, OH"])("does not add %j to the bullet when it is that header's employer", (line) => {
     const read = jobs(`Cook | Riverside Diner | 2020 - Present\n- Cooked breakfast\n${line}\nBaker at Hill Bakery | 2016 - 2019\n- Baked bread`);
     expect(read[0]).toEqual(["Cook", "Riverside Diner", null, ["Cooked breakfast"]]);

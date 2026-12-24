@@ -1,4 +1,5 @@
 import { classifySectionTitle } from "./sections";
+import { isLocationLike } from "./contact";
 import { findDateRange, hasAnyDate, hasDateRange, removeDateText } from "./dates";
 import { isContentLine, type SourceLine } from "./lines";
 import { roleScore } from "./roles";
@@ -67,17 +68,21 @@ function nextContentLine(lines: readonly SourceLine[], index: number): SourceLin
 
 const TITLE_AT_EMPLOYER_RE = /^(.+?)\s+(?:at|@)\s+(\S.*)$/i;
 
-/** "Hill Bakery, Dayton, OH | 2016 - 2019" is "hill bakery": no dates, location or punctuation. */
-function employerName(text: string): string {
-  const dates = findDateRange(text);
-  const name = (dates ? removeDateText(text, dates) : text).split(/\s*[,|(]|\s+[-–—]\s+/)[0]!;
-  return name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** Whether two lines name the same employer, allowing a location after either one but not more of a name. */
+function sameEmployer(first: string, second: string): boolean {
+  const [short, long] = [first, second].map((name) => name.trim().toLowerCase()).toSorted((a, b) => a.length - b.length) as [string, string];
+  if (!short || !long.startsWith(short)) return false;
+  // Keep the original case, because a two-letter region must be capitals.
+  const rest = (first.trim().length > second.trim().length ? first : second).trim().slice(short.length);
+  return !rest || (/^\s*[,|(–—-]/.test(rest) && isLocationLike(rest.replace(/^[\s,|(–—-]+|[\s,|)]+$/g, "")));
 }
 
 /** The employer in a dated line that already names both: "Baker at Hill Bakery | 2016 - 2019". */
 function wholeHeaderEmployer(text: string): string | null {
   const match = hasDateRange(text) ? TITLE_AT_EMPLOYER_RE.exec(text) : null;
-  return match && roleScore(match[1]!) > 0 ? employerName(match[2]!) : null;
+  if (!match || !roleScore(match[1]!)) return null;
+  const dates = findDateRange(match[2]!);
+  return (dates ? removeDateText(match[2]!, dates) : match[2]!).replace(/[\s,|(–—-]+$/, "");
 }
 
 function appendText(target: EntryLine, line: SourceLine) {
@@ -190,7 +195,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       // "Baker at Hill Bakery | 2016 - 2019" is a whole header, so an undated line flush below a bullet
       // and above it can only be that bullet's wrapped text, unless it is the same employer's own line.
       const nextEmployer = !gap && placement === "bullet" && !hasAnyDate(text) ? wholeHeaderEmployer(next?.text ?? "") : null;
-      const aboveWholeHeader = nextEmployer !== null && nextEmployer !== employerName(text);
+      const aboveWholeHeader = nextEmployer !== null && !sameEmployer(nextEmployer, text);
       const headerEvidence = !wrapped && !aboveWholeHeader && (hasDateRange(text) || Boolean(nextDatedHeader) ||
         (!sentence && (organization.test(text) || /[,|]\s*[^,|]+,\s*[A-Z]{2}\s*$/.test(text))));
       const glyphless = mode === "experience" && !!active && headerHasDate(active) && !gap &&

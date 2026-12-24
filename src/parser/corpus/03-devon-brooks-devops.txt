@@ -1,0 +1,41 @@
+Devon Brooks
+Site Reliability Engineer | Kubernetes, Terraform & AWS
+Denver, Colorado, United States
+devon.brooks@example.com
+(303) 555-0103
+
+About
+Infrastructure and SRE specialist focused on boring, predictable production systems, automated disaster recovery, and cloud cost control.
+
+Experience
+
+Lead Site Reliability Engineer
+SummitGrid Telemetry · Full-time
+Apr 2023 - Present · 3 yrs 9 mos
+Denver, Colorado · Remote
+• Designed multi-region EKS clusters managed via Terraform and ArgoCD supporting 99.98% uptime SLOs.
+• Slashed monthly AWS spend by $38K through Graviton migrations, spot capacity rebalancing, and S3 lifecycle tiers.
+• Built Prometheus and Grafana alert routing that cut off-hours false pages by 62%.
+
+Cloud Infrastructure Engineer
+Pinecrest Media Group · Full-time
+Oct 2020 - Mar 2023 · 2 yrs 6 mos
+Boulder, Colorado
+• Automated CI/CD pipelines in GitLab CI for 45 containerized Go and Python services.
+• Hardened IAM roles, VPC peering, and Secrets Manager rotation to pass SOC 2 Type II audits with zero findings.
+
+Systems Administrator
+Front Range Hosting Co. · Full-time
+Jun 2018 - Sep 2020 · 2 yrs 4 mos
+Denver, Colorado
+• Managed 120+ Ubuntu and RHEL servers with Ansible playbooks and automated nightly backups.
+• Handled tier-3 Linux networking, DNS failover, and TLS certificate renewals.
+
+Education
+
+Colorado State University
+Bachelor of Science - BS, Computer Information Systems
+2014 - 2018
+
+Skills
+Kubernetes · Terraform · Amazon Web Services (AWS) · Linux · Docker · ArgoCD · Prometheus · Grafana · Ansible · Python · Bash

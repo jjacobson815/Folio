@@ -1,0 +1,35 @@
+HANNAH LINDSTROM
+Lead QA Automation Engineer
+Email: hannah.lindstrom@example.com
+Phone: (503) 555-0106
+Location: Portland, OR
+
+PROFILE
+=======
+Quality engineer specializing in end-to-end browser automation, API contract testing, and CI release gating for SaaS platforms.
+
+WORK HISTORY
+============
+Cascade Billing Software — Portland, OR
+Lead QA Automation Engineer (Nov 2021 – Present)
+▪ Designed a Playwright and TypeScript regression harness covering 340 critical billing and tax calculation journeys.
+▪ Cut flaky CI test reruns from 19% to under 1.5% by replacing arbitrary sleeps with deterministic network stubs.
+▪ Coordinated release sign-off checklists across 4 product squads shipping twice weekly.
+
+Willamette EdTech Labs — Beaverton, OR
+QA Automation Engineer (Mar 2019 – Oct 2021)
+▪ Built Selenium WebDriver and Postman/Newman suites validating grading APIs and LTI integrations.
+▪ Partnered with developers to introduce shift-left unit test coverage metrics on pull requests.
+
+Riverbend Digital Agency — Portland, OR
+Software Tester (Jun 2017 – Feb 2019)
+▪ Executed exploratory, cross-browser, and mobile responsive testing for 25 client web launches.
+▪ Logged reproducible defect reports with HAR traces and SQL state snapshots in Jira.
+
+EDUCATION
+=========
+Portland State University | B.A. in Mathematics | 2017
+
+CORE SKILLS
+===========
+Playwright • Selenium • TypeScript • JavaScript • Postman • SQL • GitHub Actions • Jira • TestRail • API Testing • Accessibility Testing

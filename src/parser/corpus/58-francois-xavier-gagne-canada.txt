@@ -1,0 +1,28 @@
+François-Xavier Gagné, Jr.
+Audio DSP & Embedded Systems Developer
+Montréal, QC, Canada | +1 (514) 555-0158 | fx.gagne@example.com
+
+SUMMARY
+Bilingual (French/English) DSP engineer building low-latency C++ audio plugins, real-time synthesizer engines, and embedded Linux audio hardware.
+
+WORK EXPERIENCE
+
+Senior Audio DSP Engineer | Boréal Audio Labs | Montréal, QC
+2022-03 – Present
+• Designed zero-allocation C++20 polyphonic synth voices and lock-free ring buffers running at 48 kHz / 64-sample buffers.
+• Ported AVX2/NEON SIMD biquad filters cutting CPU load by 38% across macOS, Windows, and ARM Linux targets.
+• Built automated offline golden-WAV regression tests verifying bit-exact DSP output in CI.
+
+Embedded Audio Developer | Saint-Laurent Acoustic Systems | Québec City, QC
+2019-05 – 2022-02
+• Implemented ALSA and JACK audio routing daemons on embedded Yocto Linux boards for live broadcast consoles.
+• Collaborated with hardware engineers on I2S codec calibration and noise-floor measurements.
+
+EDUCATION
+École de technologie supérieure (ÉTS), Montréal, QC — B.Eng. in Electrical Engineering, 2019
+
+LANGUAGES
+French (Native), English (Fluent)
+
+SKILLS
+C++20, JUCE, DSP, SIMD (AVX2/NEON), Real-Time Audio, Lock-Free Queues, Embedded Linux, ALSA, CMake, Python

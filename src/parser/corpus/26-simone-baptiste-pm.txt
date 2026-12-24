@@ -1,0 +1,28 @@
+Simone Baptiste, PMP
+Senior Project Manager — Healthcare & ERP Implementations
+Tampa, FL | (813) 555-0126 | simone.baptiste@example.com
+
+SUMMARY
+PMP-certified project manager delivering cross-functional software, clinic rollout, and vendor migration programs on schedule and on budget.
+
+EXPERIENCE
+
+SENIOR PROJECT MANAGER | GULFCOAST HEALTH PARTNERS | TAMPA, FL
+Feb 2021 – Present
+□ Directed a $3.4M EHR scheduling and billing rollout across 11 outpatient clinics with 98% staff adoption at go-live.
+□ Maintained RAID logs, executive steering committee decks, and change-request governance across 4 vendor teams.
+□ Cut post-launch defect backlog by 40% by instituting structured UAT scripts and clinic super-user dry runs.
+
+PROJECT MANAGER | SUNSHINE LOGISTICS TECH | ST. PETERSBURG, FL
+Aug 2018 – Jan 2021
+□ Led Agile and Waterfall hybrid delivery for warehouse barcode upgrades across 5 distribution centers.
+□ Facilitated sprint planning, risk workshops, and vendor milestone sign-offs in Jira and Smartsheet.
+
+EDUCATION
+University of South Florida — B.S. in Management, 2016
+
+CERTIFICATIONS
+Project Management Professional (PMP), PMI
+
+SKILLS
+Program Governance | RAID Logs | Smartsheet | Microsoft Project | Jira | UAT Coordination | Stakeholder Management | Budget Tracking | Agile / Waterfall

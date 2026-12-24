@@ -5,6 +5,8 @@ import { canEditDetails, detailsFields } from "@/parser/details-edit";
 import { DetailsEditor, type OpenDetails } from "./details-editor";
 import { findJobEdits } from "@/parser/job-edit";
 import { JobEditor, matchesDocument, type OpenJob, type JobUndo } from "./job-editor";
+import { JOB_AD_MATCH_ENABLED } from "@/match/feature-flag";
+import { JobAdMatchPanel } from "./job-ad-match-panel";
 import { recordFirstResumeParsed } from "@/lib/folio-funnel";
 import { designFromSearch } from "@/lib/folio-design-selection";
 import { SAMPLES } from "@/lib/samples";
@@ -65,6 +67,7 @@ function HydratedWorkspace() {
     <TooltipProvider delayDuration={350} skipDelayDuration={150}>
       <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
         <TopBar result={result} />
+        {JOB_AD_MATCH_ENABLED ? <JobAdMatchPanel result={result} /> : null}
         {undo && !isStale && parsedSource === undo.after && activeDocumentId === undo.documentId && preference === undo.preference ? (
           <div role="status" className="flex shrink-0 items-center justify-between gap-2 border-b bg-brand/10 px-4 py-2 text-sm print:hidden">
             <span>Résumé updated.</span>

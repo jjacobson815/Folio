@@ -1,7 +1,7 @@
 import { isEmployerLocationLike, isLocationLike, US_STATE_NAMES } from "./contact";
 import { findDateRange, removeDateText, type DateMatch } from "./dates";
 import { explodeBulletEntries, groupEntries, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
-import { isContentLine, type SourceLine } from "./lines";
+import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, type SourceLine } from "./lines";
 import { roleScore } from "./roles";
 import type { RawSection } from "./segment";
 import { canonicalizeSkill, detectTechnologies, groupByCategory, lookupTech, techRatio } from "./taxonomy";
@@ -412,7 +412,7 @@ export function interpretProject(entry: RawEntry): Draft<Project> {
 const DEGREE_RE =
   /(?<![A-Za-z])(?:ph\.?\s?d\.?|doctor(?:ate)?(?:\s+of\s+[a-z]+)?|master(?:'s)?(?:\s+of\s+(?:business\s+)?[a-z]+)?|bachelor(?:'s)?(?:\s+of\s+[a-z]+(?:\s+arts)?)?|associate(?:'s)?(?:\s+(?:of|in)\s+[a-z]+)?|m\.?b\.?a\.?|b\.?\s?sc\.?|m\.?\s?sc\.?|b\.?\s?eng\.?|m\.?\s?eng\.?|b\.?\s?tech\.?|m\.?\s?tech\.?|b\.?\s?[as]\.|m\.?\s?[as]\.|b\.?f\.?a\.?|m\.?f\.?a\.?|b\.?b\.?a\.?|j\.?d\.?|ll\.?[bm]\.?|high school diploma|diploma|certificate|ged|bootcamp|nanodegree)(?![A-Za-z])/i;
 /** Bare abbreviations are matched case-sensitively so words like "be" or "me" never count as degrees. */
-const DEGREE_ABBREVIATION_RE = /(?<![A-Za-z])(?:BS|BA|MS|MA|BE|ME|BSc|MSc|BEng|MEng|MBA|PhD|BFA|MFA|BBA)(?![A-Za-z])/;
+const DEGREE_ABBREVIATION_RE = /(?<![A-Za-z])(?:BS|BA|MS|MA|BE|ME|BSc|MSc|BEng|MEng|MBA|PhD|BFA|MFA|BBA|BSN|ADN|MSN|DNP)(?![A-Za-z])/;
 
 function isDegree(text: string): boolean {
   return DEGREE_RE.test(text) || DEGREE_ABBREVIATION_RE.test(text);
@@ -552,7 +552,7 @@ function splitNameIssuer(text: string): { name: string; issuer: string | null } 
 
 export function interpretCertifications(section: RawSection): Array<Draft<Certification>> {
   const inlineCredentials = new Set(section.lines.filter(line => /^\s*(?:certifications|credentials)\s*:/i.test(line.raw)).map(line => line.number));
-  return sectionItems(section.lines)
+  return sectionItems(section.lines, line => isShortCredentialCode(line.text) || isKnownShortCredentialCode(line.text))
     .filter((item) => item.text.length > 1)
     .flatMap(item => {
       // Split a clearly labelled list of three or more recognizable credentials, not
@@ -651,8 +651,23 @@ export function interpretSkills(section: RawSection): Array<Draft<SkillGroup>> {
     // Split only a row with at least three short cells and no inline links.
     const columns = line.kind === "text" && !line.links.length
       ? line.raw.trim().split(/[ \t]{3,}/).map(cell => stripInlineMarkdown(cell).text) : [];
-    if (columns.length >= 3 && columns.every(cell => cell.length > 0 && cell.length <= 40 && wordCount(cell) <= 5)) {
-      groupFor(currentCategory).items.push(...columns.flatMap(splitList));
+    const first = columns[0] ?? "";
+    const headingCell = /^[^:]{2,40}:$/.test(first);
+    const labeledCell = CATEGORY_LINE_RE.exec(first);
+    const categoryCell = labeledCell && SKILL_GRID_CATEGORY_RE.test(labeledCell[1] ?? "");
+    if ((columns.length >= 3 || columns.length === 2 &&
+      (headingCell || categoryCell || SKILL_GRID_LEVEL_RE.test(columns[1] ?? ""))) &&
+      columns.every(cell => cell.length > 0 && cell.length <= 40 && wordCount(cell) <= 5)) {
+      // A grid can contain a row category, skill names, and separate proficiency
+      // or duration cells. Only written skill values belong in the skill group.
+      if (headingCell) {
+        currentCategory = smartCase(trimDecorations(first.replace(/:$/, "")));
+        columns.shift();
+      } else if (categoryCell) {
+        currentCategory = smartCase(trimDecorations(labeledCell[1] ?? ""));
+        columns[0] = labeledCell[2] ?? "";
+      }
+      groupFor(currentCategory).items.push(...columns.filter(cell => !SKILL_GRID_LEVEL_RE.test(cell)).flatMap(splitList));
       continue;
     }
     const compound = text.split(/\s+(?:&|\/)\s+/);
@@ -677,6 +692,9 @@ export function interpretSkills(section: RawSection): Array<Draft<SkillGroup>> {
 
   return finalizeSkillGroups(groups, true);
 }
+
+const SKILL_GRID_CATEGORY_RE = /^(?:(?:programming|scripting|spoken) )?languages$|^(?:frameworks|libraries|databases|tools|platforms|technologies|cloud|devops|testing|frontend|backend|technical skills|soft skills|skills)$/i;
+const SKILL_GRID_LEVEL_RE = /^(?:expert|advanced|proficient|intermediate|beginner|familiar|basic|native|fluent|novice|elementary|\d+(?:\.\d+)?\+?\s*(?:yrs?\.?|years?)(?:\s+experience)?)$/i;
 
 const LEVEL_SUFFIX_RE =
   /\s*\((?:expert|advanced|proficient|intermediate|beginner|familiar|basic|native|fluent|\d+\+?\s*(?:yrs?|years?))\)$/i;

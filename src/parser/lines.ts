@@ -45,6 +45,16 @@ function headingStyleOf(trimmed: string, text: string, strong: boolean): Heading
   return null;
 }
 
+/** Short, written credential codes can resemble all-caps section labels. */
+export function isShortCredentialCode(text: string): boolean {
+  return /^[A-Z][A-Z0-9+&/-]{1,5}$/.test(text);
+}
+
+/** Recognizable credentials are also safe across a blank line inside Certifications. */
+export function isKnownShortCredentialCode(text: string): boolean {
+  return /^(?:BLS|ACLS|PALS|CPR|AED|CPR\/AED|CCRN|RN|LPN|LVN|CNA|EMT|AEMT|NREMT|CMA|CPhT|PMP|CAPM|CPA|CFA|CCNA|CCNP|CISSP|CKA|CKAD|CDL|OSHA|A\+|N\+|S\+)$/.test(text);
+}
+
 /** Splits normalised source into typed lines. Markdown and plain text share this tokenizer. */
 export function tokenize(source: string): SourceLine[] {
   const rawLines = source.split("\n");

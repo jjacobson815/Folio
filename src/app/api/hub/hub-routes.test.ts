@@ -488,3 +488,38 @@ it("bounds actual stream bytes even when Content-Length understates them", async
   expect(res.status).toBe(413);
   expect(mockPortalStore.setActiveDocumentId).not.toHaveBeenCalled();
 });
+
+
+it("uses the actual Host rather than Next's internal hostname", async () => {
+  vi.clearAllMocks();
+  mockRequireOwnerApiSession.mockResolvedValue({ok:true,githubId:"12345"});
+  mockIsDatabaseConfigured.mockReturnValue(false);
+  const url = "http://localhost:3000/api/hub/projects/invented";
+  const context = {params:Promise.resolve({id:"invented"})};
+  for (const [origin, expected] of [
+    ["http://127.0.0.1:3000",503],
+    ["http://localhost:3000",403],
+    ["https://127.0.0.1:3000",403],
+    ["http://127.0.0.1:3001",403],
+    ["null",403],
+  ] as const) {
+    const response = await deleteProjectRoute(new Request(url, {method:"DELETE", headers:{host:"127.0.0.1:3000",origin}}), context);
+    expect(response.status).toBe(expected);
+  }
+  const spoof = await deleteProjectRoute(new Request(url,{method:"DELETE",headers:{host:"127.0.0.1:3000","x-forwarded-host":"attacker.test",origin:"http://attacker.test"}}),context);
+  expect(spoof.status).toBe(403);
+});
+
+it("allows an empty DELETE stream while rejecting request body framing", async () => {
+  vi.clearAllMocks();
+  mockRequireOwnerApiSession.mockResolvedValue({ok:true,githubId:"12345"});
+  mockIsDatabaseConfigured.mockReturnValue(false);
+  const url="http://localhost/api/hub/projects/invented";
+  const context={params:Promise.resolve({id:"invented"})};
+  const empty=new Request(url,{method:"DELETE",body:"",headers:{"content-length":"0"}});
+  expect(empty.body).not.toBeNull();
+  expect((await deleteProjectRoute(empty,context)).status).toBe(503);
+  expect((await deleteProjectRoute(new Request(url,{method:"DELETE",body:"{}",headers:{"content-length":"2"}}),context)).status).toBe(400);
+  expect((await deleteProjectRoute(new Request(url,{method:"DELETE",headers:{"transfer-encoding":"chunked"}}),context)).status).toBe(400);
+  expect((await deleteProjectRoute(new Request(url,{method:"DELETE",headers:{"content-length":"600001"}}),context)).status).toBe(413);
+});

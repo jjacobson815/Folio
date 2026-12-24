@@ -22,13 +22,30 @@ export function ensureDatabaseConfigured(): NextResponse | null {
 
 const MAX_HUB_BODY_BYTES = 600_000;
 
+/** Next can construct an internal localhost URL even for a request sent to 127.0.0.1.
+ * Compare the browser Origin to the actual HTTP Host (not X-Forwarded-Host), using
+ * the request URL's scheme. A standalone Request without Host uses its own URL. */
+function matchesRequestOrigin(request: Request, origin: string): boolean {
+  const url = new URL(request.url);
+  const host = request.headers.get("host");
+  if (host === null) return origin === url.origin;
+  if (!host || /[\s,/@?#\\]/.test(host)) return false;
+  try {
+    const expected = new URL(url.protocol + "//" + host);
+    return !expected.username && !expected.password && expected.pathname === "/" &&
+      !expected.search && !expected.hash && origin === expected.origin;
+  } catch {
+    return false;
+  }
+}
+
 /** A browser mutation must come from this exact origin. Authenticated non-browser clients
  * without fetch metadata remain supported. */
 export function rejectHubMutation(request: Request): NextResponse | null {
   const site = request.headers.get("sec-fetch-site");
   const origin = request.headers.get("origin");
   if ((site !== null && !["same-origin", "none"].includes(site)) ||
-      (origin !== null && origin !== new URL(request.url).origin)) {
+      (origin !== null && !matchesRequestOrigin(request, origin))) {
     return hubJson({ error: "Request origin is not allowed." }, { status: 403 });
   }
   const length = request.headers.get("content-length");
@@ -36,8 +53,10 @@ export function rejectHubMutation(request: Request): NextResponse | null {
     if (!/^\d+$/.test(length)) return hubJson({ error: "Invalid request body length." }, { status: 400 });
     if (Number(length) > MAX_HUB_BODY_BYTES) return bodyTooLarge();
   }
-  // These DELETE routes have no body contract.
-  if (request.method === "DELETE" && request.body) {
+  // Next represents even a bodyless DELETE as a stream. Reject explicit
+  // payload framing, not the mere presence of its Request.body object.
+  if (request.method === "DELETE" &&
+      ((length !== null && Number(length) > 0) || request.headers.has("transfer-encoding"))) {
     return hubJson({ error: "Unexpected request body." }, { status: 400 });
   }
   return null;

@@ -23,10 +23,10 @@ const MIRRORED_PROPERTIES = [
 ] as const;
 
 /**
- * Selects a source line and scrolls it into view. Soft-wrapped lines make line-height math unreliable, so the
+ * Selects a source line, or puts the cursor at its end, and scrolls it into view. Soft-wrapped lines make line-height math unreliable, so the
  * vertical offset is measured with an off-screen mirror textarea that shares the editor's metrics.
  */
-function revealLine(textarea: HTMLTextAreaElement, lineNumber: number) {
+function revealLine(textarea: HTMLTextAreaElement, lineNumber: number, cursor: "select" | "end") {
   const lines = textarea.value.split("\n");
   const index = Math.max(0, Math.min(lineNumber - 1, lines.length - 1));
   const start = lines.slice(0, index).reduce((offset, line) => offset + line.length + 1, 0);
@@ -42,7 +42,7 @@ function revealLine(textarea: HTMLTextAreaElement, lineNumber: number) {
   mirror.remove();
 
   textarea.focus({ preventScroll: true });
-  textarea.setSelectionRange(start, end);
+  textarea.setSelectionRange(cursor === "end" ? end : start, end);
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   textarea.scrollTo({ top: Math.max(0, offset - textarea.clientHeight / 3), behavior: reduce ? "auto" : "smooth" });
 }
@@ -58,7 +58,7 @@ export function SourceEditor({ onImport }: { onImport: (file: File) => void }) {
   useEffect(() => {
     if (!focusRequest || !textareaRef.current) return;
     // Wait a frame so the editor pane is visible on mobile (focusLine also switches the active pane).
-    const frame = requestAnimationFrame(() => textareaRef.current && revealLine(textareaRef.current, focusRequest.line));
+    const frame = requestAnimationFrame(() => textareaRef.current && revealLine(textareaRef.current, focusRequest.line, focusRequest.cursor));
     return () => cancelAnimationFrame(frame);
   }, [focusRequest]);
 

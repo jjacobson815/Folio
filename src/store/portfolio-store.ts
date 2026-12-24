@@ -21,6 +21,7 @@ export interface UndoSnapshot {
 /** Transient "scroll the editor to line N" request raised from diagnostics. */
 export interface FocusRequest {
   line: number;
+  cursor: "select" | "end";
   nonce: number;
 }
 
@@ -41,6 +42,8 @@ export interface PortfolioState {
   /** Content of the open document: the only document state. The parsed résumé is derived from it. */
   source: string;
   formatPreference: FormatPreference;
+  /** Optional job ad text kept on this device with the active copy; null when none was saved. */
+  savedJobAdText: string | null;
   theme: ThemeId;
   device: PreviewDevice;
   /** Editor share of the desktop split view (0–1). */
@@ -58,11 +61,13 @@ export interface PortfolioActions {
   undoReplace: () => void;
   dismissUndo: () => void;
   setFormatPreference: (format: FormatPreference) => void;
+  setSavedJobAdText: (text: string | null) => void;
   setTheme: (theme: ThemeId) => void;
   setDevice: (device: PreviewDevice) => void;
   setSplitRatio: (ratio: number) => void;
   setMobilePane: (pane: MobilePane) => void;
-  focusLine: (line: number) => void;
+  /** Shows a source line: selected, or with the cursor at its end so that typing adds and never replaces. */
+  focusLine: (line: number, cursor?: "select" | "end") => void;
   /** Caches the parsed name on the open document; ignored when `parsedSource` is stale. */
   syncDocumentName: (name: string, parsedSource: string) => void;
 }
@@ -76,6 +81,7 @@ export const INITIAL_STATE: PortfolioState = {
   activeDocumentId: null,
   source: "",
   formatPreference: "auto",
+  savedJobAdText: null,
   ...DEFAULT_PREFERENCES,
   mobilePane: "editor",
   undo: null,
@@ -114,11 +120,13 @@ export const usePortfolioStore = create<PortfolioStore>()((set, get) => ({
   },
   dismissUndo: () => set({ undo: null }),
   setFormatPreference: (formatPreference) => set({ formatPreference }),
+  setSavedJobAdText: (savedJobAdText) =>
+    set({ savedJobAdText: savedJobAdText && savedJobAdText.trim().length > 0 ? savedJobAdText : null }),
   setTheme: (theme) => set({ theme }),
   setDevice: (device) => set({ device }),
   setSplitRatio: (ratio) => set({ splitRatio: clampSplitRatio(ratio) }),
   setMobilePane: (mobilePane) => set({ mobilePane }),
-  focusLine: (line) => set({ focusRequest: { line, nonce: Date.now() }, mobilePane: "editor" }),
+  focusLine: (line, cursor = "select") => set({ focusRequest: { line, cursor, nonce: Date.now() }, mobilePane: "editor" }),
   syncDocumentName: (name, parsedSource) =>
     set((state) => {
       const active = state.documents.find((document) => document.id === state.activeDocumentId);

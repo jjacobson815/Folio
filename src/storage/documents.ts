@@ -1,3 +1,4 @@
+import { isThemeId, type ThemeId } from "@/lib/themes";
 import type { FormatPreference } from "@/parser";
 
 /**
@@ -12,11 +13,15 @@ export interface DocumentRecord {
   name: string;
   source: string;
   formatPreference: FormatPreference;
+  /** Design chosen for this résumé; optional so older saved résumés keep loading unchanged. */
+  theme?: ThemeId;
+  /** Optional job ad text kept on this device with this copy; never saved unless chosen, deleted with the copy. */
+  jobAdText?: string;
   createdAt: number;
   updatedAt: number;
 }
 
-export type DocumentSummary = Omit<DocumentRecord, "source" | "formatPreference">;
+export type DocumentSummary = Omit<DocumentRecord, "source" | "formatPreference" | "theme" | "jobAdText">;
 
 /**
  * Storage boundary for résumé documents. The store and UI only talk to this interface, so the IndexedDB
@@ -48,18 +53,28 @@ export function createDocumentId(): string {
 }
 
 export function createDocumentRecord(
-  init: { source: string; title?: string; formatPreference?: FormatPreference },
+  init: {
+    source: string;
+    title?: string;
+    name?: string;
+    formatPreference?: FormatPreference;
+    theme?: ThemeId;
+    jobAdText?: string;
+  },
   now: number = Date.now(),
 ): DocumentRecord {
-  return {
+  const record: DocumentRecord = {
     id: createDocumentId(),
     title: init.title ?? "",
-    name: "",
+    name: init.name ?? "",
     source: init.source,
     formatPreference: init.formatPreference ?? "auto",
     createdAt: now,
     updatedAt: now,
   };
+  if (init.theme !== undefined && isThemeId(init.theme)) record.theme = init.theme;
+  if (typeof init.jobAdText === "string" && init.jobAdText.trim().length > 0) record.jobAdText = init.jobAdText;
+  return record;
 }
 
 export function toSummary(record: DocumentRecord): DocumentSummary {
@@ -86,7 +101,7 @@ export function sanitizeRecord(value: unknown): DocumentRecord | null {
   const record = value as Record<string, unknown>;
   if (typeof record.id !== "string" || !record.id || typeof record.source !== "string") return null;
   const createdAt = finite(record.createdAt, 0);
-  return {
+  const sanitized: DocumentRecord = {
     id: record.id,
     title: typeof record.title === "string" ? record.title : "",
     name: typeof record.name === "string" ? record.name : "",
@@ -95,4 +110,7 @@ export function sanitizeRecord(value: unknown): DocumentRecord | null {
     createdAt,
     updatedAt: finite(record.updatedAt, createdAt),
   };
+  if (isThemeId(record.theme)) sanitized.theme = record.theme;
+  if (typeof record.jobAdText === "string" && record.jobAdText.length > 0) sanitized.jobAdText = record.jobAdText;
+  return sanitized;
 }

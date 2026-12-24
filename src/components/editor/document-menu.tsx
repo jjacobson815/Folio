@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, FilePlus2, FileText, Pencil, Trash2 } from "lucide-react";
+import { ChevronDown, Copy, FilePlus2, FileText, Pencil, Trash2 } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import {
   AlertDialog,
@@ -23,9 +23,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatRelativeTime } from "@/lib/utils";
+import { suggestCopyTitle } from "@/match/jump-target";
 import { documentLabel, type DocumentSummary } from "@/storage/documents";
 import { usePortfolioStore } from "@/store/portfolio-store";
-import { createDocument, deleteDocument, renameDocument, switchDocument } from "@/store/workspace";
+import { copyDocument, createDocument, deleteDocument, renameDocument, switchDocument } from "@/store/workspace";
 
 function RenameForm({ document, onDone }: { document: DocumentSummary; onDone: () => void }) {
   // Mounted fresh each time the dialog opens, so the field always starts from the current label.
@@ -67,12 +68,53 @@ function RenameForm({ document, onDone }: { document: DocumentSummary; onDone: (
   );
 }
 
-/** Switches between saved résumés and creates, renames or deletes them. Doubles as the editor's title. */
+function CopyForm({ document, onDone }: { document: DocumentSummary; onDone: () => void }) {
+  const baseLabel = document.name.trim() || documentLabel(document);
+  const suggested = suggestCopyTitle(baseLabel);
+  const [title, setTitle] = useState(suggested);
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const finalTitle = title.trim() || suggested;
+    void copyDocument({ title: finalTitle });
+    onDone();
+  };
+
+  return (
+    <form onSubmit={submit} className="grid gap-4">
+      <DialogTitle>Make a copy</DialogTitle>
+      <DialogDescription>
+        Creates a separate résumé with the same text, design, and format options. Your original résumé stays unchanged.
+      </DialogDescription>
+      <input
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        onFocus={(event) => event.currentTarget.select()}
+        maxLength={80}
+        aria-label="Copy name"
+        placeholder={`${baseLabel}, Acme`}
+        className="h-9 rounded-md border bg-background px-3 text-sm outline-none placeholder:text-muted-foreground/70 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      />
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button type="button" variant="outline" size="sm">
+            Cancel
+          </Button>
+        </DialogClose>
+        <Button type="submit" size="sm">
+          Make a copy
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+/** Switches between saved résumés and creates, copies, renames or deletes them. Doubles as the editor's title. */
 export function DocumentMenu() {
   const documents = usePortfolioStore((state) => state.documents);
   const activeId = usePortfolioStore((state) => state.activeDocumentId);
   const active = documents.find((document) => document.id === activeId);
-  const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"copy" | "rename" | "delete" | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const label = active ? documentLabel(active) : "Résumé";
 
@@ -94,7 +136,7 @@ export function DocumentMenu() {
             ref={triggerRef}
             variant="ghost"
             size="sm"
-            aria-label={`Résumé: ${label}. Switch, create, rename or delete résumés`}
+            aria-label={`Résumé: ${label}. Switch, create, copy, rename or delete résumés`}
             className="-ml-2 max-w-64 min-w-0 shrink gap-1.5 px-2 text-sm font-semibold text-foreground"
           >
             <FileText aria-hidden="true" className="text-muted-foreground" />
@@ -123,6 +165,10 @@ export function DocumentMenu() {
             <FilePlus2 aria-hidden="true" />
             New résumé
           </DropdownMenuItem>
+          <DropdownMenuItem disabled={!active} onSelect={() => setDialog("copy")}>
+            <Copy aria-hidden="true" />
+            Make a copy…
+          </DropdownMenuItem>
           <DropdownMenuItem disabled={!active} onSelect={() => setDialog("rename")}>
             <Pencil aria-hidden="true" />
             Rename…
@@ -138,6 +184,14 @@ export function DocumentMenu() {
         </DropdownMenuContent>
       </DropdownMenu>
 
+      <Dialog open={dialog === "copy"} onOpenChange={closeDialog}>
+        {active ? (
+          <DialogContent onCloseAutoFocus={restoreFocus}>
+            <CopyForm document={active} onDone={() => setDialog(null)} />
+          </DialogContent>
+        ) : null}
+      </Dialog>
+
       <Dialog open={dialog === "rename"} onOpenChange={closeDialog}>
         {active ? (
           <DialogContent onCloseAutoFocus={restoreFocus}>
@@ -151,7 +205,7 @@ export function DocumentMenu() {
           <AlertDialogContent onCloseAutoFocus={restoreFocus}>
             <AlertDialogTitle>Delete “{label}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes it from this browser. To keep a copy, use Export → Download source first.
+              This permanently removes it from this browser, including any job ad text kept with it. To keep a copy, use Export → Download source first.
             </AlertDialogDescription>
             <div className="flex justify-end gap-2">
               <AlertDialogCancel asChild>

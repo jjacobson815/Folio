@@ -57,6 +57,14 @@ function companyScore(text: string): number {
   return (COMPANY_HINTS.test(text) ? 2 : 0) + (isAllCaps(text) && text.length > 2 ? 1 : 0);
 }
 
+// Only positive organization evidence permits an otherwise ambiguous split.
+// Keep the role intact when the second fragment could merely be a specialty.
+const ORGANIZATION_ENDING = /\b(?:inc|llc|ltd|limited|corp|corporation|co|company|gmbh|plc|pty|group|hospital|schools?|university|college|institute|foundation|logistics|services|systems|solutions|technologies|studios?|interactive|healthcare IT|payments|credit union|bank|clinic|dental|plumbing|express|couriers|partners|agency|robotics|foods|diner|cent(?:er|re))\.?$/i;
+function looksLikeOrganization(text: string): boolean {
+  const value = peelQualifier(text).value;
+  return wordCount(value) >= 2 && ORGANIZATION_ENDING.test(value);
+}
+
 function employmentTypeOf(text: string): EmploymentType | null {
   const trimmed = text.trim();
   for (const [pattern, type] of EMPLOYMENT_TYPES) if (pattern.test(trimmed)) return type;
@@ -192,8 +200,11 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
     const pipeParts = text.includes("|") ? text.split(/\s*\|\s*/).map(trimDecorations).filter(Boolean) : null;
     const experienceParts = pipeParts && pipeParts.length >= 2
       ? pipeParts.flatMap(value => {
-        const dash = /^(.*?)\s+[–—]\s+(.+)$/.exec(value);
-        return dash && isLocationLike(dash[2] ?? "") ? [dash[1]!,dash[2]!] : [value];
+        const dash = /^(.*?)\s+[-–—]\s+(.+)$/.exec(value);
+        return dash && (isLocationLike(dash[2] ?? "") ||
+          (roleScore(dash[1]!) > 0 && looksLikeOrganization(dash[2]!)) ||
+          (looksLikeOrganization(dash[1]!) && roleScore(dash[2]!) > 0))
+          ? [dash[1]!, dash[2]!] : [value];
       }) : splitParts(text);
     for (const part of experienceParts) {
       parts.push(part);
@@ -244,14 +255,14 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
   // header, after removing dates, locations and employment qualifiers.
   if (remaining.length === 1) {
     const part = remaining[0]!;
-    const explicit = /^(.+?)(?:\s+(?:at|@|with)\s+|\s+\/\s+|:\s+)(.+)$/i.exec(part);
+    const strongAt = /^(.+?)\s+(?:at|@)\s+(.+)$/i.exec(part);
+    const explicit = /^(.+?)(?:\s+with\s+|\s+\/\s+|:\s+)(.+)$/i.exec(part);
     const parenthetical = /^(.+?)\s+\(([^()]+)\)$/.exec(part);
-    const candidate = explicit ?? parenthetical;
+    const candidate = strongAt ?? explicit ?? parenthetical;
     if (candidate && roleScore(candidate[1]!) > 0) {
       const right = candidate[2]!;
-      const strong = /\s+(?:at|@)\s+/i.test(part);
-      if (strong || (!roleScore(right) && !isLocationLike(right) && !employmentTypeOf(right) &&
-          (COMPANY_HINTS.test(right) || wordCount(right) >= 2 && /^[\p{Lu}]/u.test(right)))) {
+      if (strongAt || (!roleScore(right) && !isLocationLike(right) && !employmentTypeOf(right) &&
+          looksLikeOrganization(right))) {
         role = trimDecorations(candidate[1]!);
         const peeled = peelQualifier(trimDecorations(right));
         company = peeled.value;

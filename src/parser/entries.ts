@@ -157,8 +157,13 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         }
         return false;
       };
+      const next = nextContentLine(lines, index);
+      const nextDatedHeader = next?.kind === "text" && hasDateRange(next.text);
+      const organization = /\b(?:inc|llc|ltd|limited|corp|corporation|company|co|group|hospital|schools?|university|college|logistics|services|systems|solutions|partners|agency|bank|clinic)\.?(?=\s*(?:$|[,|]))/i;
+      const headerEvidence = hasDateRange(text) || Boolean(nextDatedHeader) ||
+        (!sentence && (organization.test(text) || /[,|]\s*[^,|]+,\s*[A-Z]{2}\s*$/.test(text)));
       const glyphless = mode === "experience" && !!active && headerHasDate(active) && !gap &&
-        !meta && action(text) && (line.indent >= 2 || placement === "bullet" || anotherAction());
+        !meta && !headerEvidence && action(text) && (line.indent >= 2 || placement === "bullet" || anotherAction());
 
       if (!active) {
         start(line);
@@ -169,10 +174,15 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       } else if (meta) {
         active.body.push(toEntryLine(line));
         placement = "meta";
+      } else if (mode === "experience" && hasContent(active) && headerEvidence &&
+          (hasDateRange(text) || nextDatedHeader) && !sentence) {
+        start(line);
+        placement = "header";
       } else if (glyphless) {
         active.bullets.push(toEntryLine(line));
         placement = "bullet";
-      } else if (!gap && placement === "bullet" && lastBullet && isContinuation(line)) {
+      } else if (!gap && placement === "bullet" && lastBullet && isContinuation(line) &&
+          !(mode === "experience" && headerEvidence)) {
         appendText(lastBullet, line);
       } else if (!gap && placement === "body" && lastBody && (isContinuation(line) || sentence)) {
         if (isContinuation(line)) appendText(lastBody, line);

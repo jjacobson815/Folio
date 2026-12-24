@@ -273,7 +273,7 @@ export function scanContactLines(lines: readonly SourceLine[], seed: ContactInfo
       }
 
       // A decorated personal name can end in PE (also a region code).
-      const credentialName = /,\s*(?:Ph\.D\.|M\.D\.|CPhT|CPA|RN|BSN|MSN|PE|Jr\.|Sr\.)(?:\s*,|$)/i.test(chunk);
+      const credentialName = /,\s*(?:Ph\.D\.|M\.D\.|M\.Ed\.|CPhT|CPA|RN|BSN|MSN|PE|Jr\.|Sr\.)(?:\s*,|$)/i.test(chunk);
       if (!credentialName && isLocationLike(chunk)) {
         contact.location ??= chunk.replace(/^location\s*/i, "").trim();
         continue;

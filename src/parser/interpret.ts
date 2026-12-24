@@ -3,7 +3,7 @@ import { findDateRange, removeDateText, type DateMatch } from "./dates";
 import { explodeBulletEntries, groupEntries, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
 import { isContentLine, type SourceLine } from "./lines";
 import type { RawSection } from "./segment";
-import { canonicalizeSkill, detectTechnologies, groupByCategory, techRatio } from "./taxonomy";
+import { canonicalizeSkill, detectTechnologies, groupByCategory, lookupTech, techRatio } from "./taxonomy";
 import {
   collapseWhitespace,
   hostOf,
@@ -94,6 +94,18 @@ function peelLocationSuffix(part: string): { value: string; location: string | n
   return { value: part, location: null };
 }
 
+// A trailing LinkedIn duration is metadata only when the preceding text is a
+// complete date range. Do not strip durations from ordinary role/company names.
+const LINKEDIN_DURATION = /\s+·\s+((?:\d+\s+(?:yrs?|years?)(?:\s+\d+\s+(?:mos?|months?))?|\d+\s+(?:mos?|months?)))$/i;
+function withoutLinkedInDuration(text: string): string | null {
+  const duration = LINKEDIN_DURATION.exec(text);
+  if (!duration) return null;
+  const prefix = text.slice(0, duration.index).trim();
+  const found = findDateRange(prefix);
+  return found?.range.start && found.range.end && found.index === 0 &&
+    found.text.length === prefix.length ? prefix : null;
+}
+
 /** Pulls the first date range out of an entry's header lines and returns the remaining header text. */
 function extractPeriod(lines: readonly EntryLine[], preserveColumns = false): { period: DateRange | null; texts: string[]; match: DateMatch | null } {
   let period: DateRange | null = null;
@@ -103,6 +115,7 @@ function extractPeriod(lines: readonly EntryLine[], preserveColumns = false): { 
     const columnText = preserveColumns && line.raw && /\S[ \t]{3,}\S/.test(line.raw) && !line.links.length
       ? stripInlineMarkdown(line.raw.trim().replace(/[ \t]{3,}/g, " | ")).text : line.text;
     let working = removeLinkText(columnText, line.links);
+    if (preserveColumns) working = withoutLinkedInDuration(working) ?? working;
     if (!period) {
       const found = findDateRange(working);
       if (found) {
@@ -181,9 +194,9 @@ function assignRoleAndCompany(parts: string[], datedComma: boolean): { role: str
 export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
   const { period, texts } = extractPeriod(entry.header, true);
   let role = "";
-  let company = "";
-  let location: string | null = null;
-  let employmentType: EmploymentType | null = null;
+  let company = entry.groupedEmployer?.company ?? "";
+  let location: string | null = entry.groupedEmployer?.location ?? null;
+  let employmentType: EmploymentType | null = entry.groupedEmployer ? employmentTypeOf(entry.groupedEmployer.employmentType) : null;
   const parts: string[] = [];
 
   for (const text of texts) {
@@ -242,7 +255,7 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
   // A compound title is opaque when another header already supplies the
   // employer. Only use the ambiguous separators for an otherwise single
   // header, after removing dates, locations and employment qualifiers.
-  if (remaining.length === 1) {
+  if (!company && remaining.length === 1) {
     const part = remaining[0]!;
     const explicit = /^(.+?)(?:\s+(?:at|@|with)\s+|\s+\/\s+|:\s+)(.+)$/i.exec(part);
     const parenthetical = /^(.+?)\s+\(([^()]+)\)$/.exec(part);
@@ -386,7 +399,7 @@ function degreeMatch(text: string): RegExpExecArray | null {
 }
 const INSTITUTION_RE =
   /\b(universit(?:y|ies|é|ät|at|ad|à|y college)|college|institute|institut|school|academy|polytechnic|conservatory|seminary|bootcamp|école|ecole|hochschule|campus|coursera|udacity|recurse center|general assembly|hack reactor|app academy)\b/i;
-const INSTITUTION_ACRONYM_RE = /\b(MIT|UCLA|UCSD|UCSB|UC Berkeley|NYU|CMU|ETH Zürich|ETH Zurich|ETH|EPFL|IIT\s?\w*|KTH|TU \w+|LSE|UBC|NUS|NTU|KAIST|UNSW|UW)\b/;
+const INSTITUTION_ACRONYM_RE = /\b(MIT|UCLA|UCSD|UCSB|UC Berkeley|UC Davis|NYU|CMU|ETH Zürich|ETH Zurich|ETH|EPFL|IIT\s?\w*|KTH|TU \w+|LSE|UBC|NUS|NTU|KAIST|UNSW|UW)\b/;
 const GPA_RE = /\b(?:GPA|grade|cgpa)\s*[:\-]?\s*([0-9]+(?:\.[0-9]+)?(?:\s*\/\s*[0-9]+(?:\.[0-9]+)?)?)/i;
 
 function looksLikeInstitution(text: string): boolean {
@@ -405,7 +418,7 @@ function splitDegree(value: string): { degree: string; field: string | null } {
 }
 
 export function interpretEducation(entry: RawEntry): Draft<Education> {
-  const { period: found, texts } = extractPeriod(entry.header);
+  const { period: found, texts } = extractPeriod(entry.header, true);
   // A single date on an education entry is almost always the graduation date.
   const period: DateRange | null = found && found.start && !found.end ? { start: null, end: found.start } : found;
   let institution = "";
@@ -609,8 +622,21 @@ export function interpretSkills(section: RawSection): Array<Draft<SkillGroup>> {
   for (const line of section.lines) {
     if (!isContentLine(line)) continue;
     const text = line.text;
+    // The tokenizer collapses whitespace in line.text, but a pasted aligned
+    // skills grid has multiple short cells separated by wide spaces in raw.
+    // Split only a row with at least three short cells and no inline links.
+    const columns = line.kind === "text" && !line.links.length
+      ? line.raw.trim().split(/[ \t]{3,}/).map(cell => stripInlineMarkdown(cell).text) : [];
+    if (columns.length >= 3 && columns.every(cell => cell.length > 0 && cell.length <= 40 && wordCount(cell) <= 5)) {
+      groupFor(currentCategory).items.push(...columns.flatMap(splitList));
+      continue;
+    }
+    const compound = text.split(/\s+(?:&|\/)\s+/);
+    const explicitTech = lookupTech(text) !== null ||
+      (compound.length > 1 && compound.every(item => lookupTech(item) !== null));
     const standaloneLabel =
-      line.kind === "heading" || (line.kind === "text" && (line.style === "bold" || line.style === "colon" || line.style === "caps") && !text.includes(","));
+      line.kind === "heading" || (line.kind === "text" && (line.style === "bold" || line.style === "colon" ||
+        (line.style === "caps" && !explicitTech)) && !text.includes(","));
     if (standaloneLabel) {
       const label = trimDecorations(text.replace(/:$/, ""));
       currentCategory = smartCase(label);
@@ -625,7 +651,7 @@ export function interpretSkills(section: RawSection): Array<Draft<SkillGroup>> {
     groupFor(currentCategory).items.push(...splitList(text));
   }
 
-  return finalizeSkillGroups(groups);
+  return finalizeSkillGroups(groups, true);
 }
 
 const LEVEL_SUFFIX_RE =
@@ -635,14 +661,22 @@ const LEVEL_SUFFIX_RE =
  * Canonicalises and de-duplicates skill groups. Uncategorised lists of six or more skills are auto-grouped
  * with the taxonomy; shorter ones become a single "Core Stack" group.
  */
-export function finalizeSkillGroups(groups: ReadonlyArray<{ category: string | null; items: string[] }>): Array<Draft<SkillGroup>> {
+export function finalizeSkillGroups(groups: ReadonlyArray<{ category: string | null; items: string[] }>, preserveExplicit = false): Array<Draft<SkillGroup>> {
+  // Preserve explicitly named versions of game engines/protocols and the
+  // writer's research wording. Keep general taxonomy canonicalisation for
+  // inferred skills and existing structured-input consumers.
+  const explicitSkill = (item: string) => {
+    const cleaned = collapseWhitespace(item).trim();
+    return preserveExplicit && (/^(?:Godot|Unreal Engine|OAuth)\s+v?\d+(?:\.\d+)*$/i.test(cleaned) ||
+      /^User Research$/i.test(cleaned)) ? cleaned : canonicalizeSkill(cleaned);
+  };
   const cleaned = groups
     .map((group) => ({
       category: group.category,
       items: uniqueBy(
         group.items
           .map((item) => item.replace(LEVEL_SUFFIX_RE, ""))
-          .map(canonicalizeSkill)
+          .map(explicitSkill)
           .filter((item) => item.length > 0 && item.length <= 40 && wordCount(item) <= 5),
         (item) => item.toLowerCase(),
       ),
@@ -681,9 +715,42 @@ export function interpretCustom(section: RawSection): string[] {
     .filter(Boolean);
 }
 
+// LinkedIn text exports put an explicit employment-type / total-tenure
+// line under a company, followed by individual role/date-duration records.
+// Keep the inherited information separate from source ranges; stop at any
+// record that has its own organisation or lacks the explicit date metadata.
+function recoverLinkedInGroups(entries: RawEntry[]): void {
+  let owner: RawEntry["groupedEmployer"];
+  for (const entry of entries) {
+    const first = entry.header[0];
+    const tenure = entry.header[1] && LINKEDIN_DURATION.exec(entry.header[1].text);
+    const type = tenure && entry.header[1]!.text.slice(0, tenure.index).trim();
+    if (first && type && employmentTypeOf(type) && !findDateRange(first.text) && !isLocationLike(first.text)) {
+      const header = entry.header.slice(2);
+      const location = header[0] && isLocationLike(header[0].text) ? header.shift()!.text : null;
+      const date = header[1] ?? entry.body[0];
+      if (header[0] && roleScore(header[0].text) > 0 && date && withoutLinkedInDuration(date.text) &&
+          (header.length === 1 || header.length === 2)) {
+        owner = { company: first.text, location, employmentType: type };
+        entry.groupedEmployer = owner;
+        entry.header = [header[0], date];
+        entry.body = entry.body.filter(line => line !== date);
+        continue;
+      }
+    }
+    if (owner && first && entry.header.length === 2 && roleScore(first.text) > 0 &&
+        withoutLinkedInDuration(entry.header[1]!.text)) {
+      entry.groupedEmployer = owner;
+      continue;
+    }
+    owner = undefined;
+  }
+}
+
 export function interpretEntrySection(section: RawSection, mode: "experience" | "projects" | "education"): RawEntry[] {
   const entries = explodeBulletEntries(groupEntries(section.lines, mode), mode);
   if (mode === "experience") {
+    recoverLinkedInGroups(entries);
     // Column-aligned promotions under an explicit uppercase employer/city
     // heading: only inherit for a subsequent single dated role column.
     let owner: EntryLine | null = null;

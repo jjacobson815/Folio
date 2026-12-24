@@ -113,6 +113,14 @@ export function segment(lines: readonly SourceLine[]): Outline {
         open("other", line.text, line, null);
         continue;
       }
+      // In a LinkedIn-style sidebar, a separated spoken-language section follows
+      // Top Skills. A skill-category label elsewhere must retain its old meaning.
+      if (active?.kind === "skills" && active.title.toLowerCase() === "top skills" &&
+          separated && /^languages$/i.test(line.text) &&
+          /\b(?:native|bilingual|professional|elementary|limited working)\b/i.test(lines.slice(index + 1).find(isContentLine)?.text ?? "")) {
+        open("languages", line.text, line, null);
+        continue;
+      }
       const headingLike = line.style !== null || (wordCount(line.text) <= 4 && !/[.,;]$/.test(line.text));
       if (headingLike) {
         const exact = classifySectionTitle(line.text);

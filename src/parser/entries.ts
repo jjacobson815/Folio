@@ -17,6 +17,8 @@ export interface RawEntry {
   body: EntryLine[];
   bullets: EntryLine[];
   line: number;
+  /** Explicit LinkedIn employer-group context, separate from source line ownership. */
+  groupedEmployer?: { company: string; location: string | null; employmentType: string };
 }
 
 /** "Stack: React, Go" / "Built with: …" lines carry metadata rather than narrative. */

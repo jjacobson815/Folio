@@ -36,6 +36,17 @@ describe("D40: grouped employment, explicit skills and education", () => {
       expected.education.map(entry => normalize(entry.institution))
     );
   });
+  it("keeps professional credentials from combined education headings", () => {
+    const chef = loadCase("37").actual;
+    const surveyor = loadCase("52").actual;
+    expect(chef.certifications.some(c => /servsafe manager certified/i.test(c.name))).toBe(true);
+    expect(surveyor.certifications.some(c => /member of the royal institution of chartered surveyors/i.test(c.name))).toBe(true);
+  });
+  it("keeps a LinkedIn sidebar language out of technical skills", () => {
+    const { actual } = loadCase("60");
+    expect(actual.languages.some(lang => normalize(lang.language) === "english")).toBe(true);
+    expect(actual.skills.flatMap(group => group.items).map(normalize)).not.toContain("english (native or bilingual)");
+  });
   it("keeps the education headline after a degree credential", () => {
     const { actual, expected } = loadCase("45");
     expect(normalize(actual.basics.headline)).toBe(normalize(expected.headline));

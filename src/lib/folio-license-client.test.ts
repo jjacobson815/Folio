@@ -9,6 +9,11 @@ describe("browser license verification", () => {
     expect(url).toBe("/api/folio/license");
     expect(JSON.parse((init as RequestInit).body as string)).toEqual({ licenseKey:"SYNTHETIC-KEY" });
   });
+  it("ignores invisible characters copied along with the key", async () => {
+    const fake = vi.fn(async () => Response.json({ valid: true }));
+    await verifyWebsiteLicense("\uFEFFSYN\u200BTHETIC\u2060 ", undefined, fake as unknown as typeof fetch);
+    expect(JSON.parse(((fake.mock.calls as unknown[][])[0]![1] as RequestInit).body as string)).toEqual({ licenseKey: "SYNTHETIC" });
+  });
   it("fails closed on invalid/disabled/unavailable replies and network errors", async () => {
     for (const reason of ["invalid","disabled","unavailable","rate_limited"]) {
       const fake = vi.fn(async () => Response.json({ valid: false, reason },{status:400}));

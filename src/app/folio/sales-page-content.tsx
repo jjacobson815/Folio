@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FolioSalesEvents } from "./sales-events";
+import { DesignGallery } from "./design-gallery";
 import { PurchaseRecoveryHelp } from "@/components/workspace/folio-purchase-help";
 import { Button } from "@/components/ui/button";
 import { checkoutHref, isSalesEnabled, SAMPLE_RESUME, sampleWebsiteFrame, SALES_TITLE, BUYER_STEPS, POLICY_LINKS } from "./sales-content";
@@ -56,6 +57,7 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
             </div>
           </div>
         </section>
+        <DesignGallery editor={demoHref} />
         <section className="border-t py-12" aria-labelledby="includes-title">
           <h2 id="includes-title" className="text-2xl font-semibold tracking-tight">What you get</h2>
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">For job seekers and independent professionals, including people in education, health care, trades or design as well as software. Your résumé is processed locally in the public editor; the purchase key is verified separately.</p>

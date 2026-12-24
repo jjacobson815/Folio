@@ -24,7 +24,7 @@ describe("D18 public policy pages", () => {
   it("describes the actual local storage and verification paths, limiter retention and analytics", () => {
     const policy=JSON.stringify(policyFor("privacy","true"));
     for(const phrase of ["IndexedDB","local storage","forwarded over HTTPS to Payhip","Forget saved key","unsalted SHA-256","one-minute window","Expired entries may remain","Vercel Web Analytics","Speed Insights","https://payhip.com/privacy","https://stripe.com/privacy"]) expect(policy).toContain(phrase);
-    expect(policy).toContain("We count button presses, such as Buy and Download, but never your résumé text, name or license key.");
+    expect(policy).toContain("We count steps, such as pressing Buy or Download or adding a first résumé, and the design you pick, but never your résumé text, name or license key.");
     expect(policy).not.toMatch(/hash is deleted after one minute|no data ever leaves|we collect no data/i);
   });
 });

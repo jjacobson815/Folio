@@ -79,3 +79,35 @@ describe("D39: names, contacts and employment layouts", () => {
     if(result.ok) expect(parseResume(result.source).resume.experience[index]?.company).toBe("Example Clinic");
   });
 });
+
+describe("D39 review: preserve compound titles when employer is separate", () => {
+  const compound = [
+    ["Software Engineer / Team Lead", "Acme Robotics, Dayton, OH", "Acme Robotics"],
+    ["Cook / Kitchen Manager", "Riverside Diner", "Riverside Diner"],
+    ["Office Manager / Executive Assistant", "Hill Dental", "Hill Dental"],
+    ["Registered Nurse (Night Shift)", "Mercy Clinic", "Mercy Clinic"],
+    ["Registered Nurse (Emergency Department)", "Mercy Clinic, Toledo, OH", "Mercy Clinic"],
+    ["Data Analyst (Contract Position)", "Acme", "Acme"],
+    ["Project Manager: Payments Platform", "Acme Bank", "Acme Bank"],
+    ["Store Manager with Training Duties", "Hill Foods", "Hill Foods"],
+    ["Aide", "Hill School, Washington", "Hill School"],
+  ];
+  it.each(compound)("title first: %s", (role, employer, expected) => {
+    const header = role === "Cook / Kitchen Manager" || role === "Aide"
+      ? role + " | " + employer + " | Jan 2019 - 2020"
+      : role + "\n" + employer + "\nJan 2019 - 2020";
+    const r = parseResume(identity + "EXPERIENCE\n" + header + "\n- Organized fictional records.").resume.experience[0];
+    expect([r?.role, r?.company]).toEqual([role, expected]);
+    if (role === "Aide") expect(r?.location).toBe("Washington");
+  });
+  it("does not invent an employer from a standalone city and full state", () => {
+    const r = parseResume(identity + "EXPERIENCE\nRegistered Nurse | Toledo, Ohio | 2019 – 2020\n- Organized fictional records.").resume.experience[0];
+    expect([r?.role, r?.company, r?.location]).toEqual(["Registered Nurse", "", "Toledo, Ohio"]);
+  });
+  it.each(compound)("employer first: %s", (role, employer, expected) => {
+    const header = employer + "\n" + role + "\nJan 2019 - 2020";
+    const r = parseResume(identity + "EXPERIENCE\n" + header + "\n- Organized fictional records.").resume.experience[0];
+    expect([r?.role, r?.company]).toEqual([role, expected]);
+    if (role === "Aide") expect(r?.location).toBe("Washington");
+  });
+});

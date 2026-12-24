@@ -37,7 +37,7 @@ type Draft<T> = Omit<T, "id">;
 const PART_SEPARATOR = /\s+[|•·∙‧]\s+|\s+[—–]\s+|\s+-{1,2}\s+|\s{3,}|\s*\|\s*/;
 
 const ROLE_WORDS =
-  /\b(engineer(?:ing)?|developer|dev|programmer|architect|designer|manager|lead|leader|head|director|vp|vice president|president|chief|cto|ceo|coo|cfo|cpo|founder|co-?founder|owner|intern|apprentice|scientist|analyst|consultant|advisor|adviser|specialist|administrator|officer|coordinator|associate|assistant|researcher|fellow|instructor|teacher|professor|lecturer|writer|editor|advocate|evangelist|strategist|product|sre|devops|qa|tester|technician|principal|staff|senior|sr|junior|jr|contractor|freelancer|partner|volunteer|mentor|executive|producer|artist|nurse|cook|chef|welder|electrician|plumber|carpenter|cashier|barista|server|driver|mechanic|gardener|custodian|receptionist|bookkeeper|paralegal|buyer|paraprofessional|dispatcher|captain|surveyor|sergeant|pharmacist|hygienist|sonographer|paramedic|machinist|baker|tailor|member of technical staff)\b/gi;
+  /\b(engineer(?:ing)?|developer|dev|programmer|architect|designer|manager|lead|leader|head|director|vp|vice president|president|chief|cto|ceo|coo|cfo|cpo|founder|co-?founder|owner|intern|apprentice|scientist|analyst|consultant|advisor|adviser|specialist|administrator|officer|coordinator|associate|assistant|researcher|fellow|instructor|teacher|professor|lecturer|writer|editor|advocate|evangelist|strategist|product|sre|devops|qa|tester|technician|principal|staff|senior|sr|junior|jr|contractor|freelancer|partner|volunteer|mentor|executive|producer|artist|nurse|cook|chef|welder|electrician|plumber|carpenter|cashier|barista|server|driver|mechanic|gardener|custodian|receptionist|bookkeeper|paralegal|buyer|aide|paraprofessional|dispatcher|captain|surveyor|sergeant|pharmacist|hygienist|sonographer|paramedic|machinist|baker|tailor|member of technical staff)\b/gi;
 const COMPANY_HINTS =
   /\b(inc|llc|ltd|limited|corp|corporation|co|company|gmbh|ag|plc|pty|labs?|technologies|systems|solutions|software|studios?|group|holdings|ventures|capital|agency|consulting|bank|hospital|health|media|games|networks?|foundation|university|college|institute|ai|hq)\b\.?|\.(?:com|io|ai|dev|co)\b/i;
 
@@ -196,19 +196,6 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
         return dash && isLocationLike(dash[2] ?? "") ? [dash[1]!,dash[2]!] : [value];
       }) : splitParts(text);
     for (const part of experienceParts) {
-      const explicit = /^(.+?)(?:\s+(?:at|@|with)\s+|\s+\/\s+|:\s+)(.+)$/i.exec(part);
-      const parenthetical = /^(.+?)\s+\(([^()]+)\)$/.exec(part);
-      const at = explicit ?? (parenthetical && experienceParts.length === 1 && !isLocationLike(parenthetical[2]!) && !employmentTypeOf(parenthetical[2]!) &&
-        (COMPANY_HINTS.test(parenthetical[2]!) || wordCount(parenthetical[2]!) >= 2 && roleScore(parenthetical[2]!) === 0) ? parenthetical : null);
-      if (at && !role && !company && roleScore(at[1] ?? "") > 0 &&
-          (/\s+(?:at|@)\s+/i.test(part) || COMPANY_HINTS.test(at[2] ?? "") || wordCount(at[2] ?? "") >= 2 && /^[\p{Lu}]/u.test(at[2] ?? ""))) {
-        role = trimDecorations(at[1] ?? "");
-        const peeled = peelQualifier(trimDecorations(at[2] ?? ""));
-        company = peeled.value;
-        location ??= peeled.location;
-        employmentType ??= peeled.type;
-        continue;
-      }
       parts.push(part);
     }
   }
@@ -222,10 +209,22 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
     }
     // A separate title line followed by "Employer, City, ST" is not a three-part
     // location. Peel the city/region suffix before the whole-line location heuristic.
-    const employerLocation = !location ? /^(.+?),\s*([^,]+,\s*[A-Z]{2})$/.exec(part) : null;
+    const employerLocation: RegExpExecArray | null = !location ? /^(.+?),\s*([^,]+,\s*[A-Z]{2})$/.exec(part) : null;
     if (employerLocation && !/^[A-Z]{2},/.test(employerLocation[2] ?? "") && isLocationLike(employerLocation[2] ?? "")) {
       location = employerLocation[2]!.trim();
       remaining.push(employerLocation[1]!.trim());
+      continue;
+    }
+    // A single comma before a known location can be an employer's suffix
+    // when the other header identifies a role. Do not swallow the organisation
+    // merely because its trailing state/city is recognized.
+    const oneSuffix: RegExpExecArray | null = !location && parts.length === 2 && parts.some(other => other !== part && roleScore(other) > 0)
+      ? /^(.+?),\s*([^,]+)$/.exec(part) : null;
+    if (oneSuffix && isLocationLike(oneSuffix[2]!) && !isLocationLike(oneSuffix[1]!) &&
+        !roleScore(oneSuffix[1]!) &&
+        (COMPANY_HINTS.test(oneSuffix[1]!) || /\b(?:school|clinic|diner|foods|dental|robotics|church|store|cent(?:er|re)|association|services?)\b/i.test(oneSuffix[1]!))) {
+      remaining.push(oneSuffix[1]!.trim());
+      location = oneSuffix[2]!.trim();
       continue;
     }
     if (!location && isLocationLike(part)) {
@@ -235,9 +234,31 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
     const peeled = peelQualifier(part);
     location ??= peeled.location;
     employmentType ??= peeled.type;
-    const suffix = location ? { value: peeled.value, location: null } : peelLocationSuffix(peeled.value);
+    const suffix: ReturnType<typeof peelLocationSuffix> = location ? { value: peeled.value, location: null } : peelLocationSuffix(peeled.value);
     location ??= suffix.location;
     remaining.push(suffix.value);
+  }
+
+  // A compound title is opaque when another header already supplies the
+  // employer. Only use the ambiguous separators for an otherwise single
+  // header, after removing dates, locations and employment qualifiers.
+  if (remaining.length === 1) {
+    const part = remaining[0]!;
+    const explicit = /^(.+?)(?:\s+(?:at|@|with)\s+|\s+\/\s+|:\s+)(.+)$/i.exec(part);
+    const parenthetical = /^(.+?)\s+\(([^()]+)\)$/.exec(part);
+    const candidate = explicit ?? parenthetical;
+    if (candidate && roleScore(candidate[1]!) > 0) {
+      const right = candidate[2]!;
+      const strong = /\s+(?:at|@)\s+/i.test(part);
+      if (strong || (!roleScore(right) && !isLocationLike(right) && !employmentTypeOf(right) &&
+          (COMPANY_HINTS.test(right) || wordCount(right) >= 2 && /^[\p{Lu}]/u.test(right)))) {
+        role = trimDecorations(candidate[1]!);
+        const peeled = peelQualifier(trimDecorations(right));
+        company = peeled.value;
+        location ??= peeled.location;
+        employmentType ??= peeled.type;
+      }
+    }
   }
 
   if (!role && !company) {

@@ -75,3 +75,24 @@ describe("D46 host-specific not-found responses", () => {
     } finally { vi.unstubAllEnvs() }
   });
 });
+
+describe("D53 guide proxy privacy boundary", () => {
+  it("keeps disabled guides as direct 404 on product host and ordinary unmatched 404 on the personal host", async () => {
+    vi.stubEnv("NEXT_PUBLIC_FOLIO_HOST","folio.example");
+    vi.stubEnv("NEXT_PUBLIC_FOLIO_SITE_EXPORT","true");
+    vi.stubEnv("NEXT_PUBLIC_FOLIO_GUIDES","false");
+    try {
+      const path="/guides/turn-resume-into-portfolio-website";
+      const product=await proxy(new NextRequest("https://folio.example"+path,{headers:{host:"folio.example",accept:"text/html"}}));
+      expect(product?.status).toBe(404);
+      expect(product?.headers.get("x-middleware-rewrite")).toBeNull();
+      const personal=await proxy(new NextRequest("https://portfolio.example"+path,{headers:{host:"portfolio.example"}}));
+      expect(new URL(personal!.headers.get("x-middleware-rewrite")!).pathname).toBe("/__folio-guide-unavailable");
+      vi.stubEnv("NEXT_PUBLIC_FOLIO_GUIDES","true");
+      const enabled=await proxy(new NextRequest("https://folio.example"+path,{headers:{host:"folio.example"}}));
+      expect(enabled?.status).toBe(200);
+      const unknown=await proxy(new NextRequest("https://folio.example/guides/not-a-guide",{headers:{host:"folio.example"}}));
+      expect(unknown?.status).toBe(404);
+    }finally{vi.unstubAllEnvs()}
+  });
+});

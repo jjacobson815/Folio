@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FolioSalesEvents } from "./sales-events";
+import { isGuidesEnabled } from "@/lib/folio-guides";
 import { DesignGallery } from "./design-gallery";
 import { PurchaseRecoveryHelp } from "@/components/workspace/folio-purchase-help";
 import { Button } from "@/components/ui/button";
@@ -94,7 +95,7 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
           <h2 id="faq-title" className="text-2xl font-semibold tracking-tight">Before you buy</h2>
           <div className="mt-6 divide-y rounded-xl border">{faq.map(([q,a]) => <details key={q} className="px-5 py-4"><summary className="cursor-pointer font-medium focus-visible:ring-2 focus-visible:ring-ring">{q}</summary><p className="mt-3 text-sm leading-relaxed text-muted-foreground">{a}</p></details>)}</div>
         </section>
-        <footer className="flex flex-wrap items-center justify-between gap-4 border-t py-8"><p className="text-sm text-muted-foreground">Start with your experience. Keep the result.</p><div className="flex flex-wrap items-center gap-4">{POLICY_LINKS.map(({href, label}) => <Link key={href} href={href} className="text-sm underline underline-offset-4">{label}</Link>)}<DemoLink href={demoHref} /></div></footer>
+        <footer className="flex flex-wrap items-center justify-between gap-4 border-t py-8"><p className="text-sm text-muted-foreground">Start with your experience. Keep the result.</p><div className="flex flex-wrap items-center gap-4">{POLICY_LINKS.map(({href, label}) => <Link key={href} href={href} className="text-sm underline underline-offset-4">{label}</Link>)}{productHost && isGuidesEnabled() ? <Link href="/guides" className="text-sm underline underline-offset-4">Guides</Link> : null}<DemoLink href={demoHref} /></div></footer>
       </div>
     </main>
   );

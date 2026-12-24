@@ -36,3 +36,13 @@ describe("D61 uppercase certifications", () => {
     expect(r.extras.map(e=>e.title)).toEqual(["Volunteering"]);
   });
 });
+
+describe("D61 returned custom headings containing delimiters",()=>{
+  it.each(["SKILLS / IT","TOOLS / IT","WORK / LIFE","ARTS, MUSIC"].flatMap(h=>["\n","\n\n"].map(g=>[h,g])))("retains %s after a credential, separator %j",(heading,gap)=>{
+    const r=parseResume(header+"CERTIFICATIONS\nBLS"+gap+heading+"\nExcel, Word\n","auto").resume;
+    expect(r.certifications.map(c=>c.name)).toEqual(["BLS"]);
+    expect(r.extras).toHaveLength(1);
+    expect(r.extras[0]!.title.toUpperCase()).toBe(heading);
+    expect(r.extras[0]!.items).toContain("Excel, Word");
+  });
+});

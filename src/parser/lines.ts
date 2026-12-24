@@ -61,6 +61,9 @@ export function isKnownShortCredentialCode(text: string): boolean {
 export function isDecoratedCredentialCode(text: string): boolean {
   if (!/[,()\[\]\/]|\s+\d/.test(text)) return false;
   const pieces = text.split(/\s*,\s*|\s*\/\s*/);
+  // A delimiter alone can also belong to an ordinary custom heading.
+  // Only protect comma/slash lists when a known credential anchors them.
+  if (!/[()\[\]]|\s+\d/.test(text) && !pieces.some(piece => isKnownShortCredentialCode(piece.trim()))) return false;
   return pieces.every(piece => /^[A-Z][A-Z0-9+&-]{1,5}(?:\s+\d{1,3})?(?:\s*(?:\([A-Z0-9+& -]{1,20}\)|\[[A-Z0-9+& -]{1,20}\]))?$/.test(piece.trim()));
 }
 

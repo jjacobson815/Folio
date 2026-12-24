@@ -47,8 +47,19 @@ export function ExportMenu({ result }: { result: ParseResult }) {
   const [verifiedSite, setVerifiedSite] = useState<{ filename: string; html: string } | null>(null);
   const licenseRequest = useRef<AbortController | null>(null);
   const licenseInput = useRef<HTMLInputElement>(null);
+  const exportTrigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => () => licenseRequest.current?.abort(), []);
+
+  // A focused submit button becomes disabled during verification. If the browser
+  // drops focus on an error, put it back at the key instead of outside the dialog.
+  useEffect(() => {
+    const input = licenseInput.current;
+    if (licenseOpen && !licenseBusy && licenseMessage && !verifiedSite &&
+        input && !input.closest('[role="dialog"]')?.contains(document.activeElement)) {
+      input.focus();
+    }
+  }, [licenseOpen, licenseBusy, licenseMessage, verifiedSite]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -183,7 +194,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
   return (
     <> <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="default" size="sm" className="h-8 min-w-24" disabled={result.isEmpty}>
+        <Button ref={exportTrigger} variant="default" size="sm" className="h-8 min-w-24" disabled={result.isEmpty}>
           {feedback && feedback !== "failed" ? <Check aria-hidden="true" /> : <FileDown aria-hidden="true" />}
           <span aria-live="polite">{label}</span>
         </Button>
@@ -220,7 +231,9 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     </DropdownMenu>
     {SITE_EXPORT_ENABLED && (
       <Dialog open={licenseOpen} onOpenChange={closeWebsiteLicense}>
-        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" onOpenAutoFocus={event => { event.preventDefault(); licenseInput.current?.focus(); }}>
+        <DialogContent aria-modal="true" className="max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto"
+          onOpenAutoFocus={event => { event.preventDefault(); licenseInput.current?.focus(); }}
+          onCloseAutoFocus={event => { event.preventDefault(); exportTrigger.current?.focus(); }}>
           <DialogTitle>{verifiedSite ? "Your website is ready" : "Unlock website download"}</DialogTitle>
           <DialogDescription>{verifiedSite
             ? "Your key was accepted and the download has started. If your browser didn't save the file, press Save website."
@@ -235,10 +248,10 @@ export function ExportMenu({ result }: { result: ParseResult }) {
             </div>
           </>}
           {!verifiedSite && CHECKOUT_HREF && <p className="text-sm text-muted-foreground">Don&apos;t have a key? <a href={CHECKOUT_HREF} rel="noreferrer" onClick={() => recordFolioEvent(FOLIO_EVENTS.buyPressed)} className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Buy the website download</a></p>}
-          {!verifiedSite && <form onSubmit={verifyAndDownload} className="grid gap-3">
+          {!verifiedSite && <form onSubmit={verifyAndDownload} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
             <label htmlFor="folio-license-key" className="text-sm font-medium">License key</label>
             <div className="flex gap-2">
-              <input id="folio-license-key" ref={licenseInput} type={showLicense ? "text" : "password"} autoComplete="off" spellCheck={false} maxLength={100} value={licenseKey}
+              <input id="folio-license-key" aria-describedby="folio-license-message" ref={licenseInput} type={showLicense ? "text" : "password"} autoComplete="off" spellCheck={false} maxLength={100} value={licenseKey}
                 onChange={event => setLicenseKey(event.target.value)} disabled={licenseBusy} required
                 className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" />
               <Button type="button" variant="outline" aria-pressed={showLicense} aria-label="Show license key" onClick={() => setShowLicense(shown => !shown)}>{showLicense ? "Hide" : "Show"}</Button>
@@ -247,7 +260,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
               <input type="checkbox" checked={rememberLicense} onChange={event => setRememberLicense(event.target.checked)} disabled={licenseBusy} />
               Remember the verified key on this browser only
             </label>
-            <fieldset disabled={licenseBusy} className="grid gap-2 rounded-md border p-3">
+            <fieldset disabled={licenseBusy} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-md border p-3">
               <legend className="px-1 text-sm font-medium">What to include in the website</legend>
               {([
                 ["phone", "Phone number (off by default)"],
@@ -261,20 +274,20 @@ export function ExportMenu({ result }: { result: ParseResult }) {
               ))}
               <p className="text-xs text-muted-foreground">Hidden phone and email are removed, including matching links. Hidden location fields are removed, but place names in your own sentences, names and links stay. Review the file before publishing for other personal details.</p>
               <label htmlFor="folio-design" className="mt-2 text-sm font-medium">Design: {THEMES[siteTheme].shortName}</label>
-              <select id="folio-design" value={siteTheme} onChange={event => changeSiteTheme(event.target.value)} className="w-full rounded-md border bg-background px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+              <select id="folio-design" value={siteTheme} onChange={event => changeSiteTheme(event.target.value)} className="w-full min-w-0 rounded-md border bg-background px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                 {THEME_IDS.map(id => <option key={id} value={id}>{THEMES[id].shortName}</option>)}
               </select>
               <p className="text-xs text-muted-foreground">Changing the design also updates the editor preview.</p>
               <label htmlFor="folio-accent" className="mt-2 text-sm font-medium">Website accent</label>
               <div className="flex items-center gap-2">
                 <span aria-hidden="true" className="size-5 shrink-0 rounded-full border" style={{ backgroundColor: accentColor(siteAccent, siteTheme) }} />
-                <select id="folio-accent" value={siteAccent} onChange={event => setSiteAccent(event.target.value as SiteAccent)} className="w-full rounded-md border bg-background px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                <select id="folio-accent" value={siteAccent} onChange={event => setSiteAccent(event.target.value as SiteAccent)} className="w-full min-w-0 rounded-md border bg-background px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                   {siteAccentsForTheme(siteTheme).map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
                 </select>
               </div>
             </fieldset>
             {hostingHelp}
-            {licenseMessage && <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{licenseMessage}</p>}
+            <p id="folio-license-message" role="status" aria-live="polite" aria-atomic="true" className={licenseMessage ? "text-sm text-foreground" : "sr-only"}>{licenseMessage}</p>
             <div className="flex flex-wrap justify-between gap-2">
               <Button type="button" variant="ghost" disabled={licenseBusy} onClick={forgetLicense}>Forget saved key</Button>
               <Button type="submit" disabled={licenseBusy || !normalizedLicenseKey(licenseKey)}>{licenseBusy ? "Verifying…" : "Verify and download"}</Button>

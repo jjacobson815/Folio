@@ -59,18 +59,23 @@ describe("a plain claim is still shown", () => {
   it.each<Case>([
     ["license number", person(certs("RN License No. 123456, Ohio"), "Registered Nurse"), "Active RN license required.", "RN"],
     ["license that is still valid", person(certs("CDL Class A, expires 03/2028")), "Valid CDL Class A required.", "CDL"],
+    ["machine learning", person("## Skills\nPython, machine learning, SQL"), "Python required.", "Python"],
+    ["finished degree with coursework listed", person(education("Bachelor of Science in Accounting | State University | 2015 - 2019", "Relevant coursework: tax, audit")), "Bachelor's degree in Accounting required.", "Bachelor"],
+  ])("%s", (_why, source, ad, label) => {
+    expect(check(source, ad, label).map((hit) => hit.status)).toContain("shown");
+  });
+
+  it.each<Case>([
     ["not only", person("## Summary\nNot only a React developer but also a TypeScript specialist.", "Software Engineer"), "React required.", "React"],
     ["without something else", person(job("Engineer | Northwind | 2020 - 2025", "Shipped Python services without downtime.")), "Python required.", "Python"],
-    ["machine learning", person("## Skills\nPython, machine learning, SQL"), "Python required.", "Python"],
     ["license held, in a sentence", person("## Summary\nI hold a current CDL Class A license."), "Valid CDL Class A required.", "CDL"],
     ["larger weight", person(job("Packer | Depot | 2020 - 2025", "Lifted 75 lb boxes all day.")), "Must be able to lift 50 lbs.", "Lift"],
     ["both skills", person(job("Developer | Studio | 2020 - 2025", "Built apps with React and TypeScript.")), "3+ years of TypeScript and React experience required.", "years"],
     ["either skill", person(job("Developer | Studio | 2020 - 2025", "Built apps with React.")), "3+ years of React or Vue experience required.", "years"],
-    ["finished degree with coursework listed", person(education("Bachelor of Science in Accounting | State University | 2015 - 2019", "Relevant coursework: tax, audit")), "Bachelor's degree in Accounting required.", "Bachelor"],
     ["the same work", person(job("Clerk | Office | 2020 - 2025", "Reconciled bank statements every month.")), "Reconcile bank statements.", "Reconcile"],
     ["the same shifts", person(job("Cook | Diner | 2020 - 2025", "Stood for 8-hour shifts.")), "Stand for 8-hour shifts.", "Stand"],
-  ])("%s", (_why, source, ad, label) => {
-    expect(check(source, ad, label).map((hit) => hit.status)).toContain("shown");
+  ])("%s: a sentence is left for the person to judge", (_why, source, ad, label) => {
+    expect(check(source, ad, label).map((hit) => hit.status)).toEqual(["partly shown"]);
   });
 
   it("says so when the résumé rules something out", () => {

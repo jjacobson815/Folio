@@ -29,8 +29,8 @@ const STATUS_BADGE_CLASS: Record<MatchStatus, string> = {
 };
 
 const STATUS_LABELS: Record<MatchStatus, string> = {
-  shown: "Shown",
-  "partly shown": "Partly shown",
+  shown: "Listed",
+  "partly shown": "Check this",
   "not mentioned": "Not mentioned",
 };
 
@@ -56,8 +56,8 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
   const filterButtons: { value: FilterValue; label: string; count: number }[] = report
     ? [
         { value: "all", label: "All", count: report.requirements.length },
-        { value: "shown", label: "Shown", count: report.counts.shown },
-        { value: "partly shown", label: "Partly shown", count: report.counts.partlyShown },
+        { value: "shown", label: "Listed", count: report.counts.shown },
+        { value: "partly shown", label: "Check this", count: report.counts.partlyShown },
         { value: "not mentioned", label: "Not mentioned", count: report.counts.notMentioned },
       ]
     : [];
@@ -92,9 +92,8 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
           <div className="shrink-0 space-y-2 border-b p-5">
             <DialogTitle>Compare your résumé with a job ad</DialogTitle>
             <DialogDescription>
-              Paste a job ad below to see which requirements are shown, partly shown, or not
-              mentioned in your résumé. This is a reading aid and can miss things, so check the ad
-              itself too. Your résumé is never changed.
+              Paste a job ad to see what your résumé says about each requirement. This is a reading aid
+              and can miss things, so check the ad itself too. Your résumé is never changed.
             </DialogDescription>
             <p className="inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground">
               <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0" />
@@ -133,6 +132,12 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
 
             {report ? (
               <section aria-label="Comparison results" className="space-y-3">
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  <span className="font-medium text-foreground">Listed</span>: named in your skills, certificates,
+                  languages, education or job dates.{" "}
+                  <span className="font-medium text-foreground">Check this</span>: a line may cover it, so read it and
+                  decide. <span className="font-medium text-foreground">Not mentioned</span>: nothing found.
+                </p>
                 <div
                   role="group"
                   aria-label="Filter requirements by status"

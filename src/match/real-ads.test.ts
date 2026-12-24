@@ -418,8 +418,8 @@ describe("NEON-14 real-world messy job ads (30 ads)", () => {
     expect(statusOf(welderReport, "mig_welding")).toBe("shown");
     expect(statusOf(welderReport, "tig_welding")).toBe("shown");
     expect(welderReport.requirements.some((r) => r.requirement.category === "years" && r.requirement.requiredYears === 2 && r.status === "partly shown")).toBe(true); // Steel, but only the employer says fabrication.
-    expect(welderReport.requirements.some((r) => /lift 50 lbs/i.test(r.requirement.label) && r.status === "shown")).toBe(true);
-    expect(welderReport.requirements.some((r) => /weld test/i.test(r.requirement.label) && r.status === "shown")).toBe(true);
+    expect(welderReport.requirements.some((r) => /lift 50 lbs/i.test(r.requirement.label) && r.status === "partly shown")).toBe(true);
+    expect(welderReport.requirements.some((r) => /weld test/i.test(r.requirement.label) && r.status === "partly shown")).toBe(true);
 
     // Crucial Fault 1 check: Amazon Web Services cert must NOT satisfy American Welding Society cert
     const cloudReport = compareResumeToJobAd(REAL_RESUMES.cloudEngineer, ad, { referenceYear: REF_YEAR, referenceMonth: REF_MONTH });
@@ -460,7 +460,7 @@ describe("NEON-14 real-world messy job ads (30 ads)", () => {
     const yearsReqs = report.requirements.filter((r) => r.requirement.category === "years");
     expect(yearsReqs.length).toBe(1);
     expect(yearsReqs[0]?.requirement.requiredYears).toBe(1);
-    expect(yearsReqs[0]?.status).toBe("shown");
+    expect(yearsReqs[0]?.status).toBe("partly shown");
     expect(report.requirements.some((r) => r.requirement.category === "duty" && /acute care experience/i.test(r.requirement.label))).toBe(false);
     expect(statusOf(report, "rn_license")).toBe("shown");
     expect(statusOf(report, "bls_cert")).toBe("shown");
@@ -516,7 +516,7 @@ describe("NEON-14 real-world messy job ads (30 ads)", () => {
     const ad = REAL_WORLD_ADS[9]!.text;
     const report = compareResumeToJobAd(REAL_RESUMES.warehouseForklift, ad, { referenceYear: REF_YEAR, referenceMonth: REF_MONTH });
     expect(statusOf(report, "forklift_cert")).toBe("shown");
-    expect(report.requirements.some((r) => /lift 50 lbs/i.test(r.requirement.label) && r.status === "shown")).toBe(true);
+    expect(report.requirements.some((r) => /lift 50 lbs/i.test(r.requirement.label) && r.status === "partly shown")).toBe(true);
     expect(report.ignoredLines.some((l) => /PT and FT/i.test(l.line))).toBe(true);
   });
 
@@ -586,8 +586,8 @@ describe("NEON-14 real-world messy job ads (30 ads)", () => {
     const ad = REAL_WORLD_ADS[16]!.text;
     const report = compareResumeToJobAd(REAL_RESUMES.lineCook, ad, { referenceYear: REF_YEAR, referenceMonth: REF_MONTH });
     expect(statusOf(report, "servsafe")).toBe("shown");
-    expect(report.requirements.some((r) => r.requirement.category === "years" && r.requirement.requiredYears === 1 && r.status === "shown")).toBe(true);
-    expect(report.requirements.some((r) => r.requirement.category === "duty" && r.status === "shown")).toBe(true);
+    expect(report.requirements.some((r) => r.requirement.category === "years" && r.requirement.requiredYears === 1 && r.status === "partly shown")).toBe(true);
+    expect(report.requirements.some((r) => r.requirement.category === "duty" && r.status === "partly shown")).toBe(true);
     expect(report.ignoredLines.some((l) => l.reason === "boilerplate" && /Equal Opportunity/i.test(l.line))).toBe(true);
   });
 
@@ -598,7 +598,7 @@ describe("NEON-14 real-world messy job ads (30 ads)", () => {
     expect(statusOf(report, "edu:bachelor:elementary_education")).toBe("shown");
     expect(statusOf(report, "differentiated_inst")).toBe("shown");
     expect(statusOf(report, "classroom_mgmt")).toBe("shown");
-    expect(report.requirements.some((r) => r.requirement.category === "duty" && /parents/i.test(r.requirement.label) && r.status === "shown")).toBe(true);
+    expect(report.requirements.some((r) => r.requirement.category === "duty" && /parents/i.test(r.requirement.label) && r.status === "partly shown")).toBe(true);
   });
 
   it("Ad R19: 'MS in Computer Science' is Master's education while 'MS Office' and 'MS Excel' are skills only", () => {
@@ -626,7 +626,7 @@ describe("NEON-14 real-world messy job ads (30 ads)", () => {
     const report = compareResumeToJobAd(REAL_RESUMES.warehouseForklift, ad, { referenceYear: REF_YEAR, referenceMonth: REF_MONTH });
     expect(statusOf(report, "forklift_cert")).toBe("shown");
     expect(statusOf(report, "rf_scanner")).toBe("shown");
-    expect(report.requirements.some((r) => /lift 50 lbs/i.test(r.requirement.label) && r.status === "shown")).toBe(true);
+    expect(report.requirements.some((r) => /lift 50 lbs/i.test(r.requirement.label) && r.status === "partly shown")).toBe(true);
     expect(report.ignoredLines.some((l) => /20\.50/.test(l.line))).toBe(true);
   });
 
@@ -711,7 +711,7 @@ describe("NEON-14 real-world messy job ads (30 ads)", () => {
     expect(statusOf(report, "python")).toBe("shown");
     expect(statusOf(report, "linux")).toBe("shown");
     expect(statusOf(report, "edu:bachelor:computer_science")).toBe("shown");
-    expect(report.requirements.some((r) => r.requirement.category === "years" && r.requirement.requiredYears === 4 && r.status === "shown")).toBe(true);
+    expect(report.requirements.some((r) => r.requirement.category === "years" && r.requirement.requiredYears === 4 && r.status === "partly shown")).toBe(true);
     expect(report.ignoredLines.some((l) => /145,000/.test(l.line))).toBe(true);
   });
 

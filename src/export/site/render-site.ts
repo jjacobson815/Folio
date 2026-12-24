@@ -154,6 +154,19 @@ function heroMarkup(name: string, basics: Resume["basics"], contactLinks: string
   return '<header class="hero hero-' + theme.layout.hero + '">' + identity + lead + links + counts + "</header>";
 }
 
+/** Escape text for a metadata attribute. "=" is encoded too, so résumé text can never look like an attribute. */
+const escapeMeta = (value: string): string => escapeHtml(value).replace(/=/g, "&#61;");
+
+/** Compact, privacy-safe summary for meta description and Open Graph tags (<= 160 chars). */
+function metaDescription(name: string, basics: Resume["basics"]): string {
+  const parts = [basics.headline, basics.summary[0]].filter(present).map((s) => s.replace(/\s+/g, " ").trim());
+  const raw = parts.length ? parts.join(" — ") : `${name} — Portfolio`;
+  if (raw.length <= 160) return raw;
+  const cut = raw.slice(0, 157);
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace > 80 ? cut.slice(0, lastSpace) : cut).replace(/[.,;:—\-]+$/, "").trim() + "...";
+}
+
 /** Render one self-contained, offline portfolio document in the selected design. */
 export function renderSite(resume: Resume, options: SiteRenderOptions = {}): string {
   const filter = sitePrivacyFilter(resume, options.privacy);
@@ -216,17 +229,24 @@ export function renderSite(resume: Resume, options: SiteRenderOptions = {}): str
   const nav = sectionBlocks.length || contactLinks.length
     ? `<nav aria-label="Portfolio sections">${sectionBlocks.map(({ id, title }) => `<a href="#${escapeHtml(id)}">${escapeHtml(title)}</a>`).join("")}${contactLinks.length ? '<a href="#contact">Contact</a>' : ""}</nav>`
     : "";
+  const pageTitle = present(options.documentTitle) ? (filter.heading(options.documentTitle).trim() || name) : name;
+  const description = metaDescription(name, basics);
   return `<!doctype html>
 <html lang="en" data-theme="${theme.id}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
-<title>${escapeHtml(present(options.documentTitle) ? (filter.text(options.documentTitle).trim() || name) : name)}</title>
+<title>${escapeHtml(pageTitle)}</title>
+<meta name="description" content="${escapeMeta(description)}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${escapeMeta(pageTitle)}">
+<meta property="og:description" content="${escapeMeta(description)}">
 <style>${siteStyles(theme.id, options.accent)}</style>
 </head>
 <body>
-<main>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<main id="main-content" tabindex="-1">
 ${nav}
 ${heroMarkup(name, basics, contactLinks, theme, technical, options.stats)}
 ${sectionBlocks.map(({ html }) => html).join("\n")}

@@ -26,6 +26,9 @@ h3 { font-size: 1.5rem; }
 p { margin: .5rem 0; }
 a { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
 a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.skip-link { position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.skip-link:focus, .skip-link:focus-visible { position: fixed; left: 1rem; top: 1rem; width: auto; height: auto; overflow: visible; z-index: 1000; padding: .6rem 1rem; background: var(--card); color: var(--ink); border: 2px solid var(--accent); border-radius: .35rem; font-weight: 700; text-decoration: none; }
+main:focus { outline: none; }
 nav { display: flex; flex-wrap: wrap; gap: .65rem 1.2rem; padding-block: 1rem; border-bottom: 1px solid var(--rule); }
 section { padding-block: 2.5rem; border-top: 1px solid var(--rule); }
 section > h2 { margin-bottom: 1.25rem; }
@@ -297,7 +300,7 @@ const PRINT_CSS = `
   body * { background:transparent !important; color:#111 !important; box-shadow:none !important; border-color:#ccc !important; text-shadow:none !important; }
   body *::before, body *::after { box-shadow:none !important; background:none !important; }
   main { width:100%; padding:0; }
-  nav { display:none; }
+  nav, .skip-link { display:none; }
   .hero, .hero-identity { padding:0 0 1rem; text-align:left; }
   .hero-block, .hero-banner-grid, .hero-stats, .project-grid, .skill-grid, .exp-row, .exp-field, .exp-cv { display:block; }
   .hero-stats { margin:.5rem 0; }

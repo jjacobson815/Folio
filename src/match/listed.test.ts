@@ -81,12 +81,66 @@ const reviewed: [string, string][] = [
   ["## Education\nBachelor of Science in Accounting | Fictional University | 2015–2019\nDegree denied.", "Bachelor's degree in Accounting required."],
 ];
 
+/** Headings above the heading, and lines that keep experience to something else. */
+const parentsAndClaims: [string, string][] = [
+  ["## Skills to learn\nSkills: Python, SQL", P],
+  ["## Skills\nSkills to acquire:\nSkills: Python", P],
+  ["## Skills\nPython, SQL\nWork experience exclusively in SQL.", P],
+  ["## Skills\nPython\nMy experience is entirely in Excel.", P],
+  ["## Certifications needed\nCertifications: BLS", B],
+  ["SKILLS TO LEARN\nSkills: Python, SQL", P],
+  ["Skills to acquire\nSkills: Python", P],
+  ["## Skills to learn\n### Languages\nPython", P],
+  ["## Skills to learn\nLanguages: Python\nTools: Git", P],
+  ["## Skills to learn\n\nLanguages: Go\nScripting: Python", P],
+  ["## Professional Development\n### Skills to learn\nSkills\nPython", P],
+  ["## Skills\nTo learn:\nLanguages: Go\nScripting: Python", P],
+  ["## Skills\nPython, SQL\nHands-on work is with SQL", P],
+  ["## Skills\nPython, SQL\nDaily work in SQL", P],
+  ["## Skills\nPython, SQL\nI use SQL", P],
+  ["## Skills\nPython, SQL\nExperience limited to SQL", P],
+  ["## Skills\n- Python\n- SQL\n- Real projects done in SQL", P],
+  ["## Skills\nPython, SQL\nSQL only", P],
+  ["## Skills\nPython, SQL\nExperience: SQL only", P],
+  ["## Skills\nPython, Excel. Experience solely in Excel", P],
+  ["## Learning goals\nSkills: Python", P],
+  ["## Goals\nSkills: Python", P],
+  ["## Wish list\nLanguages: Python", P],
+  ["## Target role requirements\nSkills: Python, SQL", P],
+  ["# Skills to learn\n## Skills\n- Python", P],
+  ["JOB REQUIREMENTS\nSkills: Python", P],
+  ["Job requirements:\nSkills: Python", P],
+  ["## Certifications needed\n### Certifications\nBLS", B],
+  ["CERTIFICATIONS NEEDED\nCertifications: BLS", B],
+  ["Certifications in progress\nCertifications: BLS", B],
+  ["## Planned training\nCertifications: BLS", B],
+  ["## Certifications\nBLS, ACLS\nCurrently certified in ACLS alone", B],
+];
+const plainParents: [string, string][] = [
+  ["Skills: Python, SQL", P],
+  ["## Summary\nSeasoned developer with ten years of work.\n\nSkills: Python, SQL", P],
+  ["## Skills\n### Languages\nPython\n### Tools\nGit", P],
+  ["TECHNICAL SKILLS\nLanguages: Go\nScripting: Python\nTools: Git", P],
+  ["## Skills\n- Python\n- Advanced proficiency in Excel\n- SQL", P],
+  ["EXPERIENCE\nDeveloper, Acme Corp, 2019 - 2024\n- Built reports\n\nSKILLS\nPython, SQL", P],
+  ["EDUCATION\nBSN, Rush University\nSKILLS\nPython, SQL", P],
+  ["Education\nBSN, Rush University, 2015\n\nSkills\nPython, SQL", P],
+  ["## Skills\n- Python (3 years)\n- SQL (beginner)", P],
+  ["## Skills\nPython, SQL, Excel pivot tables, data entry", P],
+  ["## Skills\n**Technical:** Python, SQL\n**Soft skills:** teamwork, communication", P],
+  ["SKILLS & CERTIFICATIONS\nSkills: Python, SQL", P],
+  ["## Work Experience\n### Dev\nAcme | 2019 - 2024\n- x\n\n## Technical Skills\n- Python\n- Experience with SQL", P],
+  ["LICENSES & CERTIFICATIONS\nBLS, American Heart Association\nACLS, Rush University Medical Center", B],
+  ["PROFESSIONAL DEVELOPMENT\nCertifications: BLS, ACLS", B],
+  ["## Certifications\n- BLS\n- Certified in CPR", B],
+];
+
 describe("what stands around an entry", () => {
-  it.each([...doubtful, ...reviewed])("sends %j back to the reader", (body, ad) => {
+  it.each([...doubtful, ...reviewed, ...parentsAndClaims])("sends %j back to the reader", (body, ad) => {
     const found = statuses(body, ad);
     expect(found.length).toBeGreaterThan(0);
     expect(found).not.toContain("shown");
   });
 
-  it.each(plain)("leaves %j listed", (body, ad) => expect(statuses(body, ad)).toContain("shown"));
+  it.each([...plain, ...plainParents])("leaves %j listed", (body, ad) => expect(statuses(body, ad)).toContain("shown"));
 });

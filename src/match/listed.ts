@@ -57,6 +57,9 @@ const TAKES_BACK =
 /** On a line that names nothing known, these make it a remark about the list and not one more entry. */
 const REMARK =
   /\b(?:missing|exclud\w*|omit\w*|inactive|invalid|unable|cannot|zero|nil|n\/a|den(?:y|ied)|withheld|status|ignor\w*|disregard\w*|false|untrue|fake|sample|example|placeholder|previous|tbd|below|above|these|those|this|them|both|all|need\w*|desired|wanted|seeking|i|my|am|is|are|was|were|have|has|had|been|be|to|self|heard)\b/i;
+/** A sentence that keeps experience to one thing takes it from everything else in the list: "experience entirely in Excel". */
+const CLAIMS_ONE_THING =
+  /\b(?:exclusively|entirely|solely|purely|merely|just|only|mainly|mostly|primarily|chiefly|wholly|strictly|instead|rather|except|besides|apart|i|i['’]\w+|my|am|is|are|was|were|have|has|had|been|be|these|those|them|both)\b/i;
 const PLAIN_DEGREE_DETAIL =
   /^\W*(?:completed\s+)?(?:gpa|grade|honou?rs?|(?:summa|magna)?\s*cum\s+laude|dean['’]?s|minor|major|concentration|speciali[sz]ation|(?:relevant\s+)?coursework|courses|thesis|dissertation|capstone|scholarship|awards?|activities|member|graduated)\b/i;
 
@@ -89,9 +92,34 @@ const ODD_MARK = /[^\p{L}\p{N}\s,;|·•:()/&+#.'’"“”–—-]|(?:^|\s)-\d/
 const REMARK_ON_ALL = /\([^)]*\b(?:these|those|all|both|above|below|none|list|every\w*)\b[^)]*\)/i;
 const isKnown = (line: string) => [...TERM_BY_KEY.values()].some((term) => textMatchesTerm(line, term, line));
 
+const isPlainSection = (line: string) => headingWords(line).every((word) => PLAIN_HEADING.has(word) || SECTION_NAME.has(word));
+const isHeadingLine = (line: string) => isMarkedHeading(line) || isSectionName(line) || isListTitle(line);
+/** A short line of its own about skills, certificates or aims, whatever else it says: "Skills to acquire". */
+const announcesList = (line: string) => !BULLET.test(line) && (LIST_SECTION.test(line) || /\b(?:requirements?|goals?|wish\w*|targets?|plans?)\b/i.test(line)) && headingWords(line).length <= 6 && !/\d|[,;|:.]/.test(line);
+const level = (line: string) => /^\s*(#+)/.exec(line)?.[1]!.length ?? 0;
+
+/** Headings a section stands under itself, when they say more than what a section is called: "Skills to learn", then "Skills". */
+function doubtfulParents(lines: readonly string[], index: number): string[] {
+  const parents: string[] = [];
+  let depth = level(lines[index]!) || Infinity;
+  for (let i = index - 1, adjacent = true; i >= 0; i -= 1) {
+    const line = lines[i]!;
+    const isParent = level(line) > 0 && level(line) < depth && i > 0;
+    if (isParent) depth = level(line);
+    if (isParent || (adjacent && (isHeadingLine(line) || announcesList(line)) && i > 0)) parents.push(line);
+    else adjacent = false;
+  }
+  return parents.filter((line) => !isPlainSection(line));
+}
+
 /** The headings a line stands under, up to the one that opens its section: "Certifications", then "Expired:". */
 function headingsAbove(lines: readonly string[], index: number): string[] {
-  if (opensItsSection(lines[index]!)) return [];
+  if (opensItsSection(lines[index]!)) {
+    // "Languages: Python" may follow other labelled lines; what stands above them all is the heading of each.
+    let first = index;
+    while (first > 0 && !isMarkedHeading(lines[first - 1]!) && OWN_LABEL.test(lines[first - 1]!)) first -= 1;
+    return doubtfulParents(lines, first);
+  }
   const headings: string[] = [];
   let nextIsBullet = BULLET.test(lines[index]!);
   for (let i = index - 1; i >= 0; i -= 1) {
@@ -99,7 +127,7 @@ function headingsAbove(lines: readonly string[], index: number): string[] {
     const isBullet = BULLET.test(line);
     const isHeading = isMarkedHeading(line) || (!isBullet && nextIsBullet) || isSectionName(line) || isListTitle(line);
     if (isHeading) headings.push(line);
-    if (isHeading && LIST_SECTION.test(line)) return headings;
+    if (isHeading && LIST_SECTION.test(line)) return [...headings, ...doubtfulParents(lines, i)];
     nextIsBullet = isBullet;
   }
   return headings;
@@ -112,9 +140,19 @@ function listAfter(lines: readonly string[], index: number): string[] {
   return end < 0 ? after : after.slice(0, end);
 }
 
+/** Whether a line that names something known says something about experience instead of just naming it. */
+function isStatement(line: string): boolean {
+  if (CLAIMS_ONE_THING.test(line) || /^(?:\S+\s+){4,}\S*[a-z)]\.\s*$/.test(withoutBullet(line))) return true;
+  return line.split(/[,;|•·]/).some((item) => {
+    const before = /^(.*?)\b(?:in|with|on|using|from|to)\s+(.+)$/i.exec(withoutBullet(item));
+    if (!before || !isKnown(before[2]!) || isKnown(before[1]!)) return false;
+    return headingWords(before[1]!).some((word) => !PLAIN_WITH_SKILL.has(word) && !PLAIN_HEADING.has(word) && word !== "experience");
+  });
+}
+
 /** Whether a line can be read as one more entry of the list, and not as a remark about the entry beside it. */
 function isEntryLike(line: string, sameList: boolean): boolean {
-  if (isKnown(line)) return true;
+  if (isKnown(line)) return !isStatement(line);
   if (REMARK.test(line) || TAKES_BACK.test(line) || DOUBTFUL_LIST.test(line) || RATED.test(line) || /\b0\b|[a-z)]\.\s*$/i.test(line)) return false;
   const items = line.split(/[,;|•·]/).map((item) => item.trim()).filter(Boolean);
   return (sameList || items.length > 1) && items.every((item) => item.split(/\s+/).length <= 5);
@@ -128,7 +166,7 @@ function standsAmongEntries(lines: readonly string[], index: number): boolean {
   const sibling = (line: string) => bulleted && BULLET.test(line) && /^\s*/.exec(line)![0].length === indent;
   const above = lines[index - 1];
   if (above !== undefined && !bulleted && !opensItsSection(lines[index]!) && !isMarkedHeading(above) && !isSectionName(above) && !isListTitle(above) && !isEntryLike(above, false)) return false;
-  return listAfter(lines, index).every((line, i) => (i === 0 || !isKnown(line) ? isEntryLike(line, i > 0 || sibling(line)) : true));
+  return listAfter(lines, index).every((line, i) => isEntryLike(line, i > 0 || sibling(line)));
 }
 
 const withoutBullet = (line: string) => line.replace(/^\s*(?:[-*•▪◦·–—]|\d+[.)])\s+/, "").replace(/[*_`]/g, "").trim();

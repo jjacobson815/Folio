@@ -327,7 +327,7 @@ export function explodeBulletEntries(entries: RawEntry[], mode: "experience" | "
  * Flattens a section into single-line items (for certifications, awards, languages, custom sections),
  * merging hard-wrapped continuation lines back into the item they belong to.
  */
-export function sectionItems(lines: readonly SourceLine[]): EntryLine[] {
+export function sectionItems(lines: readonly SourceLine[], startsNewItem?: (line: SourceLine) => boolean): EntryLine[] {
   const items: EntryLine[] = [];
   let previous: SourceLine | null = null;
   let gap = false;
@@ -337,7 +337,7 @@ export function sectionItems(lines: readonly SourceLine[]): EntryLine[] {
       continue;
     }
     const last = items.at(-1);
-    if (last && !gap && previous && line.kind === "text" && isContinuation(line)) {
+    if (last && !gap && previous && line.kind === "text" && isContinuation(line) && !startsNewItem?.(line)) {
       appendText(last, line);
     } else {
       items.push(toEntryLine(line));

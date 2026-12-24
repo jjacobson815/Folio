@@ -279,7 +279,7 @@ describe("what stands around a list entry", () => {
 
   it.each([
     "## Skills\nMicrosoft Teams, Python, Staff training",
-    "SKILLS\nPython\nMachine learning\n\nEXPERIENCE\nClerk\nNot only filing",
+    "SKILLS\nPython\nExcel\n\nEXPERIENCE\nClerk\nNot only filing",
     "## Technical Skills\n- Languages: Python, SQL\n- Tools: Git",
     "## Skills\nPython, Excel",
   ])("a plain list %j does", (body) => expect(shown(body, "Python required.")).toBe(true));

@@ -719,7 +719,7 @@ export function compareResumeToJobAd(
         break;
     }
 
-    match = onlyPlainEntries(match, resume, options.sourceText ?? "");
+    match = onlyPlainEntries(match, resume, options.sourceText ?? "", referenceYear);
     if (match.status === "shown") shown += 1;
     else if (match.status === "partly shown") partlyShown += 1;
     else notMentioned += 1;

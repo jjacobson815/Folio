@@ -16,8 +16,8 @@ export function folioCrawlerResponse(kind: CrawlerKind, host: string | null, con
     const lines = ["User-agent: *", "Disallow: /"];
     if (enabled) {
       for (const path of paths) lines.push("Allow: " + path + "$");
-      // Let crawlers render the indexable pages and fetch the share image; assets are not sitemap entries.
-      lines.push("Allow: /_next/static/", "Allow: /folio/opengraph-image$");
+      // Let crawlers render the indexable pages and fetch the share image and sitemap; these are not sitemap entries.
+      lines.push("Allow: /_next/static/", "Allow: /folio/opengraph-image$", "Allow: /sitemap.xml$");
       lines.push("Sitemap: " + origin + "/sitemap.xml");
     }
     return new Response(lines.join("\n") + "\n", { headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });

@@ -243,13 +243,28 @@ describe("specific years field phrasing",()=>{
  it.each([
  ["A minimum of 3 years of experience as an electrician is required.","electrician"],
  ["2 years of clinical experience with pediatric patients.","clinical and pediatric patients"],
- ["3 years of Java experience with AWS","Java and AWS"],
- ["3 years of Java or Kotlin experience with AWS","Java and AWS or Kotlin and AWS"],
+ ["3 years of Java experience with AWS","Java"],
+ ["3 years of Java or Kotlin experience with AWS","Java or Kotlin"],
  ["5 years of experience in nursing is preferred","nursing"],
  ["3 years of relevant experience in nursing","nursing"],
+ ["4 years of React experience in a fast-paced environment","React"],
+ ["3 years of retail experience with a proven track record","retail"],
+ ["2 years of driving experience with a clean record","driving"],
+ ["2 years of customer service experience in a similar role","customer service"],
+ ["3+ years of nursing or caregiving experience in a hospital or clinic","nursing or caregiving"],
+ ["5 years of software engineering experience with Java or Python","software engineering"],
+ ["2 years of teaching experience with students with disabilities","teaching and students with disabilities"],
+ ["3 years of nursing experience with older adults","nursing and older adults"],
+ ["3 years of care experience with children or adults","care and children or care and adults"],
+
  ["3 years of experience in a similar role","similar role"],
  ])("%s retains the actual field",(ad,subject)=>{
   expect(extractJobRequirements(ad).requirements.find(r=>r.category==="years")?.yearsSubject).toBe(subject);
+ });
+ it("keeps requested skills separate from named software engineering years",()=>{
+  const r=extractJobRequirements("5 years of software engineering experience with Java or Python");
+  expect(r.requirements.some(x=>x.category==="skill"&&x.label==="Java")).toBe(true);
+  expect(r.requirements.some(x=>x.category==="skill"&&x.label==="Python")).toBe(true);
  });
  it("does not treat adult clinical experience as pediatric experience",()=>{
   const source="# Fictional Nurse\n\n## Experience\n### Registered Nurse | Example Hospital | 2013–2025\n- Clinical experience in adult care.";

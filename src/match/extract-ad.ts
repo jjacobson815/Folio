@@ -202,6 +202,9 @@ const PLAIN_EXPERIENCE =
 const FIELD_AFTER_EXPERIENCE =
   /\b(\d{1,2})\s*(?:\+|(?:to|-|–)\s*\d{1,2})?\s*years?\b[^,;.()]{0,40}?\bexperience(?:\s+(?:required|preferred|minimum))?\s+(?:(?:working|operating|serving|employed)(?:\s+(?:in|within|with|as|at|on|for|under|around|across))?|in|within|with|as|at|on|for|under|around|across|(?=(?!(?:including|preferring|being|pertaining|relating|according)\b)[a-z]{2,}ing\b))(?:\s+|(?<=\s))(?:(?:an?|the)\s+)?([A-Za-z][A-Za-z0-9.+#/&\s-]{1,60}?)(?=\s*(?:,|;|\.(?:\s|$)|\(|$|(?:is\s+)?(?:required|preferred|minimum)\b))/i;
 
+/** When a field is already named, retain a second qualifier only for the people served. */
+const PEOPLE_SERVED = /\b(?:patients?|children|students?|residents?|adults?|clients?\s+with)\b/i;
+
 /** "the nursing field" asks for nursing; "a similar field" keeps its words, since they name no field. */
 function plainField(text: string): string {
   const field = text.trim().replace(/^(?:an?|the)\s+/i, "");
@@ -256,9 +259,11 @@ function extractYears(original: string): YearsMatch | null {
       .trim();
     subject = PLAIN_EXPERIENCE.test(subject) ? "" : plainField(subject);
     if (named && /\bexperience\b/i.test(subject)) return named;
-    // "clinical experience with pediatric patients": the pre-experience qualifier and the named
-    // field both matter. Never satisfy one by counting jobs that mention only the other.
-    if (named?.subject && subject && patternIndex === 0) {
+    // Named work before "experience" is the years requirement. Location, circumstances, records,
+    // and tools after it are not separate years subjects. Keep only a specific population served
+    // (for example clinical experience with pediatric patients), never expand a generic role.
+    if (named?.subject && subject && patternIndex === 0 &&
+        named.subject.split(/\s+or\s+|\//i).every((part) => PEOPLE_SERVED.test(part))) {
       const combined = subject.toLowerCase() === named.subject.toLowerCase()
         ? named.subject
         : subject.split(/\s+or\s+|\//i).flatMap((prefix) =>

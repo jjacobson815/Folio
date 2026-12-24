@@ -1,6 +1,17 @@
 import type { DateRange, Education, Resume } from "@/parser/types";
+import {
+  findCounts,
+  findQuantities,
+  isBareEntry,
+  meetsQuantity,
+  readClaims,
+  saysPersonHoldsIt,
+  withoutQuantities,
+  type LineClaims,
+  type ReferenceDate,
+} from "./claims";
 import { extractJobRequirements } from "./extract-ad";
-import { findTermsInText, TERM_BY_KEY, textMatchesTerm, type TermEntry } from "./synonyms";
+import { findTermsInText, matchesBoundaryTerm, TERM_BY_KEY, textMatchesTerm, type TermEntry } from "./synonyms";
 import type {
   CompareOptions,
   EducationLevel,
@@ -10,11 +21,23 @@ import type {
   ResumeEvidence,
 } from "./types";
 
-interface IndexedResumeLine {
+interface ResumeLine {
   section: string;
+  /** The line as the person sees it. */
   line: string;
+  /** The part that can prove something, when that is less than the line: a job header without the employer's name. */
+  proof?: string;
+  /** True for a job header, which names a role rather than a credential. */
+  isTitle?: boolean;
+  /** True for interests and goals, which say what somebody likes or wants, not what they can do. */
+  isWish?: boolean;
   /** True when the line comes from experience/projects/summary (useful for duties). */
   isWorkLine: boolean;
+}
+
+interface IndexedResumeLine extends ResumeLine, LineClaims {
+  /** The line's own words, before anything was left out. */
+  raw: string;
 }
 
 const EDUCATION_RANK: Record<EducationLevel, number> = {
@@ -42,8 +65,23 @@ function formatPeriod(period: DateRange | null): string {
   return start || end;
 }
 
-function indexResumeLines(resume: Resume): IndexedResumeLine[] {
-  const lines: IndexedResumeLine[] = [];
+const WISH_HEADING = /\b(?:interests?|hobb(?:y|ies)|goals?|objectives?|wish|learning)\b/i;
+const REFERENCES_HEADING = /^\W*references?\b/i;
+
+/**
+ * The technologies a job or project lists that its own sentences do not already name. The reader also picks names out of
+ * those sentences, and "Recruited Python engineers" must be judged as a sentence, not as a listed technology.
+ */
+function listedTechnologies(technologies: readonly string[], sentences: readonly string[]): string[] {
+  const text = sentences.join("\n");
+  return technologies.filter((name) => {
+    const terms = findTermsInText(name, text);
+    return !matchesBoundaryTerm(text, name) && !terms.some((term) => textMatchesTerm(text, term, text));
+  });
+}
+
+function indexResumeLines(resume: Resume): ResumeLine[] {
+  const lines: ResumeLine[] = [];
 
   if (resume.basics.headline.trim()) {
     lines.push({ section: "Headline", line: resume.basics.headline.trim(), isWorkLine: true });
@@ -54,6 +92,8 @@ function indexResumeLines(resume: Resume): IndexedResumeLine[] {
     }
   }
   for (const group of resume.skills) {
+    // Picked out of the sentences below, which are judged on their own.
+    if (group.inferred) continue;
     const items = group.items.map((item) => item.trim()).filter(Boolean);
     if (items.length === 0) continue;
     const prefix = group.category.trim() ? `${group.category.trim()}: ` : "";
@@ -68,7 +108,7 @@ function indexResumeLines(resume: Resume): IndexedResumeLine[] {
     const headerParts = [exp.role.trim(), exp.company.trim() ? `at ${exp.company.trim()}` : ""].filter(Boolean);
     const header = periodText ? `${headerParts.join(" ")} (${periodText})` : headerParts.join(" ");
     if (header) {
-      lines.push({ section: "Experience", line: header, isWorkLine: true });
+      lines.push({ section: "Experience", line: header, proof: exp.role, isWorkLine: true, isTitle: true });
     }
     if (exp.summary?.trim()) {
       lines.push({ section: "Experience", line: exp.summary.trim(), isWorkLine: true });
@@ -82,6 +122,7 @@ function indexResumeLines(resume: Resume): IndexedResumeLine[] {
       lines.push({
         section: "Experience",
         line: `Technologies: ${exp.technologies.join(", ")}`,
+        proof: listedTechnologies(exp.technologies, [exp.role, exp.company, exp.summary ?? "", ...exp.highlights]).join(", "),
         isWorkLine: false,
       });
     }
@@ -103,6 +144,7 @@ function indexResumeLines(resume: Resume): IndexedResumeLine[] {
       lines.push({
         section: "Projects",
         line: `${proj.name.trim()} technologies: ${proj.technologies.join(", ")}`,
+        proof: listedTechnologies(proj.technologies, [proj.name, proj.description ?? "", ...proj.highlights]).join(", "),
         isWorkLine: false,
       });
     }
@@ -110,7 +152,7 @@ function indexResumeLines(resume: Resume): IndexedResumeLine[] {
   for (const edu of resume.education) {
     const parts = [edu.degree, edu.field ? `in ${edu.field}` : null, edu.institution].filter(Boolean);
     if (parts.length > 0) {
-      lines.push({ section: "Education", line: parts.join(", "), isWorkLine: false });
+      lines.push({ section: "Education", line: parts.join(", "), proof: [edu.degree, edu.field].filter(Boolean).join(", ") || edu.institution, isWorkLine: false });
     }
     for (const d of edu.details) {
       if (d.trim()) {
@@ -139,9 +181,10 @@ function indexResumeLines(resume: Resume): IndexedResumeLine[] {
     }
   }
   for (const extra of resume.extras) {
+    if (REFERENCES_HEADING.test(extra.title)) continue;
     for (const item of extra.items) {
       if (item.trim()) {
-        lines.push({ section: extra.title.trim() || "Additional", line: item.trim(), isWorkLine: true });
+        lines.push({ section: extra.title.trim() || "Additional", line: item.trim(), isWorkLine: true, isWish: WISH_HEADING.test(extra.title) });
       }
     }
   }
@@ -160,6 +203,18 @@ function dedupeEvidence(items: ResumeEvidence[], maxItems = 3): ResumeEvidence[]
     if (out.length >= maxItems) break;
   }
   return out;
+}
+
+const RULED_OUT_NOTE = "Your résumé has a line that names this next to a word such as “no”, “not” or “expired”.";
+
+/** Whether a line shows that the person holds a credential, not only that their work touched on it. */
+function namesOwnCredential(row: IndexedResumeLine, entry: TermEntry, fullResumeText: string): boolean {
+  if (row.isTitle) return false;
+  if (!row.isWorkLine && row.section !== "Résumé text") return true;
+  if (row.section === "Headline") return true;
+  // A credential on a line of its own, such as "BLS", that the reader did not put under Certifications.
+  if (row.section === "Résumé text" && isBareEntry(row.claimed)) return true;
+  return row.claimed.split(/[.;](?=\s|$)/).some((sentence) => textMatchesTerm(sentence, entry, fullResumeText) && saysPersonHoldsIt(sentence));
 }
 
 function matchSkillOrCert(
@@ -182,22 +237,43 @@ function matchSkillOrCert(
     return { requirement: req, status: "not mentioned", evidence: [] };
   }
 
-  const directEvidence: ResumeEvidence[] = [];
+  const found = { claimed: [] as ResumeEvidence[], mentioned: [] as ResumeEvidence[], ruledOut: false };
+  // The reader drops remarks such as "(beginner)" from lists, so the line as it was written has the last word.
+  const remarked = indexed.some(
+    (row) =>
+      row.section === "Résumé text" &&
+      textMatchesTerm(row.mentioned, entry, fullResumeText) &&
+      !textMatchesTerm(row.claimed, entry, fullResumeText),
+  );
   for (const row of indexed) {
-    if (textMatchesTerm(row.line, entry, fullResumeText)) {
-      directEvidence.push({ section: row.section, line: row.line });
+    const evidence = { section: row.section, line: row.line };
+    const fromList = row.section === "Skills" || row.section === "Certifications";
+    if (textMatchesTerm(row.claimed, entry, fullResumeText) && !(remarked && fromList) && (req.category !== "certificate" || namesOwnCredential(row, entry, fullResumeText))) {
+      found.claimed.push(evidence);
+    } else if (textMatchesTerm(row.mentioned, entry, fullResumeText)) {
+      found.mentioned.push(evidence);
+    } else if (textMatchesTerm(row.raw, entry, fullResumeText)) {
+      found.ruledOut = true;
     }
   }
-  if (directEvidence.length > 0) {
+  if (found.claimed.length > 0 && !found.ruledOut) {
+    return { requirement: req, status: "shown", evidence: dedupeEvidence(found.claimed) };
+  }
+  if (found.claimed.length > 0 || found.mentioned.length > 0) {
     return {
       requirement: req,
-      status: "shown",
-      evidence: dedupeEvidence(directEvidence),
+      status: "partly shown",
+      evidence: dedupeEvidence([...found.claimed, ...found.mentioned]),
+      note: found.ruledOut
+        ? RULED_OUT_NOTE
+        : req.category === "certificate"
+          ? "Your résumé names this, but does not clearly say that you hold it now."
+          : "Your résumé touches on this, but does not clearly say that you have done it.",
     };
   }
 
   // Check related canonical terms for "partly shown"
-  const relatedKeys = entry.relatedKeys ?? [];
+  const relatedKeys = found.ruledOut ? [] : (entry.relatedKeys ?? []);
   const relatedEvidence: ResumeEvidence[] = [];
   const matchedRelatedLabels: string[] = [];
 
@@ -205,7 +281,7 @@ function matchSkillOrCert(
     const relEntry: TermEntry | undefined = TERM_BY_KEY.get(relKey);
     if (!relEntry) continue;
     for (const row of indexed) {
-      if (textMatchesTerm(row.line, relEntry, fullResumeText)) {
+      if (textMatchesTerm(row.claimed, relEntry, fullResumeText)) {
         relatedEvidence.push({ section: row.section, line: row.line });
         if (!matchedRelatedLabels.includes(relEntry.label)) {
           matchedRelatedLabels.push(relEntry.label);
@@ -223,7 +299,7 @@ function matchSkillOrCert(
     };
   }
 
-  return { requirement: req, status: "not mentioned", evidence: [] };
+  return { requirement: req, status: "not mentioned", evidence: [], ...(found.ruledOut ? { note: RULED_OUT_NOTE } : {}) };
 }
 
 function computeMergedMonths(ranges: readonly DateRange[], referenceYear: number, referenceMonth: number): number {
@@ -269,31 +345,48 @@ const GENERIC_SUBJECT_WORDS = new Set([
   "similar", "role", "field", "setting", "environment", "required", "preferred", "care",
 ]);
 
-/** Whether a job says it was in the kind of work the ad counts years of, such as "nursing" for a Registered Nurse. */
-function jobMentionsSubject(job: Resume["experience"][number], subject: string, fullResumeText: string): boolean {
-  const text = [job.role, job.company, job.summary ?? "", ...job.highlights, ...job.technologies].join("\n");
-  if (findTermsInText(subject, subject).some((term) => textMatchesTerm(text, term, fullResumeText))) return true;
+/**
+ * Whether a job says it was in the kind of work the ad counts years of, such as "nursing" for a Registered Nurse.
+ * The employer's name is no proof, and every word of the subject has to appear.
+ */
+function jobMentionsSubject(
+  job: Resume["experience"][number],
+  subject: string,
+  context: { adText: string; fullResumeText: string; now: ReferenceDate },
+  need: "every" | "some" = "every",
+): boolean {
+  const { adText, fullResumeText, now } = context;
+  const text = [job.role, job.summary ?? "", ...job.highlights, listedTechnologies(job.technologies, [job.role, job.summary ?? "", ...job.highlights]).join(", ")].map((line) => readClaims(line, now).claimed).join("\n");
+  const terms = findTermsInText(subject, adText);
+  if (terms.length > 0) return terms[need]((term) => textMatchesTerm(text, term, fullResumeText));
   const words = text.toLowerCase().split(/[^a-z0-9+#]+/);
-  return subject
+  const wanted = subject
     .toLowerCase()
     .split(/[^a-z0-9+#]+/)
-    .filter((word) => word.length >= 4 && !STOPWORDS.has(word) && !GENERIC_SUBJECT_WORDS.has(word))
-    .some((word) => {
-      const stem = word.slice(0, Math.max(4, Math.floor(word.length * 0.6)));
-      return words.some((candidate) => candidate.startsWith(stem));
-    });
+    .filter((word) => word.length >= 4 && !STOPWORDS.has(word) && !GENERIC_SUBJECT_WORDS.has(word));
+  return wanted.length > 0 && wanted[need]((word) => {
+    const stem = word.slice(0, Math.max(4, Math.floor(word.length * 0.6)));
+    return words.some((candidate) => candidate.startsWith(stem));
+  });
+}
+
+/** "React or Vue" can be met by either; "React and TypeScript" needs the years in both. */
+function subjectAlternatives(subject: string): string[][] {
+  return subject.split(/\s+or\s+|\//i).map((option) => option.split(/\s+and\s+|\s*[,&]\s*/i).map((part) => part.trim()).filter(Boolean));
 }
 
 function matchYearsRequirement(
   req: JobRequirement,
   resume: Resume,
-  fullResumeText: string,
+  context: { adText: string; fullResumeText: string; now: ReferenceDate },
   referenceYear: number,
   referenceMonth: number,
 ): RequirementMatch {
   const requiredYears = req.requiredYears ?? 1;
   const allRanges: DateRange[] = [];
   const jobEvidence: ResumeEvidence[] = [];
+  /** The job behind each line of evidence. */
+  const datedJobs: Resume["experience"][number][] = [];
 
   for (const exp of resume.experience) {
     if (exp.period) {
@@ -308,6 +401,7 @@ function matchYearsRequirement(
       .filter(Boolean)
       .join(" ");
     if (header) {
+      datedJobs.push(exp);
       jobEvidence.push({ section: "Experience", line: header });
     }
   }
@@ -330,18 +424,29 @@ function matchYearsRequirement(
 
   const subject = req.yearsSubject;
   if (subject) {
-    const ranges = resume.experience
-      .filter((job) => jobMentionsSubject(job, subject, fullResumeText))
-      .flatMap((job) => (job.period ? [job.period] : []));
-    const subjectYears = Math.round((computeMergedMonths(ranges, referenceYear, referenceMonth) / 12) * 10) / 10;
-    if (subjectYears < requiredYears && totalYears >= requiredYears) {
-      return {
-        requirement: req,
-        status: "partly shown",
-        evidence: dedupeEvidence(jobEvidence),
-        note: `About ${totalYears} years listed in all, ${subjectYears} of them in jobs that mention ${subject}.`,
-      };
+    const yearsIn = (part: string) => {
+      const jobs = resume.experience.filter((job) => jobMentionsSubject(job, part, context));
+      const months = computeMergedMonths(jobs.flatMap((job) => (job.period ? [job.period] : [])), referenceYear, referenceMonth);
+      return { years: Math.round((months / 12) * 10) / 10, jobs };
+    };
+    // Each part of the best alternative needs the years, so its shortest part decides.
+    const [best] = subjectAlternatives(subject)
+      .map((parts) => parts.map(yearsIn).sort((a, b) => a.years - b.years)[0] ?? { years: 0, jobs: [] })
+      .sort((a, b) => b.years - a.years);
+    const years = best?.years ?? 0;
+    const subjectEvidence = jobEvidence.filter((_, i) => best?.jobs.includes(datedJobs[i]!));
+    if (years >= requiredYears) {
+      return { requirement: req, status: "shown", evidence: dedupeEvidence(subjectEvidence), note: `About ${years} years in jobs that mention ${subject}.` };
     }
+    const touched = resume.experience.some((job) => subjectAlternatives(subject).flat().some((part) => jobMentionsSubject(job, part, context, "some")));
+    return touched
+      ? {
+          requirement: req,
+          status: "partly shown",
+          evidence: dedupeEvidence(subjectEvidence.length > 0 ? subjectEvidence : jobEvidence),
+          note: `About ${totalYears} years listed in all, ${years} of them in jobs that clearly mention ${subject}.`,
+        }
+      : { requirement: req, status: "not mentioned", evidence: [], note: `About ${totalYears} years listed in all, none of them in jobs that mention ${subject}.` };
   }
 
   if (totalYears >= requiredYears) {
@@ -370,18 +475,34 @@ function matchYearsRequirement(
 }
 
 function inferEducationLevel(edu: Education): EducationLevel | null {
-  const combined = [edu.degree ?? "", edu.field ?? "", edu.institution, ...edu.details].join(" ");
-  if (/\b(?:ph\.?d\.?|doctorate|doctoral|dnp|pharmd|m\.d\.|j\.d\.|ed\.?d\.?)\b/i.test(combined)) return "doctorate";
-  if (/\b(?:master|m\.s\.|m\.a\.|mba|msn|m\.ed\.?)\b/i.test(combined) || /\b(?:MS|MA|MSc|MEd|MPH|MSW|MPA)\b/.test(edu.degree ?? "")) return "master";
-  if (/\b(?:bachelor|bsn|b\.s\.n\.?|b\.s\.|b\.a\.)\b/i.test(combined) || /\b(?:BS|BA|BSc|BBA|BFA)\b/.test(edu.degree ?? "")) return "bachelor";
-  if (/\b(?:associate|adn|a\.s\.|a\.a\.s\.|a\.a\.)\b/i.test(combined) || /\b(?:AAS|AS|AA)\b/.test(edu.degree ?? "")) return "associate";
-  if (/\b(?:high\s+school|ged|diploma)\b/i.test(combined)) return "high_school";
+  // The school's name counts only when the reader found no degree and may have left it there.
+  const degree = [edu.degree ?? "", edu.field ?? "", ...(edu.degree ? [] : [edu.institution, ...edu.details])].join(" ");
+  if (/\b(?:ph\.?d\.?|doctorate|doctoral|dnp|pharmd|m\.d\.|j\.d\.|ed\.?d\.?)(?!\w)/i.test(degree)) return "doctorate";
+  if (/\b(?:master|m\.s\.|m\.a\.|mba|msn|m\.ed\.?)(?!\w)|\bmaster['’]?s\b/i.test(degree) || /\b(?:MS|MA|MSc|MEd|MPH|MSW|MPA)\b/.test(degree)) return "master";
+  if (/\b(?:bachelor|bsn|b\.s\.n\.?|b\.s\.|b\.a\.)(?!\w)|\bbachelor['’]?s\b/i.test(degree) || /\b(?:BS|BA|BSc|BBA|BFA)\b/.test(degree)) return "bachelor";
+  if (/\b(?:associate|adn|a\.s\.|a\.a\.s\.|a\.a\.)(?!\w)|\bassociate['’]?s\b/i.test(degree) || /\b(?:AAS|AS|AA)\b/.test(degree)) return "associate";
+  if (/\b(?:high\s+school|ged|diploma)\b/i.test([degree, edu.institution, ...edu.details].join(" "))) return "high_school";
   return null;
+}
+
+/** Studied alongside the degree, so not the field it was awarded in. */
+const SIDE_STUDIES = /\b(?:minor(?:ed|ing)?\b|coursework\b|courses?\b|electives?\b)[^.;\n]*/gi;
+
+const UNFINISHED =
+  /\b(?:(?:not|never)\s+(?:yet\s+)?(?:completed?|finish(?:ed)?|graduate[ds]?|awarded)|did\s*n[o'’]t\s+(?:complete|finish|graduate)|didn['’]t\s+(?:complete|finish|graduate)|incomplete|unfinished|in\s+progress|withdr[ae]w|dropped\s+out|left\s+(?:before|without)|expected|anticipated|pursuing|candidate|coursework\s+(?:toward|only)|credits?\s+(?:toward|earned|completed)|some\s+college|currently\s+enrolled|attended|no\s+degree|\d+\s+credits)\b/i;
+
+function isUnfinished(edu: Education, now: ReferenceDate): boolean {
+  if (UNFINISHED.test([edu.degree ?? "", edu.field ?? "", edu.institution, ...edu.details, edu.period?.end?.raw ?? ""].join("\n"))) return true;
+  const end = edu.period?.end;
+  if (!end) return false;
+  if (end.isPresent) return true;
+  return end.year !== null && (end.year > now.year || (end.year === now.year && (end.month ?? 0) > now.month));
 }
 
 function matchEducationRequirement(
   req: JobRequirement,
   resume: Resume,
+  now: ReferenceDate,
 ): RequirementMatch {
   const requiredLevel = req.educationLevel;
   if (!requiredLevel || resume.education.length === 0) {
@@ -402,14 +523,21 @@ function matchEducationRequirement(
     const line = [edu.degree, edu.field ? `in ${edu.field}` : null, edu.institution]
       .filter(Boolean)
       .join(", ");
-    const combinedLower = `${edu.degree ?? ""} ${edu.field ?? ""} ${edu.institution} ${edu.details.join(" ")}`
+    const combinedLower = `${edu.degree ?? ""} ${edu.field ?? ""} ${edu.degree ? "" : edu.institution} ${edu.field ? "" : edu.details.join("; ")}`
+      .replace(SIDE_STUDIES, " ")
       .toLowerCase()
       .replace(/\b(?:bsn|b\.s\.n|adn|msn)\b/g, "$& nursing");
 
-    if (rank >= reqRank) {
+    if (rank >= reqRank && isUnfinished(edu, now)) {
+      if (bestStatus !== "shown") {
+        bestStatus = "partly shown";
+        evidence.push({ section: "Education", line });
+        note = "Your résumé reads as if this degree is not finished.";
+      }
+    } else if (rank >= reqRank) {
       if (!reqField || combinedLower.includes(reqField)) {
         bestStatus = "shown";
-        evidence.push({ section: "Education", line });
+        evidence.unshift({ section: "Education", line });
       } else if (bestStatus !== "shown") {
         bestStatus = "partly shown";
         evidence.push({ section: "Education", line });
@@ -430,6 +558,11 @@ function matchEducationRequirement(
   };
 }
 
+const IRREGULAR_VERBS: Readonly<Record<string, string>> = {
+  stood: "stand", drove: "drive", driven: "drive", led: "lead", ran: "run", taught: "teach", built: "build", kept: "keep",
+  held: "hold", wrote: "write", written: "write", bent: "bend", made: "make", sold: "sell", oversaw: "oversee", took: "take",
+};
+
 function tokenizeForDuty(text: string): string[] {
   const raw = text
     .toLowerCase()
@@ -440,6 +573,8 @@ function tokenizeForDuty(text: string): string[] {
   // Light suffix normalization so "reconciling" matches "reconciled"/"reconciliation",
   // "lifted" matches "lift", "lbs"/"pounds" normalize to "lb", "patients" matches "patient"
   return raw.map((tok) => {
+    const present = IRREGULAR_VERBS[tok];
+    if (present) return present;
     if (tok === "lbs" || tok === "pounds" || tok === "pound") return "lb";
     if (tok.length > 6 && tok.endsWith("ing")) return tok.slice(0, -3);
     if (tok.length > 5 && tok.endsWith("ied")) return tok.slice(0, -3) + "y";
@@ -450,69 +585,62 @@ function tokenizeForDuty(text: string): string[] {
   });
 }
 
+/** How many of the duty's words a line has, and whether the first one, usually what is done, is among them. */
+function dutyOverlap(dutyTokens: readonly string[], text: string): { count: number; hasAction: boolean } {
+  const lineTokens = new Set(tokenizeForDuty(withoutQuantities(text)));
+  const has = (token: string) =>
+    lineTokens.has(token) ||
+    (token.length >= 5 && [...lineTokens].some((other) => other.length >= 5 && (other.startsWith(token) || token.startsWith(other))));
+  const matched = dutyTokens.map(has);
+  return { count: matched.filter(Boolean).length, hasAction: matched[0] ?? false };
+}
+
 function matchDutyRequirement(
   req: JobRequirement,
   indexed: IndexedResumeLine[],
 ): RequirementMatch {
-  const dutyTokens = Array.from(new Set(tokenizeForDuty(req.label)));
+  const asked = findQuantities(req.label);
+  const dutyTokens = Array.from(new Set(tokenizeForDuty(withoutQuantities(req.label))));
   if (dutyTokens.length === 0) {
     return { requirement: req, status: "not mentioned", evidence: [] };
   }
 
-  const workLines = indexed.filter((row) => row.isWorkLine);
-  let bestScore = 0;
-  let bestOverlapCount = 0;
-  const matchedLines: { evidence: ResumeEvidence; count: number; ratio: number }[] = [];
-
-  for (const row of workLines) {
-    const lineTokenSet = new Set(tokenizeForDuty(row.line));
-    let overlap = 0;
-    for (const dt of dutyTokens) {
-      if (lineTokenSet.has(dt)) {
-        overlap += 1;
-      } else {
-        for (const lt of lineTokenSet) {
-          if (dt.length >= 5 && lt.length >= 5 && (lt.startsWith(dt) || dt.startsWith(lt))) {
-            overlap += 1;
-            break;
-          }
-        }
-      }
-    }
-    if (overlap >= 2) {
-      const ratio = overlap / dutyTokens.length;
-      matchedLines.push({
-        evidence: { section: row.section, line: row.line },
-        count: overlap,
-        ratio,
-      });
-      if (overlap > bestOverlapCount || (overlap === bestOverlapCount && ratio > bestScore)) {
-        bestOverlapCount = overlap;
-        bestScore = ratio;
-      }
-    }
+  const total = dutyTokens.length + asked.length;
+  const matched: { evidence: ResumeEvidence; count: number; full: boolean; short: string | null }[] = [];
+  for (const row of indexed.filter((line) => line.isWorkLine)) {
+    const { count, hasAction } = dutyOverlap(dutyTokens, row.mentioned);
+    const quantities = findQuantities(row.mentioned);
+    const counts = findCounts(row.mentioned);
+    const countsMet = findCounts(req.label).every((count) => counts.some((shown) => shown >= count));
+    const met = asked.filter((quantity) => meetsQuantity(quantities, quantity)).length;
+    const sameUnit = asked.filter((quantity) => quantities.some((shown) => shown.unit === quantity.unit)).length;
+    // At least two things in common on one line, or nothing is claimed at all.
+    if (count === 0 || count + sameUnit < 2) continue;
+    const claimed = dutyOverlap(dutyTokens, row.claimed);
+    matched.push({
+      evidence: { section: row.section, line: row.line },
+      count: count + met,
+      full: hasAction && claimed.count === count && met === asked.length && countsMet && (count + met) / total >= 0.7,
+      short: met < asked.length || !countsMet ? "The amount in the ad is not shown in your résumé." : null,
+    });
   }
+  matched.sort((a, b) => Number(b.full) - Number(a.full) || b.count - a.count);
 
-  matchedLines.sort((a, b) => b.count - a.count || b.ratio - a.ratio);
-
-  // Require at least 2 meaningful words in the same line for both "shown" and "partly shown"
-  if (bestOverlapCount >= 2 && (bestScore >= 0.35 || bestOverlapCount >= 3)) {
+  const best = matched[0];
+  if (!best) return { requirement: req, status: "not mentioned", evidence: [] };
+  if (best.full) {
     return {
       requirement: req,
       status: "shown",
-      evidence: dedupeEvidence(matchedLines.map((m) => m.evidence)),
+      evidence: dedupeEvidence(matched.filter((m) => m.full).map((m) => m.evidence)),
     };
   }
-
-  if (bestOverlapCount >= 2) {
-    return {
-      requirement: req,
-      status: "partly shown",
-      evidence: dedupeEvidence(matchedLines.slice(0, 2).map((m) => m.evidence)),
-    };
-  }
-
-  return { requirement: req, status: "not mentioned", evidence: [] };
+  return {
+    requirement: req,
+    status: "partly shown",
+    evidence: dedupeEvidence(matched.slice(0, 2).map((m) => m.evidence)),
+    note: best.short ?? "Some of the same words appear in your résumé. Check whether it describes the same work.",
+  };
 }
 
 export function compareResumeToJobAd(
@@ -520,17 +648,32 @@ export function compareResumeToJobAd(
   adText: string,
   options: CompareOptions = {},
 ): MatchReport {
-  const now = new Date();
-  const referenceYear = options.referenceYear ?? now.getFullYear();
-  const referenceMonth = options.referenceMonth ?? (options.referenceYear === undefined ? now.getMonth() + 1 : 12);
+  const today = new Date();
+  const referenceYear = options.referenceYear ?? today.getFullYear();
+  const referenceMonth = options.referenceMonth ?? (options.referenceYear === undefined ? today.getMonth() + 1 : 12);
   const { requirements, ignoredLines } = extractJobRequirements(adText);
-  const indexed = indexResumeLines(resume);
-  const known = indexed.map((row) => row.line.toLowerCase()).join("\n");
+  const now = { year: referenceYear, month: referenceMonth };
+  const lines = indexResumeLines(resume);
+  const known = lines.map((row) => row.line.toLowerCase()).join("\n");
+  // Names of people, employers and schools prove nothing: "Java Coffee House" is not Java.
+  const names = [resume.basics.name, ...resume.experience.map((job) => job.company), ...resume.education.map((edu) => edu.degree ? edu.institution : "")]
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+  const withoutNames = (text: string, minWords: number) =>
+    names.filter((name) => name.split(/\s+/).length >= minWords).reduce((rest, name) => rest.replaceAll(name, " "), text);
   for (const raw of (options.sourceText ?? "").split(/\r?\n/)) {
     const line = raw.replace(/^[\s#>*•·▪-]+/, "").trim();
-    if (line && !known.includes(line.toLowerCase())) indexed.push({ section: "Résumé text", line, isWorkLine: false });
+    // The people listed there have their own licenses.
+    if (REFERENCES_HEADING.test(line) && line.split(/\s+/).length <= 3) break;
+    if (line && !known.includes(line.toLowerCase())) lines.push({ section: "Résumé text", line, proof: withoutNames(line, 1), isWorkLine: false });
   }
-  const fullResumeText = indexed.map((r) => r.line).join("\n");
+  const indexed: IndexedResumeLine[] = lines.map((row) => {
+    const raw = withoutNames(row.proof ?? row.line, 2);
+    const claims = readClaims(raw, now);
+    return { ...row, raw, ...claims, ...(row.isWish ? { claimed: "" } : {}) };
+  });
+  const fullResumeText = indexed.map((row) => row.raw).join("\n");
 
   const results: RequirementMatch[] = [];
   let shown = 0;
@@ -545,10 +688,10 @@ export function compareResumeToJobAd(
         match = matchSkillOrCert(req, indexed, fullResumeText);
         break;
       case "years":
-        match = matchYearsRequirement(req, resume, fullResumeText, referenceYear, referenceMonth);
+        match = matchYearsRequirement(req, resume, { adText, fullResumeText, now }, referenceYear, referenceMonth);
         break;
       case "education":
-        match = matchEducationRequirement(req, resume);
+        match = matchEducationRequirement(req, resume, now);
         break;
       case "duty":
         match = matchDutyRequirement(req, indexed);

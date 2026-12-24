@@ -417,7 +417,7 @@ describe("NEON-14 real-world messy job ads (30 ads)", () => {
     expect(hasKey(welderReport, "aws")).toBe(false);
     expect(statusOf(welderReport, "mig_welding")).toBe("shown");
     expect(statusOf(welderReport, "tig_welding")).toBe("shown");
-    expect(welderReport.requirements.some((r) => r.requirement.category === "years" && r.requirement.requiredYears === 2 && r.status === "shown")).toBe(true);
+    expect(welderReport.requirements.some((r) => r.requirement.category === "years" && r.requirement.requiredYears === 2 && r.status === "partly shown")).toBe(true); // Steel, but only the employer says fabrication.
     expect(welderReport.requirements.some((r) => /lift 50 lbs/i.test(r.requirement.label) && r.status === "shown")).toBe(true);
     expect(welderReport.requirements.some((r) => /weld test/i.test(r.requirement.label) && r.status === "shown")).toBe(true);
 

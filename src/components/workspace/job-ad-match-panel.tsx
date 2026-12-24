@@ -1,7 +1,7 @@
 "use client";
 
 import { FileSearch, ShieldCheck } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -39,6 +39,7 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
   const [adText, setAdText] = useState("");
   const [filter, setFilter] = useState<FilterValue>("all");
   const textareaId = useId();
+  const openButton = useRef<HTMLButtonElement>(null);
   const source = usePortfolioStore((state) => state.source);
 
   const report = useMemo(() => {
@@ -68,6 +69,7 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
           Check what your résumé already shows against a job ad.
         </span>
         <Button
+          ref={openButton}
           type="button"
           variant="outline"
           size="sm"
@@ -81,7 +83,12 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0 print:hidden">
+        <DialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            openButton.current?.focus();
+          }}
+          className="flex max-h-[calc(100dvh-2rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0 print:hidden">
           <div className="shrink-0 space-y-2 border-b p-5">
             <DialogTitle>Compare your résumé with a job ad</DialogTitle>
             <DialogDescription>
@@ -231,12 +238,6 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
                 ) : null}
               </section>
             ) : null}
-          </div>
-
-          <div className="flex shrink-0 justify-end border-t bg-popover p-4">
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Close
-            </Button>
           </div>
         </DialogContent>
       </Dialog>

@@ -670,8 +670,8 @@ Responsibilities:
     const ad = "Requirements:\n- 3+ years of nursing experience";
     const status = (resume: Resume) => compareResumeToJobAd(resume, ad, { referenceYear: REF_YEAR }).requirements.find((r) => r.requirement.category === "years");
     expect(status(RESUMES.nurseMedSurg)?.status).toBe("shown");
-    expect(status(RESUMES.electrician)?.status).toBe("partly shown");
-    expect(status(RESUMES.electrician)?.note).toContain("0 of them in jobs that mention nursing");
+    expect(status(RESUMES.electrician)?.status).toBe("not mentioned");
+    expect(status(RESUMES.electrician)?.note).toContain("none of them in jobs that mention nursing");
   });
 
   it("counts a current job only up to the current month", () => {

@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { clickPointExpression, requireClickPoint } from "./folio-rehearsal-click.mjs";
-import { abandonedByLeftPage, CancellationWitness, isOrdinaryRead } from "./folio-rehearsal-cancellation.mjs";
+import { CancellationWitness, isOrdinaryRead, LeftPageWitness } from "./folio-rehearsal-cancellation.mjs";
 import { requestDiagnostic } from "./folio-rehearsal-diagnostic.mjs";
 
 const workspace = process.cwd();
@@ -176,7 +176,7 @@ async function main() {
     pending.set(id, { resolve, reject, timeout });
     socket.send(JSON.stringify({ id, method, params }));
   });
-  let mainUrl = "", mainFrameId;
+  const leftPage = new LeftPageWitness();
   socket.onmessage = event => {
     const message = JSON.parse(event.data);
     if (message.id) {
@@ -191,15 +191,8 @@ async function main() {
       cancellation.observe(message.params);
       return;
     }
-    if (message.method === "Page.frameNavigated" && !message.params.frame.parentId) {
-      mainUrl = message.params.frame.url;
-      mainFrameId = message.params.frame.id;
-      return;
-    }
-    if (message.method === "Page.navigatedWithinDocument" && message.params.frameId === mainFrameId) {
-      mainUrl = message.params.url;
-      return;
-    }
+    if (message.method === "Page.frameNavigated") { leftPage.navigated(message.params.frame); return; }
+    if (message.method === "Page.navigatedWithinDocument") { leftPage.movedWithin(message.params); return; }
     if (message.method !== "Fetch.requestPaused") return;
     const { requestId, request, networkId } = message.params;
     const token = cancellation.begin(networkId, isOrdinaryRead(request, root, fileUrls));
@@ -228,7 +221,9 @@ async function main() {
         await call("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" });
       }
     })().catch(async error => {
-      if (abandonedByLeftPage(error, message.params, mainUrl, root, fileUrls) || await cancellation.confirmed(error, token)) {
+      // Ask again after the wait: the event for the new page can arrive after the error.
+      if (leftPage.abandoned(error, message.params, root) || await cancellation.confirmed(error, token) ||
+        leftPage.abandoned(error, message.params, root)) {
         console.log("Confirmed cancelled request:", requestDiagnostic(request, error));
         return;
       }

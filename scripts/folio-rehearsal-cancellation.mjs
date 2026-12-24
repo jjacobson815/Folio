@@ -19,17 +19,48 @@ function invalidInterceptionId(error) {
 
 const withoutHash = address => address.split("#")[0];
 
-/** Next.js can preload a link at the moment the browser swaps to another page.
+/** The two scripts Vercel Analytics adds late to every page. */
+const ANALYTICS_SCRIPTS = ["/_vercel/insights/script.js", "/_vercel/speed-insights/script.js"];
+
+/** The only reads seen to vanish this way: a Next.js link preload and those scripts. */
+function isLateRead({ request, resourceType }, headers, root) {
+  if (resourceType === "Script") return ANALYTICS_SCRIPTS.some(path => request.url === root + path);
+  return ["XHR", "Fetch", "Prefetch"].includes(resourceType) &&
+    headers.rsc === "1" && headers["next-router-prefetch"] === "1";
+}
+
+/** A page can start a read at the moment the browser swaps to another page.
  * Chrome then drops the paused request together with its old page and sends no
- * Network.loadingFailed event, sometimes not even a network ID. The proof is the
- * request itself: an ordinary background read whose Referer is one of our own
- * pages, but not the page the main frame shows now. Never a page load. */
-export function abandonedByLeftPage(error, { request, resourceType }, mainUrl, root, fileUrls) {
-  if (!invalidInterceptionId(error) || !mainUrl) return false;
-  if (!resourceType || resourceType === "Document" || !isOrdinaryRead(request, root, fileUrls)) return false;
-  const referer = request.headers?.Referer ?? request.headers?.referer;
-  return typeof referer === "string" && referer.startsWith(root + "/") &&
-    withoutHash(referer) !== withoutHash(mainUrl);
+ * Network.loadingFailed event, sometimes not even a network ID. This keeps the
+ * only proof left: the request names the top-level document that a real page load
+ * has just replaced. Address changes within one document never count as leaving. */
+export class LeftPageWitness {
+  #frameId = null;
+  #loaderId = null;
+  #leftUrl = null;
+  /** Every address the open document has had. A request naming one may be live. */
+  #openUrls = [];
+  /** Page.frameNavigated: sent only when a new document is committed. */
+  navigated(frame) {
+    if (frame.parentId || !frame.loaderId || frame.loaderId === this.#loaderId) return;
+    this.#leftUrl = this.#openUrls.at(-1) ?? null;
+    this.#frameId = frame.id;
+    this.#loaderId = frame.loaderId;
+    this.#openUrls = [withoutHash(frame.url)];
+  }
+  /** Page.navigatedWithinDocument: history and fragment changes, same document. */
+  movedWithin({ frameId, url }) {
+    if (this.#frameId && frameId === this.#frameId) this.#openUrls.push(withoutHash(url));
+  }
+  abandoned(error, paused, root) {
+    const { request, frameId } = paused;
+    if (!invalidInterceptionId(error) || !this.#leftUrl || frameId !== this.#frameId) return false;
+    if (request.method !== "GET" || !isOrdinaryRead(request, root, new Set())) return false;
+    const headers = Object.fromEntries(Object.entries(request.headers ?? {}).map(([name, value]) => [name.toLowerCase(), value]));
+    if (typeof headers.referer !== "string" || !isLateRead(paused, headers, root)) return false;
+    const source = withoutHash(headers.referer);
+    return source.startsWith(root + "/") && source === this.#leftUrl && !this.#openUrls.includes(source);
+  }
 }
 
 /** Correlate exactly one eligible Fetch request with its Network.loadingFailed

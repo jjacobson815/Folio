@@ -35,7 +35,7 @@ describe("D19 host-specific crawlers", () => {
   it.each(["folio.example","FOLIO.EXAMPLE:443"])("only lists four canonical product URLs when enabled: %s", async host => {
     const robots=folioCrawlerResponse("robots",host,"folio.example","true");
     expect(robots.status).toBe(200);
-    expect(await robots.text()).toBe("User-agent: *\nDisallow: /\nAllow: /$\nAllow: /create$\nAllow: /refunds$\nAllow: /privacy$\nAllow: /_next/static/\nAllow: /folio/opengraph-image$\nSitemap: https://folio.example/sitemap.xml\n");
+    expect(await robots.text()).toBe("User-agent: *\nDisallow: /\nAllow: /$\nAllow: /create$\nAllow: /refunds$\nAllow: /privacy$\nAllow: /_next/static/\nAllow: /folio/opengraph-image$\nAllow: /sitemap.xml$\nSitemap: https://folio.example/sitemap.xml\n");
     expect(robots.headers.get("cache-control")).toContain("no-store");
     const sitemap=folioCrawlerResponse("sitemap",host,"folio.example","true");
     expect(sitemap.status).toBe(200);
@@ -73,7 +73,7 @@ describe("D53 guide crawlers", () => {
   it("only adds the seven exact guide URLs when both flags are true", async () => {
     const expected = [...FOLIO_INDEXABLE_PATHS,...guidePaths("true","true")];
     const robots = await folioCrawlerResponse("robots","folio.example","folio.example","true","true").text();
-    expect([...robots.matchAll(/^Allow: (.*)\$$/gm)].map(m=>m[1])).toEqual([...expected,"/folio/opengraph-image"]);
+    expect([...robots.matchAll(/^Allow: (.*)\$$/gm)].map(m=>m[1])).toEqual([...expected,"/folio/opengraph-image","/sitemap.xml"]);
     const sitemap = await folioCrawlerResponse("sitemap","folio.example","folio.example","true","true").text();
     expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1])).toEqual(expected.map(path=>"https://folio.example"+path));
     for(const flag of ["","false","TRUE","1"]){

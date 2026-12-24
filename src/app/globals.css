@@ -1,12 +1,16 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------------------------
- * Theme variants: `minimal:`, `brutalist:` and `glass:` apply when an ancestor carries the matching
- * [data-theme]. Components write e.g. `brutalist:shadow-pf glass:backdrop-blur-xl` next to base styles.
+ * Theme variants: `minimal:`, `brutalist:`, `glass:`, `classic:`, `craft:` and `dossier:` apply
+ * when an ancestor carries the matching [data-theme]. Components write e.g.
+ * `brutalist:shadow-pf glass:backdrop-blur-xl classic:rounded-lg` next to base styles.
  * -------------------------------------------------------------------------------------------*/
 @custom-variant minimal (&:where([data-theme="minimal"], [data-theme="minimal"] *));
 @custom-variant brutalist (&:where([data-theme="brutalist"], [data-theme="brutalist"] *));
 @custom-variant glass (&:where([data-theme="glass"], [data-theme="glass"] *));
+@custom-variant classic (&:where([data-theme="classic"], [data-theme="classic"] *));
+@custom-variant craft (&:where([data-theme="craft"], [data-theme="craft"] *));
+@custom-variant dossier (&:where([data-theme="dossier"], [data-theme="dossier"] *));
 
 /* ------------------------------------------------------------------ App chrome (shadcn-style) */
 :root {
@@ -134,6 +138,72 @@
     --pf-backdrop: blur(18px) saturate(150%);
     --pf-font-display: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
     --pf-font-body: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    --pf-font-label: var(--font-geist-mono), ui-monospace, monospace;
+  }
+
+  [data-theme="classic"] {
+    color-scheme: light;
+    --pf-bg: #f8f5ef;
+    --pf-fg: #1c242b;
+    --pf-muted: #4b5563;
+    --pf-subtle: #efeae0;
+    --pf-border: #d6cfc2;
+    --pf-card: #ffffff;
+    --pf-accent: #1d4e89;
+    --pf-accent-fg: #ffffff;
+    --pf-accent-2: #1f5c4e;
+    --pf-accent-3: #7c4a03;
+    --pf-radius: 0.75rem;
+    --pf-border-width: 1px;
+    --pf-shadow: 0 2px 10px -4px rgb(28 36 43 / 0.08);
+    --pf-shadow-hover: 0 8px 20px -8px rgb(28 36 43 / 0.14);
+    --pf-backdrop: none;
+    --pf-font-display: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
+    --pf-font-body: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    --pf-font-label: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  }
+
+  [data-theme="craft"] {
+    color-scheme: light;
+    --pf-bg: #f1efe9;
+    --pf-fg: #181a1c;
+    --pf-muted: #454b52;
+    --pf-subtle: #e5e1d8;
+    --pf-border: #2d3238;
+    --pf-card: #ffffff;
+    --pf-accent: #9a3412;
+    --pf-accent-fg: #ffffff;
+    --pf-accent-2: #1e3a5f;
+    --pf-accent-3: #6b4407;
+    --pf-radius: 0.25rem;
+    --pf-border-width: 2px;
+    --pf-shadow: 0 2px 0 0 rgb(45 50 56 / 0.16);
+    --pf-shadow-hover: 0 4px 0 0 rgb(45 50 56 / 0.24);
+    --pf-backdrop: none;
+    --pf-font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+    --pf-font-body: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    --pf-font-label: var(--font-geist-mono), ui-monospace, monospace;
+  }
+
+  [data-theme="dossier"] {
+    color-scheme: light;
+    --pf-bg: #fafaf8;
+    --pf-fg: #14181f;
+    --pf-muted: #4b5260;
+    --pf-subtle: #f1f0ec;
+    --pf-border: #d4d2ca;
+    --pf-card: #ffffff;
+    --pf-accent: #7f1d1d;
+    --pf-accent-fg: #ffffff;
+    --pf-accent-2: #1e3a5f;
+    --pf-accent-3: #14532d;
+    --pf-radius: 0.125rem;
+    --pf-border-width: 1px;
+    --pf-shadow: none;
+    --pf-shadow-hover: none;
+    --pf-backdrop: none;
+    --pf-font-display: Georgia, "Times New Roman", ui-serif, serif;
+    --pf-font-body: Georgia, "Times New Roman", ui-serif, serif;
     --pf-font-label: var(--font-geist-mono), ui-monospace, monospace;
   }
 

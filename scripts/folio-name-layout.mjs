@@ -29,7 +29,7 @@ try {
   await call("Network.enable");
   await call("Network.emulateNetworkConditions",{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
   const names=["Christopher Montgomery","Maria Gonzalez-Rodriguez","Alexandria Featherstonehaugh","Sky Sample"];
-  const themes=["minimal","brutalist","glass"], results=[];
+  const themes=["minimal","brutalist","glass","classic","craft","dossier"], results=[];
   for(const name of names){
     const resume={basics:{name,headline:"Fictional engineer",availability:null,summary:["Fictional sample."],contact:{email:"demo@example.test",phone:null,location:null,website:null,profiles:[]}},experience:[],projects:[],skills:[],education:[],certifications:[],awards:[],languages:[],extras:[]};
     if (name === "Sky Sample") {

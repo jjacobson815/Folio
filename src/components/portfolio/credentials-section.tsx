@@ -9,21 +9,30 @@ import { ArrowLink, Reveal, Section } from "./primitives";
 function Group({ title, icon, children, delay }: { title: string; icon: ReactNode; children: ReactNode; delay: number }) {
   return (
     <Reveal delay={delay} className="min-w-0">
-      <h3 className="flex items-center gap-2 pf-label text-pf-muted brutalist:font-bold brutalist:text-pf-fg glass:text-pf-accent [&_svg]:size-3.5">
+      <h3 className="flex items-center gap-2 pf-label text-pf-muted brutalist:font-bold brutalist:text-pf-fg glass:text-pf-accent classic:text-pf-accent-2 craft:font-bold craft:text-pf-accent-2 dossier:text-pf-accent [&_svg]:size-3.5">
         {icon}
         {title}
       </h3>
-      <ul className="mt-4 space-y-3 minimal:space-y-0">{children}</ul>
+      <ul className="mt-4 space-y-3 minimal:space-y-0 dossier:mt-3 dossier:space-y-0">{children}</ul>
     </Reveal>
   );
 }
 
-/** One credential row: plain hairline rows in Minimal, bordered blocks in Brutal, frosted cards in Glass. */
+/** One credential row: styled to match each design system's card or hairline grammar. */
 function Item({ title, subtitle, meta, children }: { title: string; subtitle?: string | null; meta?: string | null; children?: ReactNode }) {
   return (
-    <li className={cn("minimal:pf-border-b minimal:py-4 minimal:first:pt-0", "brutalist:pf-border brutalist:bg-pf-card brutalist:p-4", "glass:pf-surface glass:p-5")}>
+    <li
+      className={cn(
+        "minimal:pf-border-b minimal:py-4 minimal:first:pt-0",
+        "brutalist:pf-border brutalist:bg-pf-card brutalist:p-4",
+        "glass:pf-surface glass:p-5",
+        "classic:pf-surface classic:p-4",
+        "craft:pf-surface craft:p-4",
+        "dossier:border-b dossier:border-pf-subtle dossier:py-3 dossier:first:pt-0",
+      )}
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="font-medium leading-snug brutalist:font-bold">{title}</p>
+        <p className="font-medium leading-snug brutalist:font-bold craft:font-bold dossier:font-bold">{title}</p>
         {meta ? <p className="shrink-0 font-pf-label text-xs text-pf-muted">{meta}</p> : null}
       </div>
       {subtitle ? <p className="mt-1 text-sm text-pf-muted">{subtitle}</p> : null}
@@ -45,7 +54,7 @@ export function CredentialsSection({ resume, index }: { resume: Resume; index: n
 
   return (
     <Section id="credentials" index={index} title={title}>
-      <div className="grid gap-10 @3xl:grid-cols-2 @3xl:gap-x-12">
+      <div className="grid gap-10 @3xl:grid-cols-2 @3xl:gap-x-12 dossier:gap-6">
         {education.length ? (
           <Group title="Education" icon={<GraduationCap aria-hidden="true" />} delay={delayOf("education")}>
             {education.map((entry) => (

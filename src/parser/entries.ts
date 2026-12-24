@@ -1,5 +1,5 @@
 import { classifySectionTitle } from "./sections";
-import { isLocationLike } from "./contact";
+import { isEmployerLocationLike } from "./contact";
 import { findDateRange, hasAnyDate, hasDateRange, removeDateText } from "./dates";
 import { isContentLine, type SourceLine } from "./lines";
 import { roleScore } from "./roles";
@@ -74,7 +74,7 @@ function sameEmployer(first: string, second: string): boolean {
   if (!short || !long.startsWith(short)) return false;
   // Keep the original case, because a two-letter region must be capitals.
   const rest = (first.trim().length > second.trim().length ? first : second).trim().slice(short.length);
-  return !rest || (/^\s*[,|(–—-]/.test(rest) && isLocationLike(rest.replace(/^[\s,|(–—-]+|[\s,|)]+$/g, "")));
+  return !rest || (/^\s*[,|(–—-]/.test(rest) && isEmployerLocationLike(rest.replace(/^[\s,|(–—-]+|[\s,|)]+$/g, "")));
 }
 
 /** The employer in a dated line that already names both: "Baker at Hill Bakery | 2016 - 2019". */

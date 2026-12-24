@@ -47,6 +47,19 @@ describe("years of experience in a field", () => {
     ["At least 5 years of experience in warehouse management", "warehouse management"],
     ["5+ years of experience with Kubernetes", "Kubernetes"],
     ["3 years of professional experience in accounting", "accounting"],
+    ["3 years of experience working in nursing", "nursing"],
+    ["3 years of experience working as a nurse", "nurse"],
+    ["3+ years of experience working with children", "children"],
+    ["2 years of experience working on a farm", "farm"],
+    ["2 years of experience at a law firm", "law firm"],
+    ["3 years of experience within healthcare", "healthcare"],
+    ["3 years of paid experience working in child care", "child care"],
+    ["5 years of hands-on experience operating forklifts", "forklifts"],
+    ["3 years of experience managing warehouse staff", "managing warehouse staff"],
+    ["Minimum 3 years experience teaching", "teaching"],
+    ["3 years of proven experience in sales", "sales"],
+    ["3 years of experience in the nursing field", "nursing"],
+    ["3 years of experience in the construction industry", "construction"],
   ])("does not answer %j with years in another field", (ad, subject) => {
     const years = compare(maya, `Requirements\n- ${ad}`).filter((match) => match.requirement.category === "years");
     expect(years).toHaveLength(1);
@@ -54,8 +67,16 @@ describe("years of experience in a field", () => {
     expect(years[0]!.status).not.toBe("shown");
   });
 
+  it.each(["5+ years of experience in a similar role", "3 years of experience in a related field", "3 years experience in the same or similar position"])("leaves it to the reader which jobs count for %j", (ad) => {
+    const [years] = compare(maya, `Requirements\n- ${ad}`);
+    expect(years!.status).toBe("partly shown");
+    expect(years!.note).toContain("check which of these jobs count");
+  });
+
   it("still adds up all jobs when the ad names no field", () => {
     expect(compare(maya, "Requirements\n- 5+ years of experience")).toMatchObject([{ status: "shown" }]);
     expect(compare(maya, "Requirements\n- 5+ years of professional experience")).toMatchObject([{ status: "shown" }]);
+    expect(compare(maya, "Requirements\n- 5 years of full-time work experience")).toMatchObject([{ status: "shown" }]);
+    expect(compare(maya, "Requirements\n- 5 years of experience or equivalent")).toMatchObject([{ status: "shown" }]);
   });
 });

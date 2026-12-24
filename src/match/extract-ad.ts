@@ -183,6 +183,24 @@ interface YearsMatch {
   label: string;
 }
 
+/** "a similar role", "a related field": the ad doesn't say which jobs count. */
+export const UNNAMED_FIELD =
+  /^(?:(?:an?|the|same|or|similar|related|relevant|comparable|equivalent|applicable)\s+)+(?:\w+\s+)?(?:roles?|fields?|positions?|jobs?|capacity|environments?|settings?|industry|industries|sectors?|areas?|disciplines?|work)$/i;
+
+/** Says how the years were worked, not what they were spent on. */
+const PLAIN_EXPERIENCE =
+  /^(?:(?:of|in|with|experience|or\s+more|and\s+above|relevant|related|professional|recent|direct|work|working|required|preferred|minimum|prior|previous|proven|demonstrated|progressive|verifiable|solid|strong|paid|full[- ]time|part[- ]time|hands[- ]on)(?:\s+|$))+$/i;
+
+/** What comes after "experience": "working in nursing", "managing warehouse staff", "at a law firm". */
+const FIELD_AFTER_EXPERIENCE =
+  /\b(\d{1,2})\s*(?:\+|(?:to|-|–)\s*\d{1,2})?\s*years?\b[^,;.()]{0,40}?\bexperience(?:\s+(?:required|preferred|minimum))?\s+(?:(?:working|operating|serving|employed)(?:\s+(?:in|within|with|as|at|on|for|under|around|across))?|in|within|with|as|at|on|for|under|around|across|(?=(?!(?:including|preferring|being|pertaining|relating|according)\b)[a-z]{2,}ing\b))(?:\s+|(?<=\s))(?:(?:an?|the)\s+)?([A-Za-z][A-Za-z0-9.+#/&\s-]{1,60}?)(?=\s*(?:,|;|\.(?:\s|$)|\(|$|(?:is\s+)?(?:required|preferred|minimum)\b))/i;
+
+/** "the nursing field" asks for nursing; "a similar field" keeps its words, since they name no field. */
+function plainField(text: string): string {
+  const field = text.trim().replace(/^(?:an?|the)\s+/i, "");
+  return UNNAMED_FIELD.test(field) ? field : field.replace(/\s+(?:field|industry|sector)$/i, "");
+}
+
 function extractYears(original: string): YearsMatch | null {
   const clause = normalizeYearWords(original);
   // Exclude pay-per-year or school/fiscal year phrasing
@@ -206,6 +224,15 @@ function extractYears(original: string): YearsMatch | null {
     /^(?:at\s+least\s+|minimum\s+(?:of\s+)?)?(\d{1,2})\s*\+?\s*years?(?:\s+(?:required|minimum))?$/i,
   ];
 
+  // A field that the ad names must never turn into "any job counts".
+  const after = FIELD_AFTER_EXPERIENCE.exec(clause);
+  const afterYears = Number.parseInt(after?.[1] ?? "", 10);
+  const field = plainField(after?.[2] ?? "");
+  const named: YearsMatch | null =
+    field && !PLAIN_EXPERIENCE.test(field) && afterYears > 0 && afterYears <= 30
+      ? { years: afterYears, subject: field, label: `${afterYears}+ years of experience: ${field}` }
+      : null;
+
   let general: YearsMatch | null = null;
   for (const pat of patterns) {
     const m = pat.exec(clause);
@@ -220,18 +247,13 @@ function extractYears(original: string): YearsMatch | null {
       .replace(/\s+(?:experience|required|preferred|minimum|or\s+more)$/i, "")
       .replace(/^(?:[a-z-]+\s+){0,3}experience\s+(?:in|with|as(?:\s+an?)?)\s+/i, "")
       .trim();
-    if (
-      /^(?:of|in|with|experience|or\s+more|and\s+above|relevant|related|professional|recent|direct|work|required|preferred|minimum)$/i.test(
-        subject,
-      )
-    ) {
-      subject = "";
-    }
+    subject = PLAIN_EXPERIENCE.test(subject) ? "" : plainField(subject);
+    if (named && /\bexperience\b/i.test(subject)) return named;
     if (subject) return { years, subject, label: `${years}+ years of ${subject} experience` };
     // "3 years of experience in nursing": a later pattern may still find what the experience has to be in.
     general ??= { years, label: `${years}+ years of experience` };
   }
-  return general;
+  return named ?? general;
 }
 
 interface EducationMatch {

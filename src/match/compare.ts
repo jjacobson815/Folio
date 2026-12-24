@@ -14,7 +14,7 @@ import {
   type LineClaims,
   type ReferenceDate,
 } from "./claims";
-import { extractJobRequirements } from "./extract-ad";
+import { extractJobRequirements, UNNAMED_FIELD } from "./extract-ad";
 import { onlyPlainEntries } from "./listed";
 import { findTermsInText, matchesBoundaryTerm, TERM_BY_KEY, textMatchesTerm, type TermEntry } from "./synonyms";
 import type {
@@ -443,7 +443,15 @@ function matchYearsRequirement(
   }
 
   const subject = req.yearsSubject;
-  if (subject) {
+  if (subject && UNNAMED_FIELD.test(subject) && totalYears >= requiredYears) {
+    return {
+      requirement: req,
+      status: "partly shown",
+      evidence: dedupeEvidence(jobEvidence),
+      note: `About ${totalYears} years listed in all. The ad asks for ${subject}, so check which of these jobs count.`,
+    };
+  }
+  if (subject && !UNNAMED_FIELD.test(subject)) {
     const yearsIn = (part: string) => {
       const jobs = resume.experience.filter((job) => jobMentionsSubject(job, part, context));
       const months = computeMergedMonths(jobs.flatMap((job) => (job.period ? [job.period] : [])), referenceYear, referenceMonth);

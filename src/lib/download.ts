@@ -4,9 +4,12 @@ export function downloadText(filename: string, content: string, type: string): v
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = filename;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  // Safari on iPhone asks before it saves, and reads the URL only after the answer. Leave time for that.
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  try {
+    document.body.append(anchor);
+    anchor.click();
+  } finally {
+    anchor.remove();
+    // Safari on iPhone asks before it saves, and reads the URL only after the answer. Leave time for that.
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
 }

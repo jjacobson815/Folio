@@ -63,6 +63,9 @@ const US_REGIONS = new Set(
   "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC AB BC MB NB NL NS NT NU ON PE QC SK YT".split(" "),
 );
 export const US_STATE_NAMES = new Set(["alabama","alaska","arizona","arkansas","california","colorado","connecticut","delaware","florida","georgia","hawaii","idaho","illinois","indiana","iowa","kansas","kentucky","louisiana","maine","maryland","massachusetts","michigan","minnesota","mississippi","missouri","montana","nebraska","nevada","new hampshire","new jersey","new mexico","new york","north carolina","north dakota","ohio","oklahoma","oregon","pennsylvania","rhode island","south carolina","south dakota","tennessee","texas","utah","vermont","virginia","washington","west virginia","wisconsin","wyoming"]);
+// When distinguishing employer names from locations, an explicit organization
+// ending is evidence against a location, even if the first component is a city.
+const ORGANIZATION_SUFFIX = /\b(?:inc(?:orporated)?|llc|l\.l\.c|ltd|limited|corp(?:oration)?|co|company|gmbh|ag|plc|pty|llp|lp|holdings?|partners|services|systems|solutions|group|enterprises|logistics)\.?$/i;
 const COUNTRIES = new Set(
   [
     "usa", "us", "u.s.", "u.s.a.", "united states", "uk", "u.k.", "united kingdom", "england", "scotland", "wales", "ireland",
@@ -97,6 +100,15 @@ export function emptyContact(): ContactInfo {
 
 /** Recognises "Berlin, Germany", "Austin, TX", "Remote (EU)", "San Francisco Bay Area" and similar. */
 export function isLocationLike(input: string): boolean {
+  return classifyLocation(input, false);
+}
+
+/** For employer identity and suffix parsing, avoid conflating legal names with places. */
+export function isEmployerLocationLike(input: string): boolean {
+  return classifyLocation(input, true);
+}
+
+function classifyLocation(input: string, disambiguateEmployer: boolean): boolean {
   const text = stripLeadingSymbols(input).replace(/\((?:remote|hybrid|on-?site)\)/i, "").trim();
   if (!text || text.length > 64 || /\d{3,}|@|https?:/i.test(text) || ROLE_HINT.test(text)) return false;
   if (/^(?:fully\s+)?(?:remote|hybrid|on-?site|worldwide|anywhere|distributed)\b/i.test(text) && wordCount(text) <= 5) return true;
@@ -110,7 +122,12 @@ export function isLocationLike(input: string): boolean {
   const last = rest.at(-1) ?? "";
   const originalLast = text.split(/\s*,\s*/).at(-1) ?? "";
   if (/^[A-Z]{2}$/.test(originalLast) && US_REGIONS.has(originalLast)) return true;
-  return COUNTRIES.has(last) || US_STATE_NAMES.has(last) || CITIES.has(first);
+  if (COUNTRIES.has(last) || US_STATE_NAMES.has(last)) return true;
+  // Do not replace the existing city fallback with an incomplete region list:
+  // places such as Munich, Bavaria or Mumbai, Maharashtra must remain valid.
+  // Only refuse an employer suffix on positive organization evidence.
+  if (disambiguateEmployer && ORGANIZATION_SUFFIX.test(last)) return false;
+  return CITIES.has(first);
 }
 
 function handleFromUrl(network: ProfileNetwork, url: URL): string {

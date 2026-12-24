@@ -161,6 +161,31 @@ describe("copying a résumé", () => {
     expect(sentBody.theme).toBe("classic");
   });
 
+  it("copies the résumé that was open when asked, even if another is opened while it saves", async () => {
+    const a: DocumentRecord = { id: "a", title: "A", name: "A", source: "# A", formatPreference: "markdown", theme: "classic", createdAt: 1, updatedAt: 1 };
+    const b: DocumentRecord = { ...a, id: "b", title: "B", name: "B", source: "# B", theme: "craft" };
+    const repository = await bootWith([a, b], "a");
+    const put = repository.put.bind(repository);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    repository.put = async (record) => {
+      if (record.id === "a") await held;
+      return put(record);
+    };
+    state().setSource("# A, edited");
+    const copying = copyDocument({ title: "A copy", jobAdText: "Ad for A" });
+    expect(copyDocument({ title: "Second press" })).toBe(copying);
+    await switchDocument("b");
+    release();
+    const id = await copying;
+
+    expect(await repository.get(id!)).toMatchObject({ title: "A copy", name: "A", source: "# A, edited", theme: "classic", jobAdText: "Ad for A" });
+    expect(state().activeDocumentId).toBe("b");
+    expect(state().source).toBe("# B");
+    expect(state().documents.map((document) => document.id).sort()).toEqual(["a", "b", id].sort());
+    expect(await repository.get("b")).toEqual(b);
+  });
+
   it("still loads old saved résumés that have no theme or jobAdText fields", async () => {
     // Shape written by pre-NEON-17 builds (no `theme`, no `jobAdText`).
     const legacyRecord = {

@@ -470,31 +470,47 @@ export interface CopyDocumentOptions {
  * without ever changing the original.
  */
 export function copyDocument(options: CopyDocumentOptions): Promise<string | null> {
+  // A second press while the first copy is still being saved must not make a second copy.
+  copyInProgress ??= saveCopy(options).finally(() => {
+    copyInProgress = null;
+  });
+  return copyInProgress;
+}
+
+let copyInProgress: Promise<string | null> | null = null;
+
+function saveCopy(options: CopyDocumentOptions): Promise<string | null> {
   let createdId: string | null = null;
+  // Everything the copy needs is taken now: the person may open another résumé while storage is still busy.
+  const { source, formatPreference, theme, activeDocumentId: originalId, documents } = usePortfolioStore.getState();
+  const token = switchToken;
   return withSession(async (current) => {
-    // Land any pending edits on the original before branching so neither document loses work.
-    await current.autosave.flush();
-    const state = usePortfolioStore.getState();
-    const active = state.documents.find((document) => document.id === state.activeDocumentId);
-    const cleanTitle = options.title.trim().slice(0, 80);
+    const original = current.autosave.tracked();
     const record = createDocumentRecord(
       {
-        source: state.source,
-        title: cleanTitle,
-        name: active?.name ?? "",
-        formatPreference: state.formatPreference,
-        theme: state.theme,
+        source,
+        title: options.title.trim().slice(0, 80),
+        name: documents.find((document) => document.id === originalId)?.name ?? "",
+        formatPreference,
+        theme,
         jobAdText: options.jobAdText,
       },
       current.env.now(),
     );
+    // Land any pending edits on the original before branching so neither document loses work.
+    await current.autosave.flush();
     // A résumé saved before designs were kept per résumé has none of its own and shows whichever was used
     // last. Fix the one it shows now, so that changing the copy's design can't change the original's.
-    const original = current.autosave.tracked();
-    if (original && original.theme === undefined) await current.repository.put({ ...original, theme: state.theme });
+    if (original && original.theme === undefined) {
+      const saved = await current.repository.get(original.id);
+      if (saved && saved.theme === undefined) await current.repository.put({ ...saved, theme });
+    }
     await current.repository.put(record);
     createdId = record.id;
-    activate(current, record, sortSummaries([toSummary(record), ...usePortfolioStore.getState().documents]));
+    const listed = sortSummaries([toSummary(record), ...usePortfolioStore.getState().documents]);
+    // Someone who has opened another résumé in the meantime stays there; the copy waits in the list.
+    if (token !== switchToken || usePortfolioStore.getState().activeDocumentId !== originalId) usePortfolioStore.setState({ documents: listed });
+    else activate(current, record, listed);
   }).then(() => createdId);
 }
 

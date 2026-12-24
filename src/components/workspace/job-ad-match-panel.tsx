@@ -116,7 +116,8 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
     });
     if (createdId) {
       setShowCopyForm(false);
-      setCopyStatus(`Working in copy “${finalTitle}”. Your original résumé was not changed.`);
+      const opened = usePortfolioStore.getState().activeDocumentId === createdId;
+      setCopyStatus(`${opened ? "Working in copy" : "Saved the copy"} “${finalTitle}”. Your original résumé was not changed.`);
     } else {
       justCopiedRef.current = false;
     }

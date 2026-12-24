@@ -14,10 +14,41 @@ describe("rehearsal click preparation", () => {
     };
     const point = await runInNewContext(clickPointExpression("target"), {
       target, requestAnimationFrame: cb => { frames++; cb(); },
-      document: { elementFromPoint: (x,y) => x === 30 && y === 45 ? child : null },
+      document: { readyState: "complete", elementFromPoint: (x,y) => x === 30 && y === 45 ? child : null },
     });
     expect(frames).toBe(2);
     expect(requireClickPoint(point,"target")).toEqual([30,45]);
+  });
+
+  it("does not measure until stylesheets and the rest of the page have loaded", async () => {
+    const page = { readyState: "loading", elementFromPoint: () => target };
+    const target = {
+      scrollIntoView: () => expect(page.readyState).toBe("complete"),
+      isConnected: true,
+      getBoundingClientRect: () => ({ x: 10, y: page.readyState === "complete" ? 40 : 900, width: 20, height: 10 }),
+      contains: hit => hit === target,
+    };
+    setTimeout(() => { page.readyState = "complete"; }, 40);
+    const point = await runInNewContext(clickPointExpression("target"), {
+      target, document: page, Date, setTimeout, requestAnimationFrame: cb => cb(),
+    });
+    expect(requireClickPoint(point,"target")).toEqual([20,45]);
+  });
+
+  it("looks again while a menu is still opening, without clicking", async () => {
+    let looks = 0;
+    const target = {
+      scrollIntoView: () => {},
+      isConnected: true,
+      getBoundingClientRect: () => ({ x: 10, y: 40, width: 20, height: 10 }),
+      contains: hit => hit === target,
+    };
+    const point = await runInNewContext(clickPointExpression("target"), {
+      target, Date, setTimeout, requestAnimationFrame: cb => cb(),
+      document: { readyState: "complete", elementFromPoint: () => ++looks < 3 ? { tagName: "HTML" } : target },
+    });
+    expect(looks).toBe(3);
+    expect(requireClickPoint(point,"target")).toEqual([20,45]);
   });
 
   it.each(["covered", "detached", "hidden"])("refuses %s target without producing a click", async reason => {
@@ -27,9 +58,9 @@ describe("rehearsal click preparation", () => {
       getBoundingClientRect: () => ({ x: 10, y: 10, width: reason === "hidden" ? 0 : 10, height: 10 }),
       contains: hit => hit === target,
     };
-    const point = await runInNewContext(clickPointExpression("target"), {
+    const point = await runInNewContext(clickPointExpression("target", 0), {
       target, requestAnimationFrame: cb => cb(),
-      document: { elementFromPoint: () => reason === "covered" ? { tagName: "DIV", id: "overlay" } : target },
+      document: { readyState: "complete", elementFromPoint: () => reason === "covered" ? { tagName: "DIV", id: "overlay" } : target },
     });
     expect(() => requireClickPoint(point,"target")).toThrow("Rehearsal click target not ready");
   });

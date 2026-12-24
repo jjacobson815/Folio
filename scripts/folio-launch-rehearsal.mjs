@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { clickPointExpression, requireClickPoint } from "./folio-rehearsal-click.mjs";
-import { CancellationWitness, isOrdinaryRead } from "./folio-rehearsal-cancellation.mjs";
+import { abandonedByLeftPage, CancellationWitness, isOrdinaryRead } from "./folio-rehearsal-cancellation.mjs";
 import { requestDiagnostic } from "./folio-rehearsal-diagnostic.mjs";
 
 const workspace = process.cwd();
@@ -176,6 +176,7 @@ async function main() {
     pending.set(id, { resolve, reject, timeout });
     socket.send(JSON.stringify({ id, method, params }));
   });
+  let mainUrl = "", mainFrameId;
   socket.onmessage = event => {
     const message = JSON.parse(event.data);
     if (message.id) {
@@ -188,6 +189,15 @@ async function main() {
     }
     if (message.method === "Network.loadingFailed") {
       cancellation.observe(message.params);
+      return;
+    }
+    if (message.method === "Page.frameNavigated" && !message.params.frame.parentId) {
+      mainUrl = message.params.frame.url;
+      mainFrameId = message.params.frame.id;
+      return;
+    }
+    if (message.method === "Page.navigatedWithinDocument" && message.params.frameId === mainFrameId) {
+      mainUrl = message.params.url;
       return;
     }
     if (message.method !== "Fetch.requestPaused") return;
@@ -207,6 +217,9 @@ async function main() {
         await fulfill(requestId, valid ? 200 : 400, JSON.stringify(valid ? { valid: true } : { valid: false, reason: kind }));
       } else if (request.url.startsWith(root + "/") || fileUrls.has(request.url)) {
         await call("Fetch.continueRequest", { requestId });
+      } else if (request.method === "GET" && request.url === new URL("/favicon.ico", checkout).href) {
+        // Chrome may ask the simulated checkout page for its icon. Nothing leaves the machine.
+        await fulfill(requestId, 204, "", "image/x-icon");
       } else {
         blocked++;
         const diagnostic = requestDiagnostic(request, Error("Unexpected intercepted address"));
@@ -215,7 +228,7 @@ async function main() {
         await call("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" });
       }
     })().catch(async error => {
-      if (await cancellation.confirmed(error, token)) {
+      if (abandonedByLeftPage(error, message.params, mainUrl, root, fileUrls) || await cancellation.confirmed(error, token)) {
         console.log("Confirmed cancelled request:", requestDiagnostic(request, error));
         return;
       }

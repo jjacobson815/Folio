@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CancellationWitness, isOrdinaryRead } from "./folio-rehearsal-cancellation.mjs";
+import { abandonedByLeftPage, CancellationWitness, isOrdinaryRead } from "./folio-rehearsal-cancellation.mjs";
 const root = "http://folio.example:1234", files = new Set(["file:///tmp/synthetic.html"]);
 const err = (code = -32602, message = "Invalid InterceptionId.") => Error(JSON.stringify({ code, message }));
 const event = (requestId, canceled = true, errorText = "net::ERR_ABORTED") => ({ requestId, canceled, errorText });
@@ -49,5 +49,32 @@ describe("rehearsal request cancellation witness", () => {
     tracker.observe(event("abc"));
     tracker.begin("abc",false);
     expect(await tracker.confirmed(err(),next,0)).toBe(false);
+  });
+  describe("background reads dropped with the page that asked for them", () => {
+    const read = (over = {}, resourceType = "XHR") => ({
+      resourceType, request: { method: "GET", url: root + "/create?_rsc=1", headers: { Referer: root + "/" }, ...over },
+    });
+    const abandoned = (paused, mainUrl = "https://checkout.example.invalid/buy", error = err()) =>
+      abandonedByLeftPage(error, paused, mainUrl, root, files);
+    it("accepts one whose page is no longer open", () => expect(abandoned(read())).toBe(true));
+    it("refuses one whose page is still open, whatever its fragment", () => {
+      expect(abandoned(read(), root + "/")).toBe(false);
+      expect(abandoned(read(), root + "/#designs")).toBe(false);
+    });
+    it("refuses when the open page is unknown", () => expect(abandoned(read(), "")).toBe(false));
+    it("refuses any other protocol error", () => {
+      expect(abandoned(read(), undefined, err(-32603))).toBe(false);
+      expect(abandoned(read(), undefined, err(-32602, "Other failure"))).toBe(false);
+      expect(abandoned(read(), undefined, Error("CDP timeout: Fetch.continueRequest"))).toBe(false);
+    });
+    it.each([
+      ["a page load", read({}, "Document")],
+      ["an unknown resource type", { request: read().request }],
+      ["a license check", read({ method: "POST", url: root + "/api/folio/license" })],
+      ["an API read", read({ url: root + "/api/hub/projects" })],
+      ["an outside address", read({ url: "https://outside.example.test/" })],
+      ["a missing Referer", read({ headers: {} })],
+      ["an outside Referer", read({ headers: { Referer: "https://outside.example.test/" } })],
+    ])("refuses %s", (_name, paused) => expect(abandoned(paused)).toBe(false));
   });
 });

@@ -17,6 +17,21 @@ function invalidInterceptionId(error) {
   } catch { return false; }
 }
 
+const withoutHash = address => address.split("#")[0];
+
+/** Next.js can preload a link at the moment the browser swaps to another page.
+ * Chrome then drops the paused request together with its old page and sends no
+ * Network.loadingFailed event, sometimes not even a network ID. The proof is the
+ * request itself: an ordinary background read whose Referer is one of our own
+ * pages, but not the page the main frame shows now. Never a page load. */
+export function abandonedByLeftPage(error, { request, resourceType }, mainUrl, root, fileUrls) {
+  if (!invalidInterceptionId(error) || !mainUrl) return false;
+  if (!resourceType || resourceType === "Document" || !isOrdinaryRead(request, root, fileUrls)) return false;
+  const referer = request.headers?.Referer ?? request.headers?.referer;
+  return typeof referer === "string" && referer.startsWith(root + "/") &&
+    withoutHash(referer) !== withoutHash(mainUrl);
+}
+
 /** Correlate exactly one eligible Fetch request with its Network.loadingFailed
  * event. No unbounded history of unrelated network events is retained. */
 export class CancellationWitness {

@@ -136,12 +136,14 @@ function matchRN(text: string): boolean {
 /**
  * Strict matcher for Epic EHR so generic "epic" adjectives don't match.
  */
-function matchEpicEhr(text: string): boolean {
+function matchEpicEhr(text: string, contextText = ""): boolean {
   if (matchesBoundaryTerm(text, "Epic EHR") || matchesBoundaryTerm(text, "Epic EMR") || matchesBoundaryTerm(text, "Epic Systems")) {
     return true;
   }
   if (/(?:^|[^A-Za-z0-9_])Epic(?=$|[^A-Za-z0-9_])/.test(text)) {
-    return /\b(?:ehr|emr|charting|clinical|patient|hospital|nursing|nurse|medical|health|clinic|care|documentation|meditech|cerner)\b/i.test(text);
+    const healthCare = /\b(?:ehr|emr|charting|clinical|patient|hospital|nursing|nurse|medical|health|clinic|care|documentation|meditech|cerner|rn|bls)\b/i;
+    if (healthCare.test(text)) return true;
+    return /\bEpic\s+(?:experience|certif\w*|proficien\w*|knowledge|skills)\b/.test(text) && healthCare.test(contextText);
   }
   return false;
 }
@@ -525,14 +527,13 @@ export const TERM_CATALOG: readonly TermEntry[] = [
     label: "BLS Certification",
     category: "certificate",
     aliases: ["BLS", "Basic Life Support"],
-    relatedKeys: ["acls_cert", "cpr_cert"],
+    relatedKeys: ["cpr_cert"],
   },
   {
     key: "acls_cert",
     label: "ACLS Certification",
     category: "certificate",
     aliases: ["ACLS", "Advanced Cardiac Life Support"],
-    relatedKeys: ["bls_cert"],
   },
   {
     key: "pals_cert",
@@ -980,7 +981,7 @@ export const TERM_CATALOG: readonly TermEntry[] = [
   },
   {
     key: "servsafe",
-    label: "ServSafe Certification",
+    label: "Food handler card / ServSafe",
     category: "certificate",
     aliases: ["ServSafe", "ServSafe Food Handler", "ServSafe Manager", "Food Handler Card", "Food Handler Certification"],
   },
@@ -1033,5 +1034,7 @@ export function findTermsInText(text: string, contextText?: string): TermEntry[]
       matched.push(entry);
     }
   }
+  // "CDL Class A" already says CDL.
+  if (matched.some((entry) => entry.key === "cdl_a" || entry.key === "cdl_b")) return matched.filter((entry) => entry.key !== "cdl_general");
   return matched;
 }

@@ -49,7 +49,7 @@ const INLINE_LOGISTICS_PATTERN =
   /^(?:(?:pt|ft|part[- ]time|full[- ]time)\b.*(?:shift|hours|ot\b|overtime|position|open\s+immediately|available)|(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s*[-–]\s*(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\b|no\s+touch\s+freight|1st\s+shift|2nd\s+shift|3rd\s+shift|night\s+shift|day\s+shift|location\s*:|schedule\s*:|hours\s*:|shift\s*:)/i;
 
 const INTRO_SENTENCE_PATTERN =
-  /^(?:we\s+(?:are|re)\s+(?:hiring|looking\s+for|seeking)|(?:currently\s+)?(?:hiring|seeking|looking\s+for)\s+(?:a|an)\b|[A-Z][\w\s&'-]{1,40}\s+(?:is\s+hiring|seeks|needs|is\s+looking\s+for)\s+(?:a|an)\b|busy\s+[\w\s]{2,30}\s+hiring\b|lead\s+our\s+\d+[- ]person\b|[\w\s/-]{2,40}\s+(?:needed|wanted|opening)\b|full[- ]time\s+position\s+open\b|work\s+as\s+a\s+key\s+partner\b)/i;
+  /^(?:now\s+hiring\b|we\s+(?:are|re)\s+(?:hiring|looking\s+for|seeking)|(?:currently\s+)?(?:hiring|seeking|looking\s+for)\s+(?:a|an)\b|[A-Z][\w\s&'-]{1,40}\s+(?:is\s+hiring|seeks|needs|is\s+looking\s+for)\s+(?:a|an)\b|busy\s+[\w\s]{2,30}\s+hiring\b|lead\s+our\s+\d+[- ]person\b|[\w\s/-]{2,40}\s+(?:needed|wanted|opening)\b|full[- ]time\s+position\s+open\b|work\s+as\s+a\s+key\s+partner\b)/i;
 
 const NEGATION_PATTERN =
   /\b(?:no\s+(?:prior\s+)?(?:experience|background|knowledge)\s+(?:with|in|of)\b|no\s+[\w.+#/-]+(?:\s+[\w.+#/-]+){0,4}\s+(?:experience\s+)?(?:needed|required|necessary)\b|not\s+(?:needed|required|necessary)\b|none\s+required\b|don['’]t\s+need\b|do\s+not\s+need\b|no\s+need\s+(?:for|to\s+have)\b|without\s+(?:needing|requiring)\b|we\s+(?:will|provide)\s+(?:full\s+)?train(?:ing)?\b|training\s+(?:is\s+)?provided\b|no\s+(?:degree|diploma|cdl|license|teaching\s+license|certification|coding|programming)\s+(?:is\s+)?(?:needed|required|necessary)\b)\b/i;
@@ -58,7 +58,7 @@ const OPTIONAL_CUE_PATTERN =
   /\b(?:preferred|nice to have|a plus|is a plus|bonus|optional|helpful|ideal(?:ly)?|desired)\b/i;
 
 const DUTY_ACTION_VERB =
-  /^(?:manage|lead|coordinate|prepare|prep|maintain|perform|install|repair|troubleshoot|diagnose|inspect|deliver|develop|design|build|implement|write|review|teach|instruct|assess|monitor|administer|document|chart|assist|support|schedule|reconcile|process|operate|drive|transport|supervise|collaborate|communicate|plan|create|update|verify|audit|resolve|handle|oversee|educate|triage|evaluate|configure|test|deploy|lift|carry|stand|walk|climb|bend|stoop|push|pull|pass|weld|fabricate|cut|grind|read|use|clean|sanitize|cook|serve|stock|submit|track|connect|bring|must\s+(?:be\s+able\s+to|read|hold|pass|lift|stand|climb|use)|able\s+to|ability\s+to)\b/i;
+  /^(?:manage|lead|coordinate|prepare|prep|maintain|perform|install|repair|troubleshoot|diagnose|inspect|deliver|develop|design|build|implement|write|review|teach|instruct|assess|monitor|administer|document|chart|assist|support|schedule|reconcile|process|greet|answer|operate|drive|transport|supervise|collaborate|communicate|plan|create|update|verify|audit|resolve|handle|oversee|educate|triage|evaluate|configure|test|deploy|lift|carry|stand|walk|climb|bend|stoop|push|pull|pass|weld|fabricate|cut|grind|read|use|clean|sanitize|cook|serve|stock|submit|track|connect|bring|must\s+(?:be\s+able\s+to|read|hold|pass|lift|stand|climb|use)|able\s+to|ability\s+to)\b/i;
 
 const PHYSICAL_PRACTICAL_PATTERNS: readonly { regex: RegExp; normalize: (m: RegExpExecArray) => string }[] = [
   {
@@ -141,15 +141,39 @@ function splitSentences(line: string): string[] {
 function splitClauses(sentence: string): string[] {
   const parts = sentence
     .split(
-      /(?:;\s+|,\s+(?=no\s+(?:prior\s+)?(?:experience|[\w.+#/-]+\s+(?:needed|required))|not\s+(?:needed|required)|we\s+will\s+train|training\s+provided))/i,
+      /(?:;\s+|,\s+(?=no\s+(?:prior\s+)?(?:experience|[\w.+#/-]+\s+(?:needed|required))|not\s+(?:needed|required)|we\s+will\s+train|training\s+provided)|,?\s+(?:and|plus)\s+(?=(?:we\s+(?:also\s+)?offer|benefits\s+include)\b))/i,
     )
     .map((p) => p.replace(/\.$/, "").trim())
     .filter((p) => p.length > 0);
-  return parts.length > 0 ? parts : [sentence.replace(/\.$/, "").trim()];
+  if (parts.length > 0) return parts.flatMap(separatePay);
+  return [sentence.replace(/\.$/, "").trim()];
 }
 
+/** "No Java please", "Sorry, no agencies": a short clause that opens with "no" rules something out. */
+const RULED_OUT_PATTERN = /^(?:(?:please|sorry),?\s+)?no\s+(?!less\b|fewer\b|more\b|later\b)[\w.+#/&-]+(?:\s+[\w.+#/&-]+){0,4}[.!]?$|\bno\s+[\w.+#/&-]+(?:\s+[\w.+#/&-]+){0,3},?\s+please\b/i;
+
 function isNegatedClause(clause: string): boolean {
-  return NEGATION_PATTERN.test(clause);
+  if (/\b(?:preferred|desired|helpful|ideal|nice to have|a plus),?\s+(?:but\s+)?not\s+(?:required|necessary|needed)\b/i.test(clause)) return false;
+  return NEGATION_PATTERN.test(clause) || RULED_OUT_PATTERN.test(clause);
+}
+
+const NUMBER_WORDS: Readonly<Record<string, string>> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10" };
+
+/** "two yrs" and "2 yrs." read the same as "2 years". */
+function normalizeYearWords(clause: string): string {
+  return clause
+    .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten)(?=\s*(?:\(\d+\)\s*)?\+?\s*(?:years?|yrs?)\b)/gi, (word) => NUMBER_WORDS[word.toLowerCase()] ?? word)
+    .replace(/(\d)\s*\(\d+\)/g, "$1")
+    .replace(/\byrs?\b\.?/gi, "years");
+}
+
+/** Takes the pay out of a clause that also asks for something, so the rest is still read. */
+function separatePay(clause: string): string[] {
+  if (!/\$\s*\d/.test(clause) || !clause.includes(",")) return [clause];
+  const parts = clause.split(/,\s+/);
+  const pay = parts.filter((part) => /\$\s*\d/.test(part));
+  const rest = parts.filter((part) => !/\$\s*\d/.test(part));
+  return rest.length > 0 && pay.length > 0 ? [rest.join(", "), ...pay] : [clause];
 }
 
 interface YearsMatch {
@@ -158,7 +182,8 @@ interface YearsMatch {
   label: string;
 }
 
-function extractYears(clause: string): YearsMatch | null {
+function extractYears(original: string): YearsMatch | null {
+  const clause = normalizeYearWords(original);
   // Exclude pay-per-year or school/fiscal year phrasing
   if (/(?:\/|\bper\s+)year\b|\b(?:fiscal|school|calendar|academic)\s+year\b|\byear[- ]round\b|\$\d/i.test(clause)) {
     return null;
@@ -172,6 +197,12 @@ function extractYears(clause: string): YearsMatch | null {
     // e.g. "2 years experience required in steel fabrication", "3 years experience required with AWS",
     // "2+ years of experience", "2 years experience required"
     /\b(?:at\s+least|minimum\s+(?:of\s+)?|min\.?\s+)?(\d{1,2})\s*(?:\+|(?:to|-|–)\s*\d{1,2})?\s*years?(?:\s+of)?\s+experience(?:\s+(?:required|preferred|minimum))?(?:\s+(?:in|with|operating|as(?:\s+an?)?)\s+([A-Za-z][A-Za-z0-9.+#/\s-]{1,42}?))?(?=\s*(?:,|;|\.|\(|$|required\b|preferred\b|minimum\b))/i,
+    // e.g. "2 years on a line", "3 years as a dispatcher"
+    /\b(\d{1,2})\s*\+?\s*years?\s+(?:on|in|as|with)\s+(?:an?\s+|the\s+)?([A-Za-z][A-Za-z0-9.+#/\s-]{1,42}?)(?=\s*(?:,|;|\.|\(|$|\band\b|\bor\b|required\b|preferred\b))/i,
+    // e.g. "2+ years B2B sales"
+    /\b(\d{1,2})\s*\+?\s*years?\s+(?:of\s+)?(?!old\b|or\b|and\b|in\b|on\b|as\b|with\b|of\b|contract\b|warranty\b|required\b|preferred\b|minimum\b|experience\b)([A-Za-z][A-Za-z0-9&/\s-]{2,40})$/i,
+    // A bare "5+ years"
+    /^(?:at\s+least\s+|minimum\s+(?:of\s+)?)?(\d{1,2})\s*\+?\s*years?(?:\s+(?:required|minimum))?$/i,
   ];
 
   for (const pat of patterns) {
@@ -370,6 +401,8 @@ function parseTableRowIfApplicable(rawTrimmed: string): ParsedRow | null {
   if (TABLE_LOGISTICS_KEYS.test(key)) {
     return { text: `${key}: ${val}`, ignoredReason: "logistics" };
   }
+  // Three or more unlabelled cells are separate statements, not one row of a table.
+  if (cols.length >= 3 && !/^\|/.test(rawTrimmed)) return { text: cols.join("; ") };
   return { text: val };
 }
 

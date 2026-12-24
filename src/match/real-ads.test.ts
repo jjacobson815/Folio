@@ -406,8 +406,8 @@ const REAL_WORLD_ADS: readonly { id: string; text: string }[] = [
 ];
 
 describe("NEON-14 real-world messy job ads (30 ads)", () => {
-  it("keeps the feature flag switched off", () => {
-    expect(JOB_AD_MATCH_ENABLED).toBe(false);
+  it("is switched on, as approved", () => {
+    expect(JOB_AD_MATCH_ENABLED).toBe(true);
   });
 
   it("Ad R01: Welder paragraph extracts MIG, TIG, AWS Welding, 2 years, lift 50 lbs, weld test; cloud AWS does NOT match welder AWS", () => {

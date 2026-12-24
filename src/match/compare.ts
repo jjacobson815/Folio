@@ -266,7 +266,7 @@ function computeMergedMonths(ranges: readonly DateRange[], referenceYear: number
 /** Words that say nothing about which kind of work the years were spent in. */
 const GENERIC_SUBJECT_WORDS = new Set([
   "commercial", "professional", "development", "experience", "industry",
-  "similar", "role", "field", "setting", "environment", "required", "preferred",
+  "similar", "role", "field", "setting", "environment", "required", "preferred", "care",
 ]);
 
 /** Whether a job says it was in the kind of work the ad counts years of, such as "nursing" for a Registered Nurse. */
@@ -402,7 +402,9 @@ function matchEducationRequirement(
     const line = [edu.degree, edu.field ? `in ${edu.field}` : null, edu.institution]
       .filter(Boolean)
       .join(", ");
-    const combinedLower = `${edu.degree ?? ""} ${edu.field ?? ""} ${edu.institution} ${edu.details.join(" ")}`.toLowerCase();
+    const combinedLower = `${edu.degree ?? ""} ${edu.field ?? ""} ${edu.institution} ${edu.details.join(" ")}`
+      .toLowerCase()
+      .replace(/\b(?:bsn|b\.s\.n|adn|msn)\b/g, "$& nursing");
 
     if (rank >= reqRank) {
       if (!reqField || combinedLower.includes(reqField)) {
@@ -523,6 +525,11 @@ export function compareResumeToJobAd(
   const referenceMonth = options.referenceMonth ?? (options.referenceYear === undefined ? now.getMonth() + 1 : 12);
   const { requirements, ignoredLines } = extractJobRequirements(adText);
   const indexed = indexResumeLines(resume);
+  const known = indexed.map((row) => row.line.toLowerCase()).join("\n");
+  for (const raw of (options.sourceText ?? "").split(/\r?\n/)) {
+    const line = raw.replace(/^[\s#>*•·▪-]+/, "").trim();
+    if (line && !known.includes(line.toLowerCase())) indexed.push({ section: "Résumé text", line, isWorkLine: false });
+  }
   const fullResumeText = indexed.map((r) => r.line).join("\n");
 
   const results: RequirementMatch[] = [];

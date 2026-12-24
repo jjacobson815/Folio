@@ -88,6 +88,8 @@ export interface CompareOptions {
    * Reference year used when an experience entry has `end.isPresent === true`.
    * Defaults to the current calendar year. Pass an explicit year in tests for determinism.
    */
+  /** The résumé as typed or imported. Lines the reader left out still count as mentioned. */
+  sourceText?: string;
   referenceYear?: number;
   /** Month (1-12) that goes with it. Defaults to the current month, or December when only a year is given. */
   referenceMonth?: number;

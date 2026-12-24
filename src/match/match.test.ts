@@ -325,12 +325,12 @@ function hasKey(report: MatchReport, canonicalKey: string) {
 }
 
 describe("NEON-11 résumé-to-job-ad comparison", () => {
-  it("keeps the workspace feature flag switched off by default", () => {
-    expect(JOB_AD_MATCH_ENABLED).toBe(false);
+  it("is switched on, as approved", () => {
+    expect(JOB_AD_MATCH_ENABLED).toBe(true);
   });
 
   // 1. ICU Registered Nurse vs nurseMedSurg
-  it("Ad 1: ICU RN matches RN/BSN/BLS/Epic/years, marks ACLS partly shown via BLS, PALS not mentioned", () => {
+  it("Ad 1: ICU RN matches RN/BSN/BLS/Epic/years, BLS does not stand in for ACLS, PALS not mentioned", () => {
     const ad = `
 Requirements:
 - Active RN license in good standing
@@ -344,7 +344,7 @@ Requirements:
     expect(statusOf(report, "rn_license")).toBe("shown");
     expect(statusOf(report, "edu:bachelor:nursing")).toBe("shown");
     expect(statusOf(report, "bls_cert")).toBe("shown");
-    expect(statusOf(report, "acls_cert")).toBe("partly shown");
+    expect(statusOf(report, "acls_cert")).toBe("not mentioned");
     expect(statusOf(report, "pals_cert")).toBe("not mentioned");
     expect(statusOf(report, "epic_ehr")).toBe("shown");
     expect(report.requirements.find((r) => r.requirement.category === "years")?.status).toBe("shown");
@@ -679,5 +679,44 @@ Responsibilities:
     const check = (referenceMonth: number) => compareResumeToJobAd(RESUMES.nurseLpn, ad, { referenceYear: REF_YEAR, referenceMonth }).requirements[0]?.status;
     expect(check(12)).toBe("shown");
     expect(check(2)).toBe("partly shown");
+  });
+
+  describe("ads written in passing", () => {
+    const read = (ad: string) => compareResumeToJobAd(RESUMES.nurseLpn, ad, { referenceYear: REF_YEAR });
+    const labels = (ad: string) => read(ad).requirements.map((r) => r.requirement.label);
+
+    it("never turns something ruled out into a requirement", () => {
+      for (const ad of ["Python and Docker. No Java please.", "Python and Docker. No Java.", "Python and Docker; please, no Java"]) {
+        expect(labels(ad)).toContain("Python");
+        expect(labels(ad)).not.toContain("Java");
+      }
+      expect(labels("No less than 3 years of nursing experience")).toEqual(["3+ years of nursing experience"]);
+    });
+
+    it("reads years written as words or as yrs", () => {
+      expect(labels("Must have two years of nursing experience")).toEqual(["2+ years of nursing experience"]);
+      expect(labels("5+ yrs.")).toEqual(["5+ years of experience"]);
+      expect(labels("Must have two years on a line")).toEqual(["2+ years of line experience"]);
+    });
+
+    it("keeps a requirement that shares a line with pay or benefits", () => {
+      expect(labels("Forklift certified, $22/hr, lift 50 lbs")).toEqual(expect.arrayContaining(["Lift 50 lbs"]));
+      expect(labels("2 years of welding experience and we offer 401(k)")).toEqual(["2+ years of welding experience"]);
+      expect(read("Front Desk | 20 hrs/wk | Greet visitors and answer a 6-line phone").requirements.map((r) => r.requirement.sourceLine)).toContain("Greet visitors and answer a 6-line phone");
+    });
+
+    it("finds something the résumé says even when the reader left it out", () => {
+      const report = compareResumeToJobAd(RESUMES.electrician, "Must have BLS", { referenceYear: REF_YEAR, sourceText: "Certifications\nBLS" });
+      expect(report.requirements[0]?.status).toBe("shown");
+      expect(report.requirements[0]?.evidence[0]).toEqual({ section: "Résumé text", line: "BLS" });
+    });
+
+    it("keeps preferred items, years without the word experience, and one line per license", () => {
+      expect(labels("CDL preferred but not required")).toEqual(["CDL License"]);
+      expect(labels("2+ yrs B2B sales")).toEqual(["2+ years of B2B sales experience"]);
+      expect(labels("CDL class A a plus")).toEqual(["CDL Class A"]);
+      expect(labels("RN license. Epic experience a plus")).toContain("Epic EHR");
+      expect(labels("An epic workplace")).not.toContain("Epic EHR");
+    });
   });
 });

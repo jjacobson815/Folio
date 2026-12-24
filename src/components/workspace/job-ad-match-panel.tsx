@@ -10,6 +10,7 @@ import {
   type RequirementCategory,
 } from "@/match";
 import type { ParseResult } from "@/parser";
+import { usePortfolioStore } from "@/store/portfolio-store";
 
 type FilterValue = "all" | MatchStatus;
 
@@ -38,11 +39,12 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
   const [adText, setAdText] = useState("");
   const [filter, setFilter] = useState<FilterValue>("all");
   const textareaId = useId();
+  const source = usePortfolioStore((state) => state.source);
 
   const report = useMemo(() => {
     if (!adText.trim()) return null;
-    return compareResumeToJobAd(result.resume, adText);
-  }, [result.resume, adText]);
+    return compareResumeToJobAd(result.resume, adText, { sourceText: source });
+  }, [result.resume, adText, source]);
 
   const visibleItems = useMemo(() => {
     if (!report) return [];
@@ -84,7 +86,8 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
             <DialogTitle>Compare your résumé with a job ad</DialogTitle>
             <DialogDescription>
               Paste a job ad below to see which requirements are shown, partly shown, or not
-              mentioned in your résumé. Your résumé is never changed automatically.
+              mentioned in your résumé. This is a reading aid and can miss things, so check the ad
+              itself too. Your résumé is never changed.
             </DialogDescription>
             <p className="inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground">
               <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0" />
@@ -116,7 +119,7 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
                 rows={6}
                 value={adText}
                 onChange={(event) => setAdText(event.target.value)}
-                placeholder="Paste the qualifications, requirements, and responsibilities from a job ad..."
+                placeholder="Paste the whole job ad here…"
                 className="min-h-28 w-full resize-y rounded-md border bg-background px-3 py-2 text-sm leading-relaxed focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               />
             </div>
@@ -172,6 +175,9 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
                             <p className="text-xs text-muted-foreground">
                               {CATEGORY_LABELS[item.requirement.category]}
                             </p>
+                            {item.requirement.sourceLine !== item.requirement.label ? (
+                              <p className="text-xs text-muted-foreground">In the ad: “{item.requirement.sourceLine}”</p>
+                            ) : null}
                           </div>
                           <span
                             className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium ${STATUS_BADGE_CLASS[item.status]}`}

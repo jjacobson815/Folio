@@ -68,3 +68,18 @@ describe("D19 review: asset crawlability", () => {
     expect(sitemap).not.toContain(path.replace(/\$$/,""));
   });
 });
+import { guidePaths } from "./folio-guides";
+describe("D53 guide crawlers", () => {
+  it("only adds the seven exact guide URLs when both flags are true", async () => {
+    const expected = [...FOLIO_INDEXABLE_PATHS,...guidePaths("true","true")];
+    const robots = await folioCrawlerResponse("robots","folio.example","folio.example","true","true").text();
+    expect([...robots.matchAll(/^Allow: (.*)\$$/gm)].map(m=>m[1])).toEqual([...expected,"/folio/opengraph-image"]);
+    const sitemap = await folioCrawlerResponse("sitemap","folio.example","folio.example","true","true").text();
+    expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1])).toEqual(expected.map(path=>"https://folio.example"+path));
+    for(const flag of ["","false","TRUE","1"]){
+      expect(await folioCrawlerResponse("robots","folio.example","folio.example","true",flag).text()).toBe(await folioCrawlerResponse("robots","folio.example","folio.example","true").text());
+      expect(await folioCrawlerResponse("sitemap","folio.example","folio.example","true",flag).text()).toBe(await folioCrawlerResponse("sitemap","folio.example","folio.example","true").text());
+    }
+    expect(folioCrawlerResponse("sitemap","folio.example","folio.example","false","true").status).toBe(404);
+  });
+});

@@ -1,3 +1,4 @@
+import { GUIDE_SLUGS, guidePaths } from "@/lib/folio-guides";
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/server/auth";
 import { evaluateOwnerAccess } from "@/lib/server/auth-policy";
@@ -92,7 +93,14 @@ export function proxy(request: NextRequest) {
   const configured = process.env.NEXT_PUBLIC_FOLIO_HOST;
   const requestHost = request.headers.get("host");
   const productHost = matchesFolioHost(requestHost, configured) ? normalizeFolioHost(configured) : null;
-  const route = folioRoute(requestHost, configured, path, productTelemetryPaths);
+  // These new routes did not exist on the personal portal before the flag.
+  // Let Next render its ordinary unmatched-route 404 there, rather than a
+  // matched static guide page's empty notFound shell. Product-host denials
+  // still use the existing direct 404 and never rewrite.
+  if (!productHost && (path === "/guides" || GUIDE_SLUGS.some(slug => path === "/guides/" + slug))) {
+    return NextResponse.rewrite(new URL("/__folio-guide-unavailable", request.url));
+  }
+  const route = folioRoute(requestHost, configured, path, productTelemetryPaths, guidePaths());
   if (route.kind === "deny") return deniedProductRoute(request);
 
   if (route.kind === "redirect") {

@@ -28,10 +28,10 @@ export async function generateMetadata({
   };
 }
 
-/** Render inline markdown links [label](https://...) safely as React elements. */
+/** Render inline HTTPS and approved internal markdown links safely as React elements. */
 function renderInlineText(text: string): ReactNode[] {
   const parts: ReactNode[] = [];
-  const regex = /\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g;
+  const regex = /\[([^\]]+)\]\((https:\/\/[^)\s]+|\/(?:create|privacy|refunds))\)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   while ((match = regex.exec(text)) !== null) {
@@ -84,7 +84,7 @@ function renderBlock(block: GuideBlock, key: string): ReactNode {
     );
   }
   return (
-    <div key={key} className="overflow-x-auto rounded-lg border">
+    <div key={key} role="region" aria-label="Comparison table (scroll horizontally)" tabIndex={0} className="overflow-x-auto rounded-lg border focus-visible:ring-2 focus-visible:ring-ring">
       <table className="w-full border-collapse text-left text-sm">
         <thead className="border-b bg-muted/50">
           <tr>
@@ -100,7 +100,7 @@ function renderBlock(block: GuideBlock, key: string): ReactNode {
             <tr key={rowIdx}>
               {row.map((cell, cellIdx) => (
                 <td key={cellIdx} className="px-3 py-2.5 align-top text-muted-foreground">
-                  {cell}
+                  {renderInlineText(cell)}
                 </td>
               ))}
             </tr>

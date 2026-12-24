@@ -49,8 +49,8 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
         "checked": "2026-12-24"
       },
       {
-        "label": "Wix Pricing Plans",
-        "url": "https://www.wix.com/plans",
+        "label": "Wix Premium Plans (US annual prices before tax)",
+        "url": "https://www.wix.com/blog/wix-premium-plans",
         "checked": "2026-12-24"
       },
       {
@@ -90,7 +90,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
         "blocks": [
           {
             "type": "p",
-            "text": "Most job seekers and independent professionals run into the same friction when they decide to put their work online. A PDF résumé works inside an application portal, yet the moment you email a hiring manager, update a profile bio, or pitch a client, you want one clean link that opens neatly on a phone. Mainstream website builders charge recurring fees—Squarespace Basic starts at $19/month billed annually ($25/month monthly) and Wix Light starts at $17.77/month on its annual plans page (regional tax display varies). Free drag-and-drop tools restrict custom domains or show platform branding, while free developer templates on GitHub expect you to edit HTML, CSS, or YAML by hand."
+            "text": "Most job seekers and independent professionals run into the same friction when they decide to put their work online. A PDF résumé works inside an application portal, yet the moment you email a hiring manager, update a profile bio, or pitch a client, you want one clean link that opens neatly on a phone. Mainstream website builders charge recurring fees—Squarespace Basic starts at $19/month billed annually ($25/month monthly) and Wix Light starts at $17/month billed yearly in the US (before tax). Free drag-and-drop tools restrict custom domains or show platform branding, while free developer templates on GitHub expect you to edit HTML, CSS, or YAML by hand."
           },
           {
             "type": "p",
@@ -148,7 +148,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
               ],
               [
                 "Hosted builders (Squarespace, Wix, Carrd Pro, PortfolioAI)",
-                "PortfolioAI $9.99 one-time hosted; Carrd Pro Standard $19/yr (Pro Plus $49/yr for HTML download); Wix Light $17.77/mo; Squarespace Basic $19/mo annual",
+                "PortfolioAI $9.99 one-time hosted; Carrd Pro Standard $19/yr (Pro Plus $49/yr for HTML download); Wix Light $17/mo billed yearly, US before tax; Squarespace Basic $19/mo annual",
                 "Low to medium",
                 "Hosted on platform (except Carrd Pro Plus export)"
               ],
@@ -175,7 +175,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
         "blocks": [
           {
             "type": "p",
-            "text": "Whether you build your HTML page manually or generate it with a browser-based converter such as [Folio](https://ownyourfolio.app/create) (free preview with no account; $19 one-time download for the standalone HTML file), follow five steps so the finished site is accurate and safe to share:"
+            "text": "Whether you build your HTML page manually or generate it with a browser-based converter such as [Folio](/create) (free preview with no account; $19 one-time download for the standalone HTML file), follow five steps so the finished site is accurate and safe to share:"
           },
           {
             "type": "ol",
@@ -194,7 +194,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
         "blocks": [
           {
             "type": "p",
-            "text": "Before pasting your résumé into any online tool, check what data is sent to a server. In a local-first browser editor, your résumé is parsed and rendered inside your browser rather than uploaded to a profile database. For transparency on site analytics: We count steps, such as pressing Buy or Download or adding a first résumé, and the design you pick, but never your résumé text, name or license key. Full details live on the privacy note (/privacy) and refund policy (/refunds) pages."
+            "text": "Before pasting your résumé into any online tool, check what data is sent to a server. In a local-first browser editor, your résumé is parsed and rendered inside your browser rather than uploaded to a profile database. For transparency on site analytics: We count steps, such as pressing Buy or Download or adding a first résumé, and the design you pick, but never your résumé text, name or license key. Full details live on the [privacy note](/privacy) and [refund policy](/refunds) pages."
           },
           {
             "type": "p",
@@ -219,8 +219,8 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
         "checked": "2026-12-24"
       },
       {
-        "label": "Wix Pricing Plans",
-        "url": "https://www.wix.com/plans",
+        "label": "Wix Premium Plans (US annual prices before tax)",
+        "url": "https://www.wix.com/blog/wix-premium-plans",
         "checked": "2026-12-24"
       },
       {
@@ -287,8 +287,8 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
               ],
               [
                 "Wix Light / Core (annual plans page)",
-                "$17.77/mo (Light) to $29.77/mo (Core; regional tax display varies)",
-                "$640–$1,072",
+                "$17/mo (Light) to $29/mo (Core), US yearly billing before tax",
+                "$612–$1,044",
                 "Site goes offline; proprietary editor"
               ],
               [
@@ -319,7 +319,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
           },
           {
             "type": "p",
-            "text": "Paying $640 to $1,000+ over three years makes sense for a business generating direct sales through integrated checkout, client scheduling, or membership paywalls. For an individual job seeker or consultant updating a résumé site twice a year, paying hundreds of dollars for static text is avoidable overhead."
+            "text": "Paying $612 to $1,000+ over three years makes sense for a business generating direct sales through integrated checkout, client scheduling, or membership paywalls. For an individual job seeker or consultant updating a résumé site twice a year, paying hundreds of dollars for static text is avoidable overhead."
           }
         ]
       },
@@ -384,11 +384,11 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
         "blocks": [
           {
             "type": "p",
-            "text": "If you are paying $18 to $30 a month for a basic résumé or bio page and want off recurring renewals, the switch is straightforward. Copy your current résumé text (or use your latest .pdf or .docx file), build or generate your standalone HTML page—for instance, [Folio](https://ownyourfolio.app/create) offers a free browser preview with no account and a one-time $19 download named your-name-portfolio.html—open the file locally to verify every detail, rename a copy to index.html, upload it to Cloudflare Pages, Netlify, or GitHub Pages, and point your custom domain (registered separately at a registrar such as Cloudflare Registrar) to the new host before canceling your old subscription."
+            "text": "If you are paying $18 to $30 a month for a basic résumé or bio page and want off recurring renewals, the switch is straightforward. Copy your current résumé text (or use your latest .pdf or .docx file), build or generate your standalone HTML page—for instance, [Folio](/create) offers a free browser preview with no account and a one-time $19 download named your-name-portfolio.html—open the file locally to verify every detail, rename a copy to index.html, upload it to Cloudflare Pages, Netlify, or GitHub Pages, and point your custom domain (registered separately at a registrar such as Cloudflare Registrar) to the new host before canceling your old subscription."
           },
           {
             "type": "p",
-            "text": "You keep your domain address, keep a clean mobile-friendly page that prints well, and avoid hundreds of dollars in recurring builder renewals. Full refund terms live on the refund policy (/refunds) page."
+            "text": "You keep your domain address, keep a clean mobile-friendly page that prints well, and avoid hundreds of dollars in recurring builder renewals. Full refund terms live on the [refund policy](/refunds) page."
           }
         ]
       }
@@ -529,7 +529,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
           },
           {
             "type": "p",
-            "text": "If you still need a clean single-file HTML portfolio built from your résumé, [Folio](https://ownyourfolio.app/create) lets you preview free in your browser with no account and download a standalone file (your-name-portfolio.html) for $19 once, ready to rename to index.html and upload to any host above."
+            "text": "If you still need a clean single-file HTML portfolio built from your résumé, [Folio](/create) lets you preview free in your browser with no account and download a standalone file (your-name-portfolio.html) for $19 once, ready to rename to index.html and upload to any host above."
           }
         ]
       }
@@ -550,8 +550,8 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
         "checked": "2026-12-24"
       },
       {
-        "label": "Wix Pricing Plans",
-        "url": "https://www.wix.com/plans",
+        "label": "Wix Premium Plans (US annual prices before tax)",
+        "url": "https://www.wix.com/blog/wix-premium-plans",
         "checked": "2026-12-24"
       },
       {
@@ -649,7 +649,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
             "type": "ul",
             "items": [
               "Google Sites ($0): free to publish and officially supports custom domains (per Google Sites Help), making it a solid zero-cost choice if you want a basic cloud-hosted page—though you cannot export a clean standalone HTML file to host elsewhere.",
-              "Subscription builders (Squarespace Basic at $19/month billed annually; Wix Light at $17.77/month on its annual plans page): polished drag-and-drop editing, but $600+ over three years for a simple profile you only update a few times a year.",
+              "Subscription builders (Squarespace Basic at $19/month billed annually; Wix Light at $17/month billed yearly in the US before tax): polished drag-and-drop editing, but $600+ over three years for a simple profile you only update a few times a year.",
               "Standalone HTML file + free static host ($0 with a free template like HTML5 UP if you edit HTML by hand, or a one-time résumé-to-HTML export): fast to load, clean to print, and portable across free hosts like Cloudflare Pages, Netlify Drop, or GitHub Pages."
             ]
           }
@@ -660,7 +660,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
         "blocks": [
           {
             "type": "p",
-            "text": "If you already have a Word (.docx), PDF, or plain-text résumé and want to skip hand-editing HTML, [Folio](https://ownyourfolio.app/create) parses your résumé locally in your browser for a free preview with no account, labels non-technical skills as Skills (not Tech Stack), includes calm editorial and high-contrast designs suited to health care, teaching, office, and trades roles (Warm Classic and Workshop Slate), hides phone numbers by default in its download options, and lets you download one standalone HTML file (your-name-portfolio.html) for $19 once."
+            "text": "If you already have a Word (.docx), PDF, or plain-text résumé and want to skip hand-editing HTML, [Folio](/create) parses your résumé locally in your browser for a free preview with no account, labels non-technical skills as Skills (not Tech Stack), includes calm editorial and high-contrast designs suited to health care, teaching, office, and trades roles (Warm Classic and Workshop Slate), hides phone numbers by default in its download options, and lets you download one standalone HTML file (your-name-portfolio.html) for $19 once."
           },
           {
             "type": "p",
@@ -829,7 +829,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
         "blocks": [
           {
             "type": "p",
-            "text": "If you already maintain your CV in Word (.docx), PDF, Markdown, or plain text and do not want to configure Jekyll or maintain a monthly builder subscription, [Folio](https://ownyourfolio.app/create) parses your CV locally in your browser for a free preview with no account—preserving appointments, education, awards, languages, and custom sections such as Publications, Talks, and Grants—offers a compact Academic Dossier design built for long histories, hides phone numbers by default in its download options, and exports one standalone HTML file (your-name-portfolio.html) for $19 once."
+            "text": "If you already maintain your CV in Word (.docx), PDF, Markdown, or plain text and do not want to configure Jekyll or maintain a monthly builder subscription, [Folio](/create) parses your CV locally in your browser for a free preview with no account—preserving appointments, education, awards, languages, and custom sections such as Publications, Talks, and Grants—offers a compact Academic Dossier design built for long histories, hides phone numbers by default in its download options, and exports one standalone HTML file (your-name-portfolio.html) for $19 once."
           },
           {
             "type": "p",
@@ -950,7 +950,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
         "blocks": [
           {
             "type": "p",
-            "text": "Ownership works best when creation respects your privacy too. If you prefer not to hand-code a free HTML5 UP template, [Folio](https://ownyourfolio.app/create) parses your résumé locally in your browser with no account required for the free preview, hides phone numbers by default in its download options, and charges $19 once to download a standalone offline-safe HTML file (your-name-portfolio.html; rename a copy to index.html when uploading to a static host). On site analytics and privacy, the live policy is explicit: We count steps, such as pressing Buy or Download or adding a first résumé, and the design you pick, but never your résumé text, name or license key. You can read the full details on the privacy note (/privacy) and 14-day refund policy (/refunds) pages."
+            "text": "Ownership works best when creation respects your privacy too. If you prefer not to hand-code a free HTML5 UP template, [Folio](/create) parses your résumé locally in your browser with no account required for the free preview, hides phone numbers by default in its download options, and charges $19 once to download a standalone offline-safe HTML file (your-name-portfolio.html; rename a copy to index.html when uploading to a static host). On site analytics and privacy, the live policy is explicit: We count steps, such as pressing Buy or Download or adding a first résumé, and the design you pick, but never your résumé text, name or license key. You can read the full details on the [privacy note](/privacy) and 14-day [refund policy](/refunds) pages."
           }
         ]
       },

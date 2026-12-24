@@ -54,3 +54,17 @@ describe("NEON-7 /guides pages", () => {
     }
   });
 });
+
+describe("D53 inline policy and editor links", () => {
+  it("renders the authored inline policy links, not just footer links", async () => {
+    vi.stubEnv("NEXT_PUBLIC_FOLIO_SITE_EXPORT", "true");
+    vi.stubEnv("NEXT_PUBLIC_FOLIO_GUIDES", "true");
+    for (const slug of ["turn-resume-into-portfolio-website","portable-portfolio-own-your-html"]) {
+      const html = renderToStaticMarkup(await GuideArticlePage({params:Promise.resolve({slug})}));
+      expect(html).toMatch(/href="\/privacy"[^>]*>privacy note<\/a>/);
+      expect(html).toMatch(/href="\/refunds"[^>]*>refund policy<\/a>/);
+      expect(html).toMatch(/href="\/create"[^>]*>Folio<\/a>/);
+      expect(html).not.toContain("ownyourfolio.app");
+    }
+  });
+});

@@ -63,3 +63,18 @@ describe("D19 exact product observability and crawler paths", () => {
     expect(folioRoute("unknown.example","folio.example",path)).toEqual({kind:"pass"});
   });
 });
+import { guidePaths, GUIDE_SLUGS } from "./folio-guides";
+describe("D53 guide allowlist", () => {
+  const host = "folio.example";
+  const exact = ["/guides", ...GUIDE_SLUGS.map(slug => "/guides/" + slug)];
+  it.each(exact)("permits only the exact enabled product guide %s", path => {
+    expect(folioRoute(host, host, path, undefined, guidePaths("true", "true"))).toEqual({ kind: "pass" });
+    expect(folioRoute("portfolio.example", host, path, undefined, guidePaths("true", "true"))).toEqual({ kind: "deny" });
+    for (const [sales, guides] of [["true","false"],["false","true"],["true","TRUE"],["true",""]] as const) {
+      expect(folioRoute(host, host, path, undefined, guidePaths(sales,guides))).toEqual({ kind: "deny" });
+    }
+  });
+  it.each(["/guides/unknown","/guides/unknown/extra","/guides-other","/guides/" + GUIDE_SLUGS[0] + "/extra","/hub","/api/hub/documents"])("never expands to %s", path => {
+    expect(folioRoute(host, host, path, undefined, guidePaths("true","true"))).toEqual({ kind: "deny" });
+  });
+});

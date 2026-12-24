@@ -6,6 +6,7 @@ import { DetailsEditor, type OpenDetails } from "./details-editor";
 import { findJobEdits } from "@/parser/job-edit";
 import { JobEditor, matchesDocument, type OpenJob, type JobUndo } from "./job-editor";
 import { recordFirstResumeParsed } from "@/lib/folio-funnel";
+import { designFromSearch } from "@/lib/folio-design-selection";
 import { SAMPLES } from "@/lib/samples";
 import { EditorPanel } from "@/components/editor/editor-panel";
 import { PreviewPanel } from "@/components/preview/preview-panel";
@@ -17,6 +18,12 @@ import { TopBar } from "./top-bar";
 import { WorkspaceSkeleton } from "./workspace-skeleton";
 
 function HydratedWorkspace() {
+  // Preferences have already been restored. A gallery visit changes only the
+  // selected theme; invalid/missing parameters preserve the stored preference.
+  useEffect(() => {
+    const design = designFromSearch(window.location.search);
+    if (design) usePortfolioStore.getState().setTheme(design);
+  }, []);
   // One parse per deferred source value; both panes receive the same immutable ParseResult.
   const { result, parsedSource, isStale } = useResumeDocument();
   const syncDocumentName = usePortfolioStore((state) => state.syncDocumentName);

@@ -17,12 +17,12 @@ export function matchesFolioHost(requestHost: string | null | undefined, configu
 
 export type FolioRoute = { kind: "pass" } | { kind: "deny" } | { kind: "redirect"; pathname: string };
 
-export function folioRoute(requestHost: string | null, configured: string | undefined, pathname: string, telemetry: ReadonlySet<string> = new Set(DEFAULT_TELEMETRY_PATHS)): FolioRoute {
-  if (!matchesFolioHost(requestHost, configured)) return { kind: "pass" };
+export function folioRoute(requestHost: string | null, configured: string | undefined, pathname: string, telemetry: ReadonlySet<string> = new Set(DEFAULT_TELEMETRY_PATHS), guides: readonly string[] = []): FolioRoute {
+  if (!matchesFolioHost(requestHost, configured)) return guides.includes(pathname) ? { kind: "deny" } : { kind: "pass" };
   // The product host is an allowlist, not a growing list of portfolio routes to block.
   if (pathname === "/folio") return { kind: "redirect", pathname: "/" };
   if (pathname === "/demos/folio") return { kind: "redirect", pathname: "/create" };
   if (["/", "/create", "/folio/opengraph-image", "/api/folio/license", "/refunds", "/privacy", "/robots.txt", "/sitemap.xml", "/favicon.ico"].includes(pathname) ||
-      pathname.startsWith("/_next/static/") || telemetry.has(pathname)) return { kind: "pass" };
+      pathname.startsWith("/_next/static/") || telemetry.has(pathname) || guides.includes(pathname)) return { kind: "pass" };
   return { kind: "deny" };
 }

@@ -1,4 +1,4 @@
-import { isLocationLike, US_STATE_NAMES } from "./contact";
+import { isEmployerLocationLike, isLocationLike, US_STATE_NAMES } from "./contact";
 import { findDateRange, removeDateText, type DateMatch } from "./dates";
 import { explodeBulletEntries, groupEntries, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
 import { isContentLine, type SourceLine } from "./lines";
@@ -94,7 +94,7 @@ function removeLinkText(text: string, links: readonly InlineLink[]): string {
 /** Splits "Acme Corp, Toronto, ON" or "Acme, Remote" into the organisation and its location. */
 function peelLocationSuffix(part: string): { value: string; location: string | null } {
   const two = /^(.*?),\s*([^,]+,\s*[^,]+)$/.exec(part);
-  if (two && (two[1] ?? "").trim() && isLocationLike(two[2] ?? "")) return { value: (two[1] ?? "").trim(), location: (two[2] ?? "").trim() };
+  if (two && (two[1] ?? "").trim() && isEmployerLocationLike(two[2] ?? "")) return { value: (two[1] ?? "").trim(), location: (two[2] ?? "").trim() };
   const one = /^(.*?),\s*([^,]+)$/.exec(part);
   if (one && (one[1] ?? "").trim() && isLocationLike(one[2] ?? "")) return { value: (one[1] ?? "").trim(), location: (one[2] ?? "").trim() };
   return { value: part, location: null };

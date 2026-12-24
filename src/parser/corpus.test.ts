@@ -2,18 +2,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { toIsoDate } from "./dates";
 import { parseResume } from "./index";
-import type { DateValue } from "./types";
+import type { DateValue, Resume } from "./types";
 import corpus from "./corpus.json";
 
-/**
- * Known parser failures observed on Folio main at f277736 / 4852f27 (source read at 93962bd).
- *
- * Each entry maps a corpus filename to the real parser fault(s) currently causing mismatches.
- * When a parser fix (e.g., D39) resolves a résumé, this suite fails until its line is removed
- * from KNOWN_FAILURES so progress is tracked automatically and regressions cannot slip back in.
- */
-const KNOWN_FAILURES: Readonly<Record<string, string>> = {
-};
+// Exact remaining mismatch identities after D40, using the unchanged
+// human-authored corpus. A change in either direction needs review.
+import knownMismatches from "./corpus-known-mismatches.json";
+
+const KNOWN_FAILURES: Readonly<Record<string, readonly string[]>> = knownMismatches;
 
 interface ExpectedJob {
   title: string;
@@ -66,9 +62,18 @@ function formatExpectedDate(value: DateValue | null | undefined): string {
   return toIsoDate(value) ?? "";
 }
 
-function collectMismatches(entry: CorpusEntry): string[] {
+function readResume(entry: CorpusEntry): Resume {
   const source = readFileSync(new URL("./corpus/" + entry.file, import.meta.url), "utf8");
-  const { resume } = parseResume(source);
+  return parseResume(source).resume;
+}
+
+function normalizeDegree(value: string): string {
+  // The parser stores the credential and field separately. Treat the conventional
+  // "in" or comma separator as formatting, not a different qualification.
+  return normalizeText(value).replace(/\s+in\s+|,\s+|\s+-\s+/g, " ");
+}
+
+function collectMismatches(entry: CorpusEntry, resume = readResume(entry)): string[] {
   const exp = entry.expected;
   const mismatches: string[] = [];
 
@@ -127,8 +132,9 @@ function collectMismatches(entry: CorpusEntry): string[] {
 
   if (resume.education.length !== exp.education.length) {
     mismatches.push(`education count: expected ${exp.education.length} got ${resume.education.length}`);
-  } else {
-    for (let i = 0; i < exp.education.length; i++) {
+  }
+  {
+    for (let i = 0; i < Math.min(exp.education.length, resume.education.length); i++) {
       const actualEd = resume.education[i]!;
       const expectedEd = exp.education[i]!;
       if (normalizeText(actualEd.institution) !== normalizeText(expectedEd.institution)) {
@@ -136,16 +142,37 @@ function collectMismatches(entry: CorpusEntry): string[] {
           `education ${i + 1} institution: expected ${JSON.stringify(expectedEd.institution)} got ${JSON.stringify(actualEd.institution)}`,
         );
       }
+      const actualDegree = [actualEd.degree, actualEd.field].filter(Boolean).join(" ");
+      if (normalizeDegree(actualDegree) !== normalizeDegree(expectedEd.degree)) {
+        mismatches.push(`education ${i + 1} degree: expected ${JSON.stringify(expectedEd.degree)} got ${JSON.stringify(actualDegree)}`);
+      }
+      // Prefer an explicit end; a sole date is the only other defensible year.
+      const date = actualEd.period?.end ?? actualEd.period?.start;
+      const actualYear = date?.year == null || date.isPresent ? "" : String(date.year);
+      if (normalizeText(actualYear) !== normalizeText(expectedEd.year)) {
+        mismatches.push(`education ${i + 1} year: expected ${JSON.stringify(expectedEd.year)} got ${JSON.stringify(actualYear)}`);
+      }
     }
   }
 
   const actualSkills = new Set(resume.skills.flatMap((group) => group.items).map((item) => normalizeText(item)));
-  const missingSkills = exp.skills.filter((skill) => !actualSkills.has(normalizeText(skill)));
-  if (missingSkills.length > 0) {
-    mismatches.push(`skills missing ${missingSkills.length}/${exp.skills.length}: ${missingSkills.join("; ")}`);
+  const expectedSkills = new Set(exp.skills.map(normalizeText));
+  for (const skill of expectedSkills) {
+    if (!actualSkills.has(skill)) mismatches.push(`skill missing: ${skill}`);
+  }
+  for (const skill of actualSkills) {
+    if (!expectedSkills.has(skill)) mismatches.push(`skill unexpected: ${skill}`);
   }
 
   return mismatches;
+
+}
+
+function mismatchFields(mismatches: readonly string[]): string[] {
+  return mismatches.map(detail => {
+    if (detail.startsWith("skill ")) return detail;
+    return detail.split(": expected ", 1)[0]!;
+  }).sort();
 }
 
 describe("NEON-1 sixty-résumé corpus integrity", () => {
@@ -181,18 +208,33 @@ describe("NEON-1 sixty-résumé corpus integrity", () => {
 describe("NEON-1 sixty-résumé parser regression corpus", () => {
   it.each(entries)("$file", (entry) => {
     const mismatches = collectMismatches(entry);
-    const knownReason = KNOWN_FAILURES[entry.file];
+    const fields = mismatchFields(mismatches);
+    const known = KNOWN_FAILURES[entry.file] ?? [];
+    expect(fields, `${entry.file}: mismatch details:\n${mismatches.join("\n")}`).toEqual(known);
+  });
+});
 
-    if (knownReason) {
-      expect(
-        mismatches.length,
-        `${entry.file} is listed in KNOWN_FAILURES (${knownReason}) but now matches completely! Remove its line from KNOWN_FAILURES.`,
-      ).toBeGreaterThan(0);
-    } else {
-      expect(
-        mismatches,
-        `${entry.file} failed with ${mismatches.length} mismatch(es):\n${mismatches.map((line) => `  - ${line}`).join("\n")}`,
-      ).toEqual([]);
-    }
+describe("known-failure comparator can detect regressions and improvements", () => {
+  const entry = entries.find(row => row.id === "36")!;
+  it("flags a second mismatching field, including on a known-failing résumé", () => {
+    const resume = readResume(entry);
+    const baseline = KNOWN_FAILURES[entry.file]!;
+    expect(mismatchFields(collectMismatches(entry, resume))).toEqual(baseline);
+    resume.basics.name = "Fictional Broken Name";
+    expect(mismatchFields(collectMismatches(entry, resume))).toEqual([...baseline, "name"].sort());
+  });
+  it("flags improvement rather than silently accepting a stale known failure", () => {
+    const resume = readResume(entry);
+    resume.education[0]!.degree = entry.expected.education[0]!.degree;
+    resume.education[0]!.field = null;
+    expect(mismatchFields(collectMismatches(entry, resume))).toEqual([]);
+  });
+  it("records individual missing and unexpected skills, not only their count", () => {
+    const resume = readResume(entry);
+    const old = resume.skills[0]!.items[0]!;
+    resume.skills[0]!.items[0] = "Fictional New Skill";
+    expect(mismatchFields(collectMismatches(entry, resume))).toEqual([
+      ...KNOWN_FAILURES[entry.file]!, "skill missing: " + normalizeText(old), "skill unexpected: fictional new skill",
+    ].sort());
   });
 });

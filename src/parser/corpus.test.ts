@@ -13,17 +13,6 @@ import corpus from "./corpus.json";
  * from KNOWN_FAILURES so progress is tracked automatically and regressions cannot slip back in.
  */
 const KNOWN_FAILURES: Readonly<Record<string, string>> = {
-  "07-kenji-watanabe-embedded.txt": "Single-slash contact delimiter '/' not in CHUNK_SPLIT (contact.ts:175), losing phone/location and leaking contact text into headline.",
-  "09-gavin-mccoy-security.txt": "Numbered headings '1. CERTIFICATIONS' tokenized as bullets (lines.ts:34,89) and '>' bullets missing from BULLET_RE; loses education, skills, and splits jobs wrongly.",
-  "13-darius-okafor-gamedev.txt": "Slash delimiter '/' not in PART_SEPARATOR (interpret.ts:36), '◆' missing from BULLET_RE (lines.ts:34), and whitespace-aligned skills grid collapsed (text.ts:74).",
-  "24-melissa-cho-fin-analyst.txt": "Spaces collapsed before splitParts (text.ts:74) glues city onto job 1 employer, and isLocationLike swallows job 2 ALL-CAPS employer+city (interpret.ts:217).",
-  "35-dale-kemp-machinist.txt": "Plain-text ALL-CAPS 'TRADE SKILLS' fails heading match (segment.ts:94 lacks allowKeywords), losing all 8 skills.",
-  "37-mateo-delgado-sous-chef.txt": "Combined 'EDUCATION & CERTIFICATIONS' heading parses unlabelled ServSafe certification line as a second education entry (interpret.ts:372-446).",
-  "45-teresa-alvarado-sped.txt": "'M.Ed.' fails POST_NOMINAL_RE (structured.ts:34), dropping real headline; 'Paraprofessional' missing from ROLE_WORDS (interpret.ts:38-39) swaps job 2 title/employer.",
-  "47-daniel-cho-multi-role-same-employer.txt": "LinkedIn grouped tenure overflows 4-line header cap (entries.ts:170), does not carry employer to sub-roles, and treats '3 yrs 1 mo' duration as employer.",
-  "52-oliver-hartley-uk-dates.txt": "DD/MM/YYYY dates unsupported (dates.ts:17 only handles US MM/DD/YYYY), 'EDUCATION & QUALIFICATIONS' unrecognized (sections.ts:59-64), and Birmingham not peeled.",
-  "56-jordan-ellis-two-col-pdf.txt": "Glyphless wrapped highlights from linearized 2-column PDF drop all bullets (entries.ts:135-177), and ALL-CAPS 'HTML & CSS' swallowed as skill category (interpret.ts:578).",
-  "60-liam-oconnell-linkedin-pdf.txt": "LinkedIn Save-to-PDF sidebar-before-name empties outline.header (structured.ts:75), '+61 2 ...' fails 2-digit area code regex (contact.ts:6), 'Top Skills' unrecognized, and 'Page 2 of 2' inflates education.",
 };
 
 interface ExpectedJob {

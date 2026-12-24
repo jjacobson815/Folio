@@ -28,7 +28,7 @@ const PLAIN_WITH_CERTIFICATE = words(
     "alabama alaska arizona arkansas california colorado connecticut delaware florida georgia hawaii idaho illinois indiana iowa kansas kentucky louisiana maine " +
     "maryland massachusetts michigan minnesota mississippi missouri montana nebraska nevada new hampshire jersey mexico york north south carolina dakota ohio " +
     "oklahoma oregon pennsylvania rhode island tennessee texas utah vermont virginia washington west wisconsin wyoming multistate compact endorsement " +
-    "licensing restaurant structural education teaching teacher k-12 k intervention specialist food handler basic life support advanced cardiac pediatric " +
+    "licensing restaurant structural education teaching teacher k-12 k intervention specialist food handler basic life support advanced cardiac pediatric cardiovascular critical care emergency neonatal trauma ccrn cen pccn pals nrp tncc aacn ancc ena " +
     "al ak az ar ca co ct de fl ga hi il ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd oh ok or pa ri sc sd tn tx ut vt va wa wv wi wy",
 );
 
@@ -61,7 +61,7 @@ const REMARK =
 const CLAIMS_ONE_THING =
   /\b(?:exclusively|entirely|solely|purely|merely|just|only|mainly|mostly|primarily|chiefly|wholly|strictly|instead|rather|except|besides|apart|i|i['’]\w+|my|am|is|are|was|were|have|has|had|been|be|these|those|them|both)\b/i;
 const PLAIN_DEGREE_DETAIL =
-  /^\W*(?:completed\s+)?(?:gpa|grade|honou?rs?|(?:summa|magna)?\s*cum\s+laude|dean['’]?s|minor|major|concentration|speciali[sz]ation|(?:relevant\s+)?coursework|courses|thesis|dissertation|capstone|scholarship|awards?|activities|member|graduated)\b/i;
+  /^\W*(?:completed\s+)?(?:gpa|grade|(?:(?:first|(?:upper |lower )?second)[ -]class\s+)?honou?rs?|(?:summa|magna)?\s*cum\s+laude|dean['’]?s|minor|major|concentration|speciali[sz]ation|(?:relevant\s+)?coursework|courses|thesis|dissertation|capstone|scholarship|awards?|activities|member|graduated)\b/i;
 
 function leftover(text: string, entry: TermEntry): string[] {
   let rest = ` ${text.toLowerCase()} `;

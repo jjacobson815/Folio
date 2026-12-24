@@ -1,3 +1,4 @@
+import { plainDegreeNames } from "./degree-names";
 import { findTermsInText, hasAmbiguousAws, type TermEntry } from "./synonyms";
 import type {
   EducationLevel,
@@ -113,7 +114,7 @@ function splitSentences(line: string): string[] {
     return `__PROT_${idx}__`;
   };
 
-  const protectedText = line
+  const protectedText = plainDegreeNames(line)
     // Dotted tech / standard names
     .replace(/\b(?:Node|Next|Vue|Nuxt|Express|React|Angular|Ember|Three|D3|Chart)\.js\b/gi, protect)
     .replace(/\bASP\.NET\b|\.NET\b/gi, protect)
@@ -205,6 +206,7 @@ function extractYears(original: string): YearsMatch | null {
     /^(?:at\s+least\s+|minimum\s+(?:of\s+)?)?(\d{1,2})\s*\+?\s*years?(?:\s+(?:required|minimum))?$/i,
   ];
 
+  let general: YearsMatch | null = null;
   for (const pat of patterns) {
     const m = pat.exec(clause);
     if (!m) continue;
@@ -216,6 +218,7 @@ function extractYears(original: string): YearsMatch | null {
     let subject = (m[2] ?? "")
       .trim()
       .replace(/\s+(?:experience|required|preferred|minimum|or\s+more)$/i, "")
+      .replace(/^(?:[a-z-]+\s+){0,3}experience\s+(?:in|with|as(?:\s+an?)?)\s+/i, "")
       .trim();
     if (
       /^(?:of|in|with|experience|or\s+more|and\s+above|relevant|related|professional|recent|direct|work|required|preferred|minimum)$/i.test(
@@ -224,12 +227,11 @@ function extractYears(original: string): YearsMatch | null {
     ) {
       subject = "";
     }
-    const label = subject
-      ? `${years}+ years of ${subject} experience`
-      : `${years}+ years of experience`;
-    return { years, subject: subject || undefined, label };
+    if (subject) return { years, subject, label: `${years}+ years of ${subject} experience` };
+    // "3 years of experience in nursing": a later pattern may still find what the experience has to be in.
+    general ??= { years, label: `${years}+ years of experience` };
   }
-  return null;
+  return general;
 }
 
 interface EducationMatch {
@@ -240,7 +242,7 @@ interface EducationMatch {
 
 function extractEducationList(clause: string): EducationMatch[] {
   // Guard against "Master Electrician", "MS Office/Excel/Word", "Boston, MA"
-  const scrubbed = clause
+  const scrubbed = plainDegreeNames(clause)
     .replace(/\bmaster\s+(?:electrician|plumber|technician|mechanic|schedule|calendar|class|key|plan)\b/gi, " ")
     .replace(/\bMS\s+(?:Office|Excel|Word|PowerPoint|Project|Teams|Outlook|SQL|Windows|Access|Visio|365)\b/gi, " ")
     .replace(/,\s*MA\b/g, " ");
@@ -263,13 +265,13 @@ function extractEducationList(clause: string): EducationMatch[] {
       level: "master",
       display: "Master's degree",
       regex: /\b(?:master(?:'s|s)?\s+degree|m\.s\.|m\.a\.|mba|msn|m\.ed\.?|master\s+of\s+[A-Za-z\s]{2,28})(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36}))?/gi,
-      caseSensitiveRegex: /\b(?:MS|MA|MSc|MEd|MPH|MSW|MPA)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36})|\s+degree\b|\/(?:BS|BA|PhD)\b)/g,
+      caseSensitiveRegex: /\b(?:MS|MA|MSc|MEd|MPH|MSW|MPA|MEng|MTech)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36})|\s+degree\b|\/(?:BS|BA|PhD)\b)/g,
     },
     {
       level: "bachelor",
       display: "Bachelor's degree",
       regex: /\b(?:bachelor(?:'s|s)?\s+degree|bsn|b\.s\.n\.?|b\.s\.|b\.a\.|bachelor\s+of\s+(?:science|arts|nursing|education|business)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36}))?)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36}))?/gi,
-      caseSensitiveRegex: /\b(?:BS|BA|BSc|BBA|BFA)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36})|\s+degree\b|\/(?:BA|BS|MS)\b|\s+(?:required|preferred)\b)/g,
+      caseSensitiveRegex: /\b(?:BS|BA|BSc|BBA|BFA|BEng|BTech|BEd|BCom)(?:(?=\s*(?:,|\/|or\b)\s*(?:an?\s+)?(?:MS|MA|MSc|MBA|MEng|MEd)\b)|\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36})|\s+degree\b|\/(?:BA|BS|MS)\b|\s+(?:required|preferred)\b)/g,
     },
     {
       level: "associate",

@@ -1,4 +1,5 @@
 import { DEFAULT_SAMPLE } from "@/lib/samples";
+import type { ThemeId } from "@/lib/themes";
 import {
   createDocumentRecord,
   createMemoryRepository,
@@ -19,7 +20,7 @@ import { INITIAL_STATE, usePortfolioStore } from "./portfolio-store";
 
 /**
  * Workspace lifecycle: restores documents and preferences into the store, saves changes back through the
- * document repository, and implements the document commands (create / switch / rename / delete).
+ * document repository, and implements the document commands (create / copy / switch / rename / delete).
  *
  * The store stays a plain synchronous state container; everything that touches storage lives here, behind
  * the DocumentRepository interface, so a server-backed repository can replace IndexedDB later.
@@ -53,7 +54,7 @@ function browserEnvironment(): WorkspaceEnvironment {
 
 interface Autosave {
   /** Starts comparing edits against `record` (the repository's copy of the open document); null pauses saving. */
-  track: (record: DocumentRecord | null) => void;
+  track: (record: DocumentRecord | null, activeTheme?: ThemeId) => void;
   tracked: () => DocumentRecord | null;
   /** Called on every store change; schedules a write when the open document differs from its saved copy. */
   onChange: () => void;
@@ -85,6 +86,8 @@ function markSaved(record: DocumentRecord, edited: boolean) {
 
 function createAutosave(repository: DocumentRepository, env: WorkspaceEnvironment): Autosave {
   let baseline: DocumentRecord | null = null;
+  /** Theme active when `baseline` was loaded, so older records without `theme` are not marked dirty on boot. */
+  let baselineTheme: ThemeId | null = null;
   let failed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let queue: Promise<void> = Promise.resolve();
@@ -97,10 +100,21 @@ function createAutosave(repository: DocumentRepository, env: WorkspaceEnvironmen
     const state = usePortfolioStore.getState();
     const summary = state.documents.find((document) => document.id === state.activeDocumentId);
     if (!summary || !baseline || summary.id !== baseline.id) return null;
-    return { ...summary, source: state.source, formatPreference: state.formatPreference };
+    const record: DocumentRecord = { ...summary, source: state.source, formatPreference: state.formatPreference };
+    // Keep `theme` omitted for legacy records until the user explicitly changes the design.
+    if (baseline.theme !== undefined || (baselineTheme !== null && state.theme !== baselineTheme)) {
+      record.theme = state.theme;
+    }
+    if (state.savedJobAdText && state.savedJobAdText.trim().length > 0) {
+      record.jobAdText = state.savedJobAdText;
+    }
+    return record;
   };
   const contentChanged = (record: DocumentRecord, base: DocumentRecord) =>
-    record.source !== base.source || record.formatPreference !== base.formatPreference;
+    record.source !== base.source ||
+    record.formatPreference !== base.formatPreference ||
+    record.theme !== base.theme ||
+    record.jobAdText !== base.jobAdText;
   const differs = (record: DocumentRecord, base: DocumentRecord) =>
     contentChanged(record, base) || record.title !== base.title || record.name !== base.name;
   // A failed write keeps the document dirty for explicit flushes (next edit, tab hidden), but only real
@@ -125,6 +139,7 @@ function createAutosave(repository: DocumentRepository, env: WorkspaceEnvironmen
     // Later edits are compared with what is being written; a failed write sets `failed` so the next flush
     // retries the whole record.
     baseline = next;
+    if (next.theme !== undefined) baselineTheme = next.theme;
     failed = false;
     queue = queue.then(async () => {
       try {
@@ -148,10 +163,11 @@ function createAutosave(repository: DocumentRepository, env: WorkspaceEnvironmen
   };
 
   return {
-    track: (record) => {
+    track: (record, activeTheme) => {
       clearTimeout(timer);
       timer = undefined;
       baseline = record && { ...record };
+      baselineTheme = record ? (record.theme ?? activeTheme ?? usePortfolioStore.getState().theme) : null;
       failed = false;
     },
     tracked: () => baseline,
@@ -241,6 +257,8 @@ async function replayRecovery(repository: DocumentRepository, restored: Restored
     saved !== null &&
     recovery.source === saved.source &&
     recovery.formatPreference === saved.formatPreference &&
+    recovery.theme === saved.theme &&
+    recovery.jobAdText === saved.jobAdText &&
     recovery.title === saved.title &&
     recovery.name === saved.name;
   if (!saved || unchanged || recovery.updatedAt < saved.updatedAt) {
@@ -266,9 +284,9 @@ async function loadFirst(repository: DocumentRepository, summaries: readonly Doc
   return null;
 }
 
-function startSession(repository: DocumentRepository, env: WorkspaceEnvironment, saved: DocumentRecord): Session {
+function startSession(repository: DocumentRepository, env: WorkspaceEnvironment, saved: DocumentRecord, activeTheme: ThemeId): Session {
   const autosave = createAutosave(repository, env);
-  autosave.track(saved);
+  autosave.track(saved, activeTheme);
 
   let preferenceTimer: ReturnType<typeof setTimeout> | undefined;
   const savePreferences = () => {
@@ -346,17 +364,20 @@ async function start(env: WorkspaceEnvironment): Promise<void> {
     if (restored.importedLegacy && repository.kind === "indexeddb") clearLegacyWorkspace(env.storage);
   }
 
+  const activeTheme = restored.active.theme ?? preferences.theme;
   usePortfolioStore.setState({
     ...preferences,
+    theme: activeTheme,
     status: "ready",
     storage: { mode: repository.kind, problem },
     documents: restored.documents,
     activeDocumentId: restored.active.id,
     source: restored.active.source,
     formatPreference: restored.active.formatPreference,
+    savedJobAdText: restored.active.jobAdText ?? null,
     undo: null,
   });
-  session = startSession(repository, env, restored.saved);
+  session = startSession(repository, env, restored.saved, activeTheme);
   if (restored.recovered) {
     // The editor shows the replayed edits while autosave compares against the saved copy: write them now.
     session.autosave.adoptJournal(restored.active.id);
@@ -412,12 +433,15 @@ async function withSession(task: (current: Session) => Promise<void>): Promise<v
  */
 function activate(current: Session, record: DocumentRecord, documents?: DocumentSummary[]) {
   void current.autosave.flush();
-  current.autosave.track(record);
+  const nextTheme = record.theme ?? usePortfolioStore.getState().theme;
+  current.autosave.track(record, nextTheme);
   usePortfolioStore.setState((state) => ({
     documents: documents ?? state.documents,
     activeDocumentId: record.id,
     source: record.source,
     formatPreference: record.formatPreference,
+    savedJobAdText: record.jobAdText ?? null,
+    theme: nextTheme,
     undo: null,
     focusRequest: null,
   }));
@@ -425,12 +449,81 @@ function activate(current: Session, record: DocumentRecord, documents?: Document
   void current.repository.setActiveId(record.id).catch(() => undefined);
 }
 
-export function createDocument(init: { source?: string; title?: string } = {}): Promise<void> {
+export function createDocument(init: { source?: string; title?: string; theme?: ThemeId } = {}): Promise<void> {
   return withSession(async (current) => {
-    const record = createDocumentRecord({ source: init.source ?? "", title: init.title }, current.env.now());
+    const record = createDocumentRecord({ source: init.source ?? "", title: init.title, theme: init.theme }, current.env.now());
     await current.repository.put(record);
     activate(current, record, sortSummaries([toSummary(record), ...usePortfolioStore.getState().documents]));
     usePortfolioStore.setState({ mobilePane: "editor" });
+  });
+}
+
+export interface CopyDocumentOptions {
+  /** Custom title for the new copy, e.g. "Maya Okafor, Acme". */
+  title: string;
+  /** Optional job ad text to keep on this device with the copy. Omitted unless the user explicitly opts in. */
+  jobAdText?: string;
+}
+
+/**
+ * Copies the active résumé into a brand-new saved document, keeping its text, design, and format options
+ * without ever changing the original.
+ */
+export function copyDocument(options: CopyDocumentOptions): Promise<string | null> {
+  // A second press while the same copy is still being saved must not make another one. Another résumé, title
+  // or ad is another copy, and gets its own answer.
+  const { activeDocumentId, source, formatPreference, theme } = usePortfolioStore.getState();
+  const key = JSON.stringify([activeDocumentId, source, formatPreference, theme, options.title, options.jobAdText]);
+  const running = copiesInProgress.get(key);
+  if (running) return running;
+  const copy = saveCopy(options).finally(() => copiesInProgress.delete(key));
+  copiesInProgress.set(key, copy);
+  return copy;
+}
+
+const copiesInProgress = new Map<string, Promise<string | null>>();
+
+function saveCopy(options: CopyDocumentOptions): Promise<string | null> {
+  let createdId: string | null = null;
+  // Everything the copy needs is taken now: the person may open another résumé while storage is still busy.
+  const { source, formatPreference, theme, activeDocumentId: originalId, documents } = usePortfolioStore.getState();
+  const token = switchToken;
+  return withSession(async (current) => {
+    const original = current.autosave.tracked();
+    const record = createDocumentRecord(
+      {
+        source,
+        title: options.title.trim().slice(0, 80),
+        name: documents.find((document) => document.id === originalId)?.name ?? "",
+        formatPreference,
+        theme,
+        jobAdText: options.jobAdText,
+      },
+      current.env.now(),
+    );
+    // Land any pending edits on the original before branching so neither document loses work.
+    await current.autosave.flush();
+    // A résumé saved before designs were kept per résumé has none of its own and shows whichever was used
+    // last. Fix the one it shows now, so that changing the copy's design can't change the original's.
+    if (original && original.theme === undefined) {
+      const saved = await current.repository.get(original.id);
+      if (saved && saved.theme === undefined) await current.repository.put({ ...saved, theme });
+    }
+    await current.repository.put(record);
+    createdId = record.id;
+    const listed = sortSummaries([toSummary(record), ...usePortfolioStore.getState().documents]);
+    // Someone who has opened another résumé in the meantime stays there; the copy waits in the list.
+    if (token !== switchToken || usePortfolioStore.getState().activeDocumentId !== originalId) usePortfolioStore.setState({ documents: listed });
+    else activate(current, record, listed);
+  }).then(() => createdId);
+}
+
+/** Removes any job ad text saved on this device with the currently open résumé copy. */
+export function clearSavedJobAd(): Promise<void> {
+  return withSession(async (current) => {
+    if (usePortfolioStore.getState().savedJobAdText === null) return;
+    usePortfolioStore.setState({ savedJobAdText: null });
+    await current.autosave.flush();
   });
 }
 
@@ -461,7 +554,7 @@ export function renameDocument(id: string, title: string): Promise<void> {
   });
 }
 
-/** Permanently deletes a document. The last remaining document can't be deleted. */
+/** Permanently deletes a document (including any job ad text kept with it). The last remaining document can't be deleted. */
 export function deleteDocument(id: string): Promise<void> {
   return withSession(async (current) => {
     const { documents, activeDocumentId } = usePortfolioStore.getState();

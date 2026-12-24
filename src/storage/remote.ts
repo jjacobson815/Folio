@@ -72,10 +72,13 @@ export function createRemoteRepository(options: RemoteRepositoryOptions = {}): D
     },
 
     async put(record: DocumentRecord) {
+      // Job ad text stays on the device and is never sent over the network.
+      const remoteRecord = { ...record };
+      delete remoteRecord.jobAdText;
       const response = await fetchFn(`${base}/${encodeURIComponent(record.id)}`, {
         method: "PUT",
         headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ ...record }),
+        body: JSON.stringify(remoteRecord),
       });
       if (!response.ok) {
         throw new Error(await readErrorMessage(response));

@@ -1,16 +1,20 @@
 "use client";
 
-import { FileSearch, ShieldCheck } from "lucide-react";
-import { useId, useMemo, useRef, useState } from "react";
+import { ArrowUpRight, Copy, FileSearch, ShieldCheck } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   compareResumeToJobAd,
+  findTargetLineForRequirement,
+  suggestCopyTitle,
   type MatchStatus,
   type RequirementCategory,
 } from "@/match";
 import type { ParseResult } from "@/parser";
+import { documentLabel } from "@/storage/documents";
 import { usePortfolioStore } from "@/store/portfolio-store";
+import { clearSavedJobAd, copyDocument } from "@/store/workspace";
 
 type FilterValue = "all" | MatchStatus;
 
@@ -35,12 +39,44 @@ const STATUS_LABELS: Record<MatchStatus, string> = {
 };
 
 export function JobAdMatchPanel({ result }: { result: ParseResult }) {
+  const activeDocumentId = usePortfolioStore((state) => state.activeDocumentId);
+  const documents = usePortfolioStore((state) => state.documents);
+  const source = usePortfolioStore((state) => state.source);
+  const savedJobAdText = usePortfolioStore((state) => state.savedJobAdText);
+  const focusLine = usePortfolioStore((state) => state.focusLine);
+
+  const activeDocument = documents.find((doc) => doc.id === activeDocumentId);
+  const activeBaseLabel = activeDocument
+    ? activeDocument.name.trim() || documentLabel(activeDocument)
+    : "Résumé";
+
   const [open, setOpen] = useState(false);
-  const [adText, setAdText] = useState("");
+  const [adText, setAdText] = useState(savedJobAdText ?? "");
   const [filter, setFilter] = useState<FilterValue>("all");
+  const [showCopyForm, setShowCopyForm] = useState(false);
+  const [copyTitle, setCopyTitle] = useState("");
+  const [keepAdWithCopy, setKeepAdWithCopy] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<string | null>(null);
+  const justCopiedRef = useRef(false);
   const textareaId = useId();
   const openButton = useRef<HTMLButtonElement>(null);
-  const source = usePortfolioStore((state) => state.source);
+  const goingToEditor = useRef(false);
+  const copyInputId = useId();
+  const keepAdCheckboxId = useId();
+
+  // When switching résumés, load only the ad text explicitly kept with that résumé (or blank).
+  // Pasted ad text is never saved automatically; creating a copy from here keeps the pasted ad in view.
+  useEffect(() => {
+    if (justCopiedRef.current) {
+      justCopiedRef.current = false;
+      return;
+    }
+    setAdText(savedJobAdText ?? "");
+    setFilter("all");
+    setShowCopyForm(false);
+    setKeepAdWithCopy(false);
+    setCopyStatus(null);
+  }, [activeDocumentId, savedJobAdText]);
 
   const report = useMemo(() => {
     if (!adText.trim()) return null;
@@ -61,6 +97,38 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
         { value: "not mentioned", label: "Not mentioned", count: report.counts.notMentioned },
       ]
     : [];
+
+  const openCopyForJob = () => {
+    setCopyTitle(suggestCopyTitle(activeBaseLabel, adText));
+    setKeepAdWithCopy(false);
+    setCopyStatus(null);
+    setShowCopyForm(true);
+  };
+
+  const handleCopyForJob = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const suggested = suggestCopyTitle(activeBaseLabel, adText);
+    const finalTitle = copyTitle.trim() || suggested;
+    justCopiedRef.current = true;
+    const createdId = await copyDocument({
+      title: finalTitle,
+      jobAdText: keepAdWithCopy && adText.trim() ? adText : undefined,
+    });
+    if (createdId) {
+      setShowCopyForm(false);
+      const opened = usePortfolioStore.getState().activeDocumentId === createdId;
+      setCopyStatus(`${opened ? "Working in copy" : "Saved the copy"} “${finalTitle}”. Your original résumé was not changed.`);
+    } else {
+      justCopiedRef.current = false;
+    }
+  };
+
+  const handleJumpToResume = (category: RequirementCategory) => {
+    const line = findTargetLineForRequirement(source, category);
+    goingToEditor.current = true;
+    setOpen(false);
+    focusLine(line, "end");
+  };
 
   return (
     <>
@@ -86,7 +154,9 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
         <DialogContent
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            openButton.current?.focus();
+            // "Go to résumé" puts the cursor in the editor; everything else returns to the button.
+            if (!goingToEditor.current) openButton.current?.focus();
+            goingToEditor.current = false;
           }}
           className="flex max-h-[calc(100dvh-2rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0 print:hidden">
           <div className="shrink-0 space-y-2 border-b p-5">
@@ -97,7 +167,10 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
             </DialogDescription>
             <p className="inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground">
               <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0" />
-              <span>The job ad stays on this device. Nothing is sent over the network.</span>
+              <span>
+                The job ad stays on this device and is not saved unless you choose to keep it with a
+                copy.
+              </span>
             </p>
           </div>
 
@@ -107,28 +180,117 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
                 <label htmlFor={textareaId} className="text-sm font-medium">
                   Job ad text
                 </label>
-                {adText ? (
-                  <button
-                    type="button"
-                    className="text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:rounded focus-visible:outline-2"
-                    onClick={() => {
-                      setAdText("");
-                      setFilter("all");
-                    }}
-                  >
-                    Clear text
-                  </button>
-                ) : null}
+                <div className="flex items-center gap-3">
+                  {savedJobAdText ? (
+                    <button
+                      type="button"
+                      className="text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:rounded focus-visible:outline-2"
+                      onClick={() => {
+                        void clearSavedJobAd();
+                        setAdText("");
+                        setFilter("all");
+                      }}
+                    >
+                      Remove saved ad
+                    </button>
+                  ) : null}
+                  {adText ? (
+                    <button
+                      type="button"
+                      className="text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:rounded focus-visible:outline-2"
+                      onClick={() => {
+                        setAdText("");
+                        setFilter("all");
+                        setShowCopyForm(false);
+                      }}
+                    >
+                      Clear text
+                    </button>
+                  ) : null}
+                </div>
               </div>
               <textarea
                 id={textareaId}
                 rows={6}
                 value={adText}
-                onChange={(event) => setAdText(event.target.value)}
+                onChange={(event) => {
+                  setAdText(event.target.value);
+                  setCopyStatus(null);
+                }}
                 placeholder="Paste the whole job ad here…"
                 className="min-h-28 w-full resize-y rounded-md border bg-background px-3 py-2 text-sm leading-relaxed focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               />
             </div>
+
+            {activeDocument ? (
+              <div className="rounded-lg border bg-muted/20 p-3">
+                {showCopyForm ? (
+                  <form onSubmit={(event) => void handleCopyForJob(event)} className="grid gap-3">
+                    <div className="grid gap-1">
+                      <label htmlFor={copyInputId} className="text-xs font-medium text-foreground">
+                        Name for this copy
+                      </label>
+                      <input
+                        id={copyInputId}
+                        value={copyTitle}
+                        onChange={(event) => setCopyTitle(event.target.value)}
+                        onFocus={(event) => event.currentTarget.select()}
+                        maxLength={80}
+                        placeholder={`${activeBaseLabel}, Acme`}
+                        className="h-9 rounded-md border bg-background px-3 text-sm outline-none placeholder:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring"
+                      />
+                    </div>
+                    {adText.trim() ? (
+                      <label
+                        htmlFor={keepAdCheckboxId}
+                        className="flex items-start gap-2 text-xs text-muted-foreground"
+                      >
+                        <input
+                          id={keepAdCheckboxId}
+                          type="checkbox"
+                          checked={keepAdWithCopy}
+                          onChange={(event) => setKeepAdWithCopy(event.target.checked)}
+                          className="mt-0.5 rounded border-border"
+                        />
+                        <span>
+                          Keep this job ad on this device with the copy (deleting the copy deletes
+                          it too).
+                        </span>
+                      </label>
+                    ) : null}
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setShowCopyForm(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button type="submit" size="sm">
+                        <Copy aria-hidden="true" className="size-3.5" />
+                        Create copy
+                      </Button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-muted-foreground">
+                      Tailor a separate copy for this role without changing your original résumé.
+                    </p>
+                    <Button type="button" variant="outline" size="sm" onClick={openCopyForJob}>
+                      <Copy aria-hidden="true" className="size-3.5" />
+                      Make a copy for this job
+                    </Button>
+                  </div>
+                )}
+                {copyStatus ? (
+                  <p className="mt-2 text-xs font-medium text-emerald-800 dark:text-emerald-300" role="status">
+                    {copyStatus}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
             {report ? (
               <section aria-label="Comparison results" className="space-y-3">
@@ -191,11 +353,25 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
                               <p className="text-xs text-muted-foreground">In the ad: “{item.requirement.sourceLine}”</p>
                             ) : null}
                           </div>
-                          <span
-                            className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium ${STATUS_BADGE_CLASS[item.status]}`}
-                          >
-                            {STATUS_LABELS[item.status]}
-                          </span>
+                          <div className="flex shrink-0 items-center gap-2">
+                            {item.status === "not mentioned" ? (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 px-2 text-xs"
+                                onClick={() => handleJumpToResume(item.requirement.category)}
+                              >
+                                Go to résumé
+                                <ArrowUpRight aria-hidden="true" className="size-3" />
+                              </Button>
+                            ) : null}
+                            <span
+                              className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium ${STATUS_BADGE_CLASS[item.status]}`}
+                            >
+                              {STATUS_LABELS[item.status]}
+                            </span>
+                          </div>
                         </div>
 
                         {item.note ? (

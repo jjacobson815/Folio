@@ -55,6 +55,18 @@ export function isKnownShortCredentialCode(text: string): boolean {
   return /^(?:BLS|ACLS|PALS|CPR|AED|CPR\/AED|CCRN|RN|LPN|LVN|CNA|EMT|AEMT|NREMT|CMA|CPhT|PMP|CAPM|CPA|CFA|CCNA|CCNP|CISSP|CKA|CKAD|CDL|OSHA|A\+|N\+|S\+)$/.test(text);
 }
 
+/** Compact credential typography inside an explicit Certifications section:
+ * codes with a short issuer/acronym in brackets, a numeric level, or a comma/slash
+ * separated list. Requires decoration, so plain unknown caps retain heading rules. */
+export function isDecoratedCredentialCode(text: string): boolean {
+  if (!/[,()\[\]\/]|\s+\d/.test(text)) return false;
+  const pieces = text.split(/\s*,\s*|\s*\/\s*/);
+  // A delimiter alone can also belong to an ordinary custom heading.
+  // Only protect comma/slash lists when a known credential anchors them.
+  if (!/[()\[\]]|\s+\d/.test(text) && !pieces.some(piece => isKnownShortCredentialCode(piece.trim()))) return false;
+  return pieces.every(piece => /^[A-Z][A-Z0-9+&-]{1,5}(?:\s+\d{1,3})?(?:\s*(?:\([A-Z0-9+& -]{1,20}\)|\[[A-Z0-9+& -]{1,20}\]))?$/.test(piece.trim()));
+}
+
 /** Splits normalised source into typed lines. Markdown and plain text share this tokenizer. */
 export function tokenize(source: string): SourceLine[] {
   const rawLines = source.split("\n");

@@ -1,6 +1,6 @@
 import { findDateRange, hasDateRange, hasAnyDate } from "./dates";
-import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, syntheticLine, type SourceLine } from "./lines";
-import { classifySectionTitle, ENTRY_SECTIONS, isBilingualSectionTitle, isPublicationSectionTitle, type SectionKind, type SectionMatch } from "./sections";
+import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, syntheticLine, type SourceLine } from "./lines";
+import { classifySectionTitle, ENTRY_SECTIONS, isBilingualSectionTitle, isPublicationSectionTitle, isShortCustomSectionTitle, type SectionKind, type SectionMatch } from "./sections";
 import { smartCase, wordCount } from "./text";
 
 export interface RawSection {
@@ -144,8 +144,8 @@ export function segment(lines: readonly SourceLine[]): Outline {
           active.kind !== "skills" &&
           // In an explicit certifications block, a compact credential on its own
           // line is content, not a new custom section. Keep real headings intact.
-          !(active.kind === "certifications" &&
-            (isKnownShortCredentialCode(line.text) || !separated && isShortCredentialCode(line.text))) &&
+          !(active.kind === "certifications" && !isShortCustomSectionTitle(line.text) &&
+            (isKnownShortCredentialCode(line.text) || isDecoratedCredentialCode(line.text) || !separated && isShortCredentialCode(line.text))) &&
           wordCount(line.text) <= 4 &&
           !/\d/.test(line.text)
         ) {

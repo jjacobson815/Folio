@@ -1,7 +1,7 @@
 import { isEmployerLocationLike, isLocationLike, US_STATE_NAMES } from "./contact";
 import { findDateRange, removeDateText, type DateMatch } from "./dates";
 import { explodeBulletEntries, groupEntries, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
-import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, type SourceLine } from "./lines";
+import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, type SourceLine } from "./lines";
 import { roleScore } from "./roles";
 import type { RawSection } from "./segment";
 import { canonicalizeSkill, detectTechnologies, groupByCategory, lookupTech, techRatio } from "./taxonomy";
@@ -552,7 +552,7 @@ function splitNameIssuer(text: string): { name: string; issuer: string | null } 
 
 export function interpretCertifications(section: RawSection): Array<Draft<Certification>> {
   const inlineCredentials = new Set(section.lines.filter(line => /^\s*(?:certifications|credentials)\s*:/i.test(line.raw)).map(line => line.number));
-  return sectionItems(section.lines, line => isShortCredentialCode(line.text) || isKnownShortCredentialCode(line.text))
+  return sectionItems(section.lines, line => isShortCredentialCode(line.text) || isKnownShortCredentialCode(line.text) || isDecoratedCredentialCode(line.text))
     .filter((item) => item.text.length > 1)
     .flatMap(item => {
       // Split a clearly labelled list of three or more recognizable credentials, not
@@ -561,7 +561,8 @@ export function interpretCertifications(section: RawSection): Array<Draft<Certif
       const credentialLike = (piece: string) => !findDateRange(piece) &&
         (/^[A-Z][A-Z0-9+&-]{1,14}(?:\s+v?\d{1,2})?$/.test(piece) ||
           (wordCount(piece) <= 8 && ISSUER_HINTS.some(([pattern]) => pattern.test(piece))));
-      if (inlineCredentials.has(item.line) && item.links.length === 0 && pieces.length >= 3 && pieces.every(credentialLike)) {
+      const standaloneCodes = pieces.length >= 2 && pieces.every(isKnownShortCredentialCode);
+      if (item.links.length === 0 && (standaloneCodes || (inlineCredentials.has(item.line) && pieces.length >= 3 && pieces.every(credentialLike)))) {
         return pieces.map(text => ({ ...item, text }));
       }
       return [item];

@@ -1,0 +1,22 @@
+Darius Okafor
+Gameplay & Graphics Programmer
+Orlando, FL • (407) 555-0113 • darius.okafor@example.com
+
+SKILLS
+C++                 C#                  Godot 4             Unreal Engine 5
+GLSL / HLSL         Vulkan              Deterministic Sim   Multithreading
+Git                 RenderDoc           CMake               Linear Algebra
+
+EXPERIENCE
+
+Senior Gameplay Programmer / Ironclad Interactive / Mar 2022 – Present
+◆ Built a 60 Hz deterministic C# simulation core with zero per-frame heap allocations for a co-op action RPG.
+◆ Authored custom GLSL spatial shaders for procedural terrain, rim highlights, and dynamic fracture masks.
+◆ Profiled GPU draw calls in RenderDoc to maintain locked 60 FPS on integrated laptop graphics and Steam Deck.
+
+Graphics Engineer / Suncoast Simulation Studios / Jun 2019 – Feb 2022
+◆ Implemented instanced MultiMesh foliage and LOD culling pipelines in C++ and Vulkan.
+◆ Created automated screenshot diffing harnesses for nightly shader regression checks.
+
+EDUCATION
+B.S. in Game Development, University of Central Florida (2019)

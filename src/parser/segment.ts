@@ -1,4 +1,4 @@
-import { findDateRange, hasDateRange } from "./dates";
+import { findDateRange, hasDateRange, hasAnyDate } from "./dates";
 import { isContentLine, syntheticLine, type SourceLine } from "./lines";
 import { classifySectionTitle, ENTRY_SECTIONS, isBilingualSectionTitle, isPublicationSectionTitle, type SectionKind, type SectionMatch } from "./sections";
 import { smartCase, wordCount } from "./text";
@@ -63,8 +63,32 @@ export function segment(lines: readonly SourceLine[]): Outline {
   };
 
   let previous: SourceLine | null = null;
-  for (const line of lines) {
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index]!;
+    // Keyword-only labels require real heading styling and a nearby dated
+    // entry (not a date in an accomplishment). Do not let a job title,
+    // internal label or bullet split the section.
+    const datedEntryFollows = (kind: SectionKind) => {
+      let seen = 0;
+      for (let i = index + 1; i < lines.length && seen < 3; i++) {
+        const next = lines[i]!;
+        if (!isContentLine(next)) continue;
+        if (next.kind === "bullet" || (next.style !== null && classifySectionTitle(next.text))) break;
+        seen++;
+        if (kind === "experience" ? hasDateRange(next.text) : hasAnyDate(next.text)) return true;
+      }
+      return false;
+    };
     const active = current as RawSection | null;
+    if (active && line.kind === "text") {
+      const firstIdentity = header.find(h => isContentLine(h) && !h.text.includes("@") && wordCount(h.text) >= 2)?.text;
+      const headerEmail = header.map(h => h.text).join(" ").match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0];
+      const pageLabel = /\bpage\s+\d+\s+of\s+\d+\s*$/i.test(line.text);
+      const repeatedIdentity = !!firstIdentity && line.text.toLowerCase().startsWith(firstIdentity.toLowerCase());
+      const repeatedEmail = !!headerEmail && line.text.toLowerCase().includes(headerEmail.toLowerCase());
+      if ((pageLabel && (/^page\s+\d+\s+of\s+\d+$/i.test(line.text) || repeatedIdentity && repeatedEmail)) ||
+          (repeatedIdentity && /\b(?:resume|résumé|cv)\s*\(continued\)\s*$/i.test(line.text))) continue;
+    }
     const separated = previous === null || !isContentLine(previous);
     previous = line;
 
@@ -91,7 +115,13 @@ export function segment(lines: readonly SourceLine[]): Outline {
       }
       const headingLike = line.style !== null || (wordCount(line.text) <= 4 && !/[.,;]$/.test(line.text));
       if (headingLike) {
-        const match = classifySectionTitle(line.text);
+        const exact = classifySectionTitle(line.text);
+        const keyword = !exact && line.style !== null ? classifySectionTitle(line.text, { allowKeywords: true }) : null;
+        const headingText = line.text.replace(/[:\s]+$/, "").trim();
+        const wholeHeading = /^(?:(?:clinical|driving|teaching|military & civilian|relevant industry|professional|related|additional|technical|selected)\s+experience|(?:education|training)\s+(?:&|and)\s+(?:education|training|qualifications|licensure|licenses|certifications))$/i.test(headingText);
+        const guarded = keyword && wholeHeading && (keyword.kind === "experience" || keyword.kind === "education") &&
+          datedEntryFollows(keyword.kind) && active?.kind !== keyword.kind ? keyword : null;
+        const match = exact ?? guarded;
         const acceptable = match && (line.style !== null || match.strength === "strong");
         if (match && acceptable && opensSection(line, match, active, separated)) {
           open(match.kind, line.text, line, null);

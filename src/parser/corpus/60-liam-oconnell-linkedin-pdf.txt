@@ -1,0 +1,53 @@
+Contact
++61 2 5550 0160 (Mobile)
+liam.oconnell@example.com
+www.linkedin.com/in/liam-oconnell-example (LinkedIn)
+
+Top Skills
+Product Analytics
+SQL
+Experimentation & A/B Testing
+
+Languages
+English (Native or Bilingual)
+
+Certifications
+Reforge Experimentation + Testing
+
+Liam O'Connell
+Lead Product Analyst — Growth & Subscription Retention
+Sydney, New South Wales, Australia
+
+Summary
+Product analyst partnering with growth, pricing, and lifecycle teams to run trustworthy experiments, diagnose funnel drop-offs, and build clean self-serve metrics.
+
+Experience
+
+Southern Cross SaaS Pty Ltd
+Lead Product Analyst
+March 2023 - Present (3 years 10 months)
+Sydney, New South Wales, Australia
+- Owned activation and retention metric definitions in dbt and Looker for 180K monthly active workspace users.
+- Designed 40+ pricing and onboarding A/B tests with CUPED variance reduction, adding $1.1M incremental ARR.
+
+Page 1 of 2
+
+Harbourline Media Group
+Senior Data Analyst
+January 2020 - February 2023 (3 years 2 months)
+Sydney, New South Wales, Australia
+- Built subscriber churn propensity cohorts in SQL and Python informing retention email triggers.
+- Audited GA4 and Segment event schemas across iOS, Android, and web checkout flows.
+
+Tasman Digital Retail
+Junior Analyst
+February 2018 - December 2019 (1 year 11 months)
+Melbourne, Victoria, Australia
+- Automated weekly campaign attribution and basket-analysis dashboards in SQL and Tableau.
+
+Education
+
+University of Sydney
+Bachelor of Commerce, Business Analytics · (2015 - 2017)
+
+Page 2 of 2

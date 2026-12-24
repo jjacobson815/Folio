@@ -1,0 +1,27 @@
+VICTOR MENSAH
+Atlanta, GA, (404) 555-0111, victor.mensah@example.com
+Senior Database Administrator (PostgreSQL & SQL Server)
+
+PROFESSIONAL SUMMARY
+Production DBA with 9 years managing high-availability OLTP clusters, backup/recovery drills, and zero-downtime schema migrations.
+
+EMPLOYMENT HISTORY
+
+Peachtree Health Networks, Atlanta, GA
+Senior Database Administrator
+Jan 2021 – Present
+– Administered 18 PostgreSQL 16 clusters (Patroni + pgBouncer) storing 14 TB of clinical claims records.
+– Executed quarterly point-in-time recovery (PITR) fire drills achieving a verified 11-minute RTO.
+– Tuned autovacuum thresholds and partial indexes to eliminate nightly reporting lock contention.
+
+Southern Freight Logistics, Marietta, GA
+Database Administrator
+Aug 2017 – Dec 2020
+– Managed Microsoft SQL Server Always On availability groups across primary and disaster-recovery data centers.
+– Automated index maintenance, corruption checks (DBCC CHECKDB), and capacity forecasting reports in PowerShell.
+
+EDUCATION
+Georgia State University — B.B.A. in Computer Information Systems, 2017
+
+SKILLS
+PostgreSQL, Microsoft SQL Server, Patroni, pgBouncer, T-SQL, PL/pgSQL, PowerShell, Linux, Replication, Backup & Recovery

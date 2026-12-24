@@ -1,0 +1,27 @@
+Dr. José María Álvarez-Peña, Ph.D., PE
+Principal Structural & Seismic Engineer
+San Diego, CA | (619) 555-0154 | jose.alvarez.pena@example.com
+
+PROFESSIONAL EXPERIENCE
+
+Principal Structural Engineer | Pacific Rim Seismic Consultants (San Diego, CA)
+Jan 2021 – Present
+• Directed nonlinear seismic retrofit analyses for 7 acute-care hospital towers under California HCAI regulations.
+• Reviewed peer-review structural packages, foundation soil-structure models, and base-isolation specifications.
+• Supervised a team of 6 licensed structural engineers and 3 CAD/BIM modelers.
+
+Senior Structural Engineer | Coronado Bridge & Civil Group (San Diego, CA)
+Aug 2016 – Dec 2020
+• Designed post-tensioned concrete box-girder spans and seismic shear keys using SAP2000 and CSI Bridge.
+• Authored forensic damage evaluations following coastal liquefaction assessments.
+
+EDUCATION
+Ph.D. in Structural Engineering — University of California, San Diego, 2016
+M.S. in Civil Engineering — Universidad Politécnica de Madrid, 2012
+
+SELECTED PUBLICATIONS
+• Álvarez-Peña, J.M. et al. (2023). "Base-Isolation Drift Limits in Coastal Hospital Retrofits." Journal of Structural Resilience.
+• Álvarez-Peña, J.M. (2019). "Nonlinear Shear Key Performance in Post-Tensioned Bridges." Earthquake Engineering Review.
+
+SKILLS
+Seismic Retrofitting, Nonlinear Time-History Analysis, SAP2000, ETABS, CSI Bridge, Revit Structure, HCAI / ASCE 7, Peer Review, Bilingual English/Spanish

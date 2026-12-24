@@ -1,0 +1,35 @@
+Daniel Cho
+Engineering Manager & Former Principal Software Engineer
+Seattle, WA | daniel.cho@example.com | (206) 555-0147
+
+Experience
+
+Cascadia Telemetry Systems
+Full-time · 6 yrs 8 mos
+Seattle, Washington
+
+Engineering Manager, Platform Core
+May 2024 - Present · 2 yrs 8 mos
+• Manage 9 backend and infrastructure engineers owning ingestion APIs, billing metering, and multi-tenant isolation.
+• Established quarterly reliability roadmaps and blameless postmortem standards across 3 production teams.
+
+Senior Software Engineer
+Apr 2021 - Apr 2024 · 3 yrs 1 mo
+• Led migration from monolith PostgreSQL polling workers to partitioned Kafka consumers handling 40K events/sec.
+• Authored Go service templates adopted by 14 internal microservices.
+
+Software Engineer
+May 2019 - Mar 2021 · 1 yr 11 mos
+• Built REST endpoints, OpenAPI specs, and automated integration tests for customer telemetry exports.
+
+Soundview Web Agency
+Software Developer · Full-time
+Jul 2017 - Apr 2019 · 1 yr 10 mos
+Bellevue, Washington
+• Delivered React and Node.js web applications for Pacific Northwest retail clients.
+
+Education
+University of Washington — B.S. in Computer Science, 2017
+
+Skills
+Engineering Management, Go, PostgreSQL, Kafka, TypeScript, Distributed Systems, System Design, Incident Response

@@ -1,0 +1,23 @@
+# Omar Farooq
+Mobile Application Engineer (iOS & Android)
+Minneapolis, MN | omar.farooq@example.com | +1 612-555-0105
+
+## Experience
+
+### **Senior Mobile Engineer** — **Northwoods Outdoors App** (2022-05 – Present)
+- Shipped offline trail maps with MapLibre and SQLite spatial caching for 420K active iOS and Android hikers.
+- Built shared Kotlin Multiplatform sync modules, eliminating duplicate networking bugs across both mobile apps.
+- Improved cold-start time on mid-range Android devices by 41% via lazy DI initialization and baseline profiles.
+
+### **iOS Developer** — **Twin Cities Transit Tech** (2019-09 – 2022-04)
+- Developed real-time bus arrival screens in SwiftUI and Combine with VoiceOver accessibility support.
+- Maintained 99.6% crash-free session rates across 18 App Store releases using Crashlytics and XCTest.
+
+## Projects
+- **TrailPack Checklist**: Open-source SwiftUI gear weight calculator with iCloud sync and CSV export.
+
+## Education
+- B.S. Computer Engineering, University of Minnesota (2019)
+
+## Skills
+Swift, SwiftUI, Kotlin, Kotlin Multiplatform, Jetpack Compose, SQLite, REST APIs, XCTest, Espresso, Fastlane

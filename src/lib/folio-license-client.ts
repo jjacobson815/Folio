@@ -1,18 +1,25 @@
-import { normalizedLicenseKey, type LicenseAnswer, type LicenseFailure } from "./folio-license-contract";
+import { normalizedLicenseKey, type LicenseAnswer, type ClientLicenseFailure, type LicenseFailure } from "./folio-license-contract";
 
 export const LICENSE_STORAGE_KEY = "folio.website-license.v1";
 
-export async function verifyWebsiteLicense(key: string, signal?: AbortSignal, fetcher: typeof fetch = fetch): Promise<LicenseAnswer> {
+export type ClientLicenseAnswer = LicenseAnswer | { valid: false; reason: Extract<ClientLicenseFailure, "connection"> };
+
+export async function verifyWebsiteLicense(key: string, signal?: AbortSignal, fetcher: typeof fetch = fetch): Promise<ClientLicenseAnswer> {
   const normalized = normalizedLicenseKey(key);
   if (!normalized) return { valid: false, reason: "invalid" };
+  let response: Response;
   try {
-    const response = await fetcher("/api/folio/license", {
+    response = await fetcher("/api/folio/license", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ licenseKey: normalized }),
       cache: "no-store",
       signal,
     });
+  } catch {
+    return { valid: false, reason: "connection" };
+  }
+  try {
     const answer: unknown = await response.json();
     if (!answer || typeof answer !== "object") return { valid: false, reason: "unavailable" };
     const result = answer as { valid?: unknown; reason?: unknown };

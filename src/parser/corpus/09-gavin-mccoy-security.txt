@@ -1,0 +1,25 @@
+GAVIN MCCOY
+Application Security Engineer
+Raleigh, NC — (919) 555-0109 — gavin.mccoy@example.com
+
+1. CERTIFICATIONS
+OSCP (Offensive Security Certified Professional) | AWS Certified Security - Specialty
+
+2. EXPERIENCE
+
+Application Security Engineer | Triad Digital Banking
+Q1 2022 - Present | Raleigh, NC
+> Conducted threat modeling and source-code security reviews across TypeScript, Go, and Java payment services.
+> Integrated Semgrep SAST and Dependabot policies into GitHub Actions, blocking high-severity regressions pre-merge.
+> Triaged HackerOne bug bounty reports and wrote remediation patches for SSRF and IDOR findings.
+
+Security Analyst | Piedmont Managed Defense
+Q3 2019 - Q4 2021 | Durham, NC
+> Performed web application penetration tests using Burp Suite Pro against OWASP Top 10 and API Security risks.
+> Authored Splunk detection rules for anomalous OAuth token replay and credential-stuffing spikes.
+
+3. EDUCATION
+North Carolina State University, B.S. in Computer Science (2019)
+
+4. SKILLS
+AppSec, Threat Modeling, Burp Suite, Semgrep, OWASP, Go, Python, AWS IAM, Splunk, SAST/DAST, OAuth 2.0

@@ -229,7 +229,7 @@ export function renderSite(resume: Resume, options: SiteRenderOptions = {}): str
   const nav = sectionBlocks.length || contactLinks.length
     ? `<nav aria-label="Portfolio sections">${sectionBlocks.map(({ id, title }) => `<a href="#${escapeHtml(id)}">${escapeHtml(title)}</a>`).join("")}${contactLinks.length ? '<a href="#contact">Contact</a>' : ""}</nav>`
     : "";
-  const pageTitle = present(options.documentTitle) ? (filter.text(options.documentTitle).trim() || name) : name;
+  const pageTitle = present(options.documentTitle) ? (filter.heading(options.documentTitle).trim() || name) : name;
   const description = metaDescription(name, basics);
   return `<!doctype html>
 <html lang="en" data-theme="${theme.id}">

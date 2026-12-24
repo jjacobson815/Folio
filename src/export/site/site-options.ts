@@ -95,7 +95,7 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
   const isStreetAddress = /^\d+\s+.+\b(?:street|st\.?|road|rd\.?|avenue|ave\.?|boulevard|blvd\.?|drive|dr\.?|lane|ln\.?|court|ct\.?|way|place|pl\.?|terrace|ter\.?)\b/i.test(contactLine);
   const isCityRegion = /^[\p{L}][\p{L}\p{M} .'-]*(?:,\s*[\p{L}][\p{L}\p{M} .'-]*){1,2}(?:\s\d{5}(?:-\d{4})?)?$/u.test(contactLine);
   const contactLinePattern = isStreetAddress || isCityRegion
-    ? new RegExp("(?<![\\p{L}\\p{N}])" + escapeRegExp(contactLine) + "(?![\\p{L}\\p{N}])", "gu") : null;
+    ? new RegExp("(?<![\\p{L}\\p{N}])" + contactLine.split(/\s+/).map(escapeRegExp).join("\\s+") + "(?![\\p{L}\\p{N}])", "giu") : null;
   const patterns = [...new Set(known.map(value => value.trim()).filter(Boolean))]
     .sort((a,b) => b.length - a.length)
     .map(value => new RegExp("(?<![\\p{L}\\p{N}])" + escapeRegExp(value) + "(?![\\p{L}\\p{N}])", "giu"));
@@ -125,6 +125,16 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
     return removeSensitive(value);
   }
 
+  /** Headlines and page titles are often contact lines, and both are repeated in the shared-link preview. */
+  function heading(value: string): string {
+    const decoded = decodePossibleDisclosure(value);
+    if (contactLinePattern && decoded !== value && decoded.replace(contactLinePattern, "") !== decoded) return "";
+    let shown = text(value);
+    if (!privacy.phone) shown = shown.replace(BARE_PHONE, "");
+    if (contactLinePattern) shown = shown.replace(contactLinePattern, "");
+    return shown === value ? value : tidyHeadline(shown);
+  }
+
   function destination(value: string): string {
     // Never create a broken or partially redacted clickable URL.
     return text(value) === value ? value : "";
@@ -137,11 +147,7 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
       if (typeof value !== "string") return value;
       return key === "url" || key === "website" ? destination(value) : text(value);
     })) as Resume;
-    const headline = copy.basics.headline;
-    if (headline) {
-      const shown = privacy.phone ? headline : headline.replace(BARE_PHONE, "");
-      if (shown !== resume.basics.headline) copy.basics.headline = tidyHeadline(shown);
-    }
+    if (resume.basics.headline) copy.basics.headline = heading(resume.basics.headline);
     if (contactLinePattern) {
       const prose = (value: string) => value.replace(contactLinePattern, "");
       const optionalProse = (value: string | null) => value === null ? null : prose(value);
@@ -161,5 +167,5 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
     }
     return copy;
   }
-  return { privacy, text, sanitizedResume };
+  return { privacy, text, heading, sanitizedResume };
 }

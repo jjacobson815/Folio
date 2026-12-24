@@ -85,4 +85,35 @@ describe("NEON-8 exported HTML sharing metadata & keyboard accessibility", () =>
     expect(description).toContain("onerror&#61;");
     expect(description).not.toContain("=");
   });
+
+  const HIDDEN = { phone: false, email: false, location: false };
+  const unescape = (html: string) => html.replace(/&#61;/g, "=").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+
+  it.each(THEME_IDS)("keeps a hidden address out of the headline, title and sharing preview in %s", (theme) => {
+    const location = "123 Example Court, Fiction City, OH 45000";
+    const resume = structuredClone(parseResume(getSample("nurse").source).resume);
+    const { email } = resume.basics.contact;
+    const phone = "(212) 555-0142";
+    Object.assign(resume.basics.contact, { location, phone });
+    resume.basics.headline = `Registered Nurse | ${location} | ${phone} | ${email}`;
+    resume.basics.summary = [`Available in ${location} / ${phone} / ${email}`];
+    const html = unescape(renderSite(resume, { theme, privacy: HIDDEN, documentTitle: `Portfolio | ${location.toUpperCase()} | ${phone} | ${email}` }));
+    expect(html).not.toMatch(/example court|45000|555-0142/i);
+    expect(html).not.toContain(email);
+    expect(html).toContain("<title>Portfolio</title>");
+    expect(html).toContain('property="og:title" content="Portfolio"');
+    expect(html).toMatch(/name="description" content="[^"]*Registered Nurse/);
+    expect(unescape(renderSite(resume, { theme, privacy: { ...HIDDEN, location: true } }))).toContain(location);
+  });
+
+  it("drops an encoded address, and leaves bare cities, employers and roles alone", () => {
+    const resume = structuredClone(parseResume(getSample("nurse").source).resume);
+    resume.basics.contact.location = "123 Example Court, Fiction City, OH 45000";
+    const title = (documentTitle: string) => renderSite(resume, { privacy: HIDDEN, documentTitle }).match(/<title>([^<]*)/)?.[1];
+    expect(title("Portfolio " + encodeURIComponent(resume.basics.contact.location))).toBe(resume.basics.name);
+    resume.basics.contact.location = "Madison";
+    resume.basics.headline = "Nurse at Madison Hospital";
+    expect(title("Madison Lee, Nurse")).toBe("Madison Lee, Nurse");
+    expect(renderSite(resume, { privacy: HIDDEN })).toContain("Nurse at Madison Hospital");
+  });
 });

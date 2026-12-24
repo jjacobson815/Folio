@@ -184,7 +184,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
               "Verify every parsed section on mobile and desktop widths: two-column PDFs and wrapped bullets can occasionally scramble dates or employers, so inspect every heading, job title, and bullet before exporting.",
               "Scrub private details before publishing: leave your personal phone number off a public web page unless you want unsolicited calls (in the download options, phone numbers are off by default, and email or location fields can be toggled off too). Always open the saved file locally and check every word before uploading.",
               "Pick a layout that fits your field: choose clean editorial, structured light, high-contrast trade, dark modern, or compact archival styling that matches how people in your profession read credentials, and verify that the page prints cleanly in black ink on white paper.",
-              "Rename and publish on a free static host: the downloaded file arrives named after you (for example, your-name-portfolio.html). Open it locally to verify, save a copy named index.html inside a fresh folder, and upload that folder to Cloudflare Pages, Netlify Drop, or GitHub Pages at $0/month. Hosting and custom domains are separate—if you later want your own .com, registrars like Cloudflare Registrar sell domains at wholesale registry cost without builder markups."
+              "Rename and publish on a free static host: the downloaded file arrives named after you (for example, your-name-portfolio.html). Open it locally to verify, save a copy named index.html inside a fresh folder, and upload the folder to Cloudflare Pages or Netlify Drop, or the index.html file to a public GitHub Pages repository (free-tier limits apply). Hosting and custom domains are separate—if you later want your own .com, registrars like Cloudflare Registrar sell domains at wholesale registry cost without builder markups."
             ]
           }
         ]
@@ -356,7 +356,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
             "items": [
               "Zero runtime dependencies: no database to maintain, no plugins to patch, and no framework upgrades breaking next year.",
               "Offline-verifiable: double-click the file on your laptop without Wi-Fi and inspect every word, link, and print layout before publishing.",
-              "Portable across free static hosts: Cloudflare Pages, Netlify, and GitHub Pages host static HTML on their free tiers. A host can still change terms or shut down later, so owning the file itself is what lets you move to a different host in two minutes.",
+              "Portable across free static hosts: Cloudflare Pages, Netlify, and GitHub Pages host static HTML on their free tiers. A host can still change terms or shut down later, so owning the file itself is what lets you move to a different host without rebuilding the site.",
               "Fast on mobile connections: with zero external scripts, tracking tags, or web-font downloads, the page renders nearly instantaneously."
             ]
           }
@@ -384,7 +384,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
         "blocks": [
           {
             "type": "p",
-            "text": "If you are paying $18 to $30 a month for a basic résumé or bio page and want off recurring renewals, the switch is straightforward. Copy your current résumé text (or use your latest .pdf or .docx file), build or generate your standalone HTML page—for instance, [Folio](/create) offers a free browser preview with no account and a one-time $19 download named your-name-portfolio.html—open the file locally to verify every detail, rename a copy to index.html, upload it to Cloudflare Pages, Netlify, or GitHub Pages, and point your custom domain (registered separately at a registrar such as Cloudflare Registrar) to the new host before canceling your old subscription."
+            "text": "If you are paying $18 to $30 a month for a basic résumé or bio page and want off recurring renewals, the switch is straightforward. Copy your current résumé text (or use your latest .pdf or .docx file), build or generate your standalone HTML page—for instance, [Folio](/create) offers a free browser preview with no account and a one-time $19 download named your-name-portfolio.html—open the file locally to verify every detail, rename a copy to index.html, upload the folder to Cloudflare Pages or Netlify, or commit index.html at the root of a GitHub Pages repository, and point your custom domain (registered separately at a registrar such as Cloudflare Registrar) to the new host before canceling your old subscription."
           },
           {
             "type": "p",
@@ -430,7 +430,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
         "blocks": [
           {
             "type": "p",
-            "text": "Once you have a standalone HTML portfolio file on your computer, putting it online does not require renting a server, paying a monthly hosting bill, or installing command-line Git. Because a single self-contained HTML file needs no backend database or server runtime, three major static hosts—Netlify, Cloudflare Pages, and GitHub Pages—publish it with automatic HTTPS on their free tiers."
+            "text": "Once you have a standalone HTML portfolio file on your computer, putting it online does not require renting a server, paying a monthly hosting bill, or installing command-line Git. Because a single self-contained HTML file needs no backend database or server runtime, three static hosts—Netlify, Cloudflare Pages, and GitHub Pages—can publish it over HTTPS on their free tiers, subject to their limits."
           },
           {
             "type": "p",
@@ -444,8 +444,8 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
           {
             "type": "ol",
             "items": [
-              "Rename a copy to index.html: web servers automatically treat index.html (all lowercase) as the homepage of a folder. If your downloaded file is named something like your-name-portfolio.html, copy it into a new empty folder (for example, my-portfolio/) and rename that copy to index.html.",
-              "Inspect it offline first: double-click index.html on your computer so it opens in your browser. Narrow the window to phone width, test print preview, click every link, and make sure no private phone number or street address appears unless you intentionally included it."
+              "Rename a copy to index.html: these static hosts use index.html (all lowercase) as the usual folder homepage. If your downloaded file is named something like your-name-portfolio.html, copy it into a new empty folder (for example, my-portfolio/) and rename that copy to index.html.",
+              "Inspect it offline first: double-click index.html on your computer so it opens in your browser. Narrow the window to phone width, test print preview, inspect link destinations offline, and make sure no private contact details appear unless you intentionally included them. Test external links once online."
             ]
           },
           {
@@ -464,15 +464,15 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
           {
             "type": "ol",
             "items": [
-              "Create a free account at netlify.com using email or GitHub.",
-              "Open your Sites dashboard (or go to app.netlify.com/drop) and drag your my-portfolio folder containing index.html into the upload area.",
-              "Wait a few seconds for Netlify to assign a live HTTPS address (such as random-name.netlify.app).",
-              "Open Site configuration to choose a cleaner subdomain (for example, yourname-portfolio.netlify.app) or connect your own custom domain under Domain management."
+              "Sign in to your free Netlify account (or create one to manage the site).",
+              "Open [Netlify Drop](https://app.netlify.com/drop) and drag in your my-portfolio folder with index.html at its root.",
+              "Open the assigned netlify.app preview address. If the project defaults to private, make it public only after checking the content; verify the link in a signed-out window.",
+              "In the project settings, look for its name/address or domain controls to choose a cleaner subdomain or attach a separately registered domain. See [Netlify Drop Quickstart](https://docs.netlify.com/start/quickstarts/netlify-drop-quickstart/) for current controls."
             ]
           },
           {
             "type": "p",
-            "text": "How to update later: open your site's Deploys tab and drag your updated folder onto the upload zone. Free plan limits (checked December 24, 2026): 300 monthly credits with a hard limit (no surprise overage charges), where a production deploy uses 15 credits, 1 GB of web bandwidth uses 20 credits, and 10,000 web requests use 2 credits."
+            "text": "How to update later: on the project dashboard, under Production deploys, drop the updated folder into the upload area. Verify the public link again. Free plan limits (checked December 24, 2026): 300 monthly credits with a hard limit (no surprise overage charges), where a production deploy uses 15 credits, 1 GB of web bandwidth uses 20 credits, and 10,000 web requests use 2 credits."
           }
         ]
       },
@@ -487,14 +487,14 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
             "type": "ol",
             "items": [
               "Create a free account at dash.cloudflare.com.",
-              "In the sidebar, open Workers & Pages, select Create, switch to the Pages tab, and choose Upload assets (Direct Upload).",
-              "Enter a project name—this becomes your free project-name.pages.dev address—and create the project.",
-              "Drag your my-portfolio folder containing index.html into the upload box and click Deploy site."
+              "Open Workers & Pages in the Cloudflare dashboard. Follow the [Pages Direct Upload guide](https://developers.cloudflare.com/pages/get-started/direct-upload/) to create an application and choose the drag-and-drop upload option.",
+              "Enter a project name and upload your my-portfolio folder with index.html at its root.",
+              "Choose Deploy site, then complete any Save and Deploy prompt. Verify the assigned pages.dev link; it may include extra characters if your name is taken."
             ]
           },
           {
             "type": "p",
-            "text": "How to update later: open the Pages project, choose Create new deployment, and upload the updated folder. Note that a Direct Upload project stays on Direct Upload rather than converting to Git later. Free plan limits (checked December 24, 2026): up to 500 builds/month, up to 20,000 files per site, 25 MiB max file size, and up to 100 custom domains per project."
+            "text": "How to update later: open the Pages project, choose Create a new deployment, select production rather than preview, and upload the updated folder. Note that a Direct Upload project stays on Direct Upload rather than converting to Git later. Free plan limits (checked December 24, 2026): 500 builds/month for Git builds, 1,000 files per browser drag-and-drop upload (20,000 site files), 25 MiB max per file, and 100 custom domains per Free project."
           }
         ]
       },
@@ -510,13 +510,22 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
             "items": [
               "Sign in or create a free account at github.com.",
               "Click the + menu and select New repository. Name it yourusername.github.io (matching your exact GitHub username), leave it Public, and create the repository.",
-              "Click uploading an existing file, drop your index.html file onto the page, and click Commit changes.",
-              "Open Settings, select Pages, choose Deploy from a branch (main, / root), and save. Refresh after a minute or two to see your live https://yourusername.github.io URL."
+              "Use the browser upload link (or Add file, Upload files) and commit index.html at the root of main. Check the repository shows index.html directly, not inside another folder.",
+              "Open Settings, then Pages. Under Build and deployment select Deploy from a branch, main, and /(root); save. Allow up to ten minutes, then open the published URL shown in Pages settings."
             ]
           },
           {
             "type": "p",
-            "text": "How to update later: open the repository, select Add file then Upload files, upload your new index.html with the same filename, and commit. Free plan limits (checked December 24, 2026): public repositories only on GitHub Free, 1 GB site limit, 100 GB/month soft bandwidth limit, and 10 builds/hour soft limit; GitHub Pages is for personal/project pages, not commercial storefronts."
+            "text": "How to update later: on the same publishing branch, upload the replacement index.html at the root and commit; confirm the deployment completed. See [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site) for the current interface. Free plan limits (checked December 24, 2026): public repositories only on GitHub Free, 1 GB site limit, 100 GB/month soft bandwidth limit, and 10 builds/hour soft limit; GitHub Pages is for personal/project pages, not commercial storefronts."
+          }
+        ]
+      },
+      {
+        "heading": "If You Already Use Google Sites",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Google Sites is not a static-file hosting replacement. First publish index.html on a static host, then use Insert > Embed (or Pages > Add > Full page embed) and paste its public HTTPS address. Some hosts disallow embedding; if so, add a normal link instead. Test the embedded page signed out. See [Google Sites embedding help](https://support.google.com/sites/answer/90569)."
           }
         ]
       },
@@ -525,7 +534,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
         "blocks": [
           {
             "type": "p",
-            "text": "You do not need a paid domain to start—a .pages.dev, .netlify.app, or .github.io link works cleanly on résumés and profiles. If you later decide to register yourname.com, buy the domain separately from a standalone registrar (for example, Cloudflare Registrar passes through wholesale registry pricing with no markup and includes free WHOIS privacy) and point it to whichever static host you prefer. Because you own the HTML file on your own computer, if a host ever changes its free tier or shuts down, moving to another host takes two minutes."
+            "text": "You do not need a paid domain to start—a .pages.dev, .netlify.app, or .github.io link works cleanly on résumés and profiles. If you later decide to register yourname.com, buy the domain separately from a standalone registrar (for example, Cloudflare Registrar passes through wholesale registry pricing with no markup and includes free WHOIS privacy) and point it to whichever static host you prefer. Because you own the HTML file on your own computer, if a host changes its free tier or shuts down, the same file can be uploaded elsewhere; allow time for publishing and any DNS updates."
           },
           {
             "type": "p",
@@ -664,7 +673,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
           },
           {
             "type": "p",
-            "text": "Before uploading any HTML portfolio online, double-click the saved file on your device to verify every employer, credential, and privacy choice, rename a copy to index.html inside a fresh folder, and drop that folder onto Cloudflare Pages, Netlify Drop, or GitHub Pages (hosting is separate and $0/month on standard free tiers). You end up with a clear, print-ready link tailored to your profession—with zero monthly builder bills."
+            "text": "Before uploading any HTML portfolio online, double-click the saved file on your device to verify every employer, credential, and privacy choice, rename a copy to index.html inside a fresh folder, and upload that folder to Cloudflare Pages or Netlify Drop, or commit index.html at the root of a GitHub Pages repository (hosting is separate; free-tier limits apply). You end up with a clear, print-ready link tailored to your profession—with zero monthly builder bills."
           }
         ]
       }
@@ -819,7 +828,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
             "type": "ol",
             "items": [
               "Your own domain name registered separately at a standalone registrar (for example, Cloudflare Registrar offers wholesale registry pricing without annual builder markups). Keeping your domain independent of both your university and your website tool ensures your public address survives every move.",
-              "One static HTML CV file hosted at $0/month on GitHub Pages, Cloudflare Pages, or Netlify. Because the entire page and stylesheet sit inside one self-contained file with zero external scripts or databases, it opens offline, loads quickly on conference Wi-Fi, prints cleanly, and can be copied to a new host in two minutes if your current host ever changes terms."
+              "One static HTML CV file hosted at $0/month on GitHub Pages, Cloudflare Pages, or Netlify. Because the entire page and stylesheet sit inside one self-contained file with zero external scripts or databases, it opens offline, loads quickly on conference Wi-Fi, prints cleanly, and can be copied to a new host if your current host changes terms."
             ]
           }
         ]
@@ -833,7 +842,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
           },
           {
             "type": "p",
-            "text": "Open the saved file locally to verify every publication and link, save a copy named index.html inside an empty folder, and upload that folder to GitHub Pages, Cloudflare Pages, or Netlify (hosting is separate and $0/month on standard free tiers). Whenever a paper is accepted or your affiliation changes, update your CV text, export a fresh file, rename a copy to index.html, and re-upload in seconds. Your web address stays under your control across every fellowship and faculty transition."
+            "text": "Open the saved file locally to verify every publication and link, save a copy named index.html inside an empty folder, and upload the folder to Cloudflare Pages or Netlify, or commit index.html at the root of the GitHub Pages repository (hosting is separate; free-tier limits apply). Whenever a paper is accepted or your affiliation changes, update your CV text, export a fresh file, rename a copy to index.html, and re-upload in seconds. Your web address stays under your control across every fellowship and faculty transition."
           }
         ]
       }
@@ -922,7 +931,7 @@ export const FOLIO_GUIDES: readonly GuideArticle[] = [
             "items": [
               "Independent of the tool that made it: even if the generator or template site vanishes next year, the HTML file on your computer still opens in any browser.",
               "No rotting dependencies: no remote JavaScript libraries, no broken font CDNs, and no CMS plugins needing security updates.",
-              "Interchangeable hosting: a file stays yours, though any third-party host can still change terms or go away. Because you hold the actual HTML file, moving from Netlify to Cloudflare Pages, GitHub Pages, or your own server takes two minutes—just upload the same index.html copy.",
+              "Interchangeable hosting: a file stays yours, though any third-party host can still change terms or go away. Because you hold the actual HTML file, you can upload the same index.html copy to another static host; the deployment and DNS updates can take time.",
               "Offline inspection: open the file locally with Wi-Fi off to audit every link and word before anyone else sees it."
             ]
           }

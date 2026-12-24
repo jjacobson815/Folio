@@ -35,28 +35,30 @@ export function EditorToolbar({ result, onImport, isImporting }: { result: Parse
 
   return (
     <div className="shrink-0 border-b bg-background/60 print:hidden">
-      <div className="flex h-12 items-center gap-2 px-3 sm:px-4">
+      <div className="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 sm:px-4">
         <h2 className="sr-only">Résumé source</h2>
-        <DocumentMenu />
-        {detected ? (
-          <Tooltip content={`Auto-detected with ${Math.round(detected.confidence * 100)}% confidence`}>
-            <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-brand/10 px-2 text-[0.6875rem] font-medium text-foreground">
-              {FORMAT_LABELS[detected.format]}
-            </span>
-          </Tooltip>
-        ) : null}
+        <div className="flex min-w-0 items-center gap-2">
+          <DocumentMenu />
+          {detected ? (
+            <Tooltip content={`Auto-detected with ${Math.round(detected.confidence * 100)}% confidence`}>
+              <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-brand/10 px-2 text-[0.6875rem] font-medium text-foreground">
+                {FORMAT_LABELS[detected.format]}
+              </span>
+            </Tooltip>
+          ) : null}
+        </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" aria-label="Samples" className="gap-1">
-                <BookOpen aria-hidden="true" />
-                <span className="hidden sm:inline">Samples</span>
-                <ChevronDown aria-hidden="true" className="size-3.5 opacity-60" />
+              <Button variant="ghost" size="sm" aria-label="Example" className="h-8 gap-1 px-2 text-xs">
+                <BookOpen aria-hidden="true" className="size-3.5 shrink-0" />
+                <span>Example</span>
+                <ChevronDown aria-hidden="true" className="size-3 shrink-0 opacity-60" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72">
-              <DropdownMenuLabel>Load a sample résumé (undoable)</DropdownMenuLabel>
+              <DropdownMenuLabel>Load an example résumé (undoable)</DropdownMenuLabel>
               {SAMPLES.map((sample) => {
                 const Icon = SAMPLE_ICONS[sample.id];
                 return (
@@ -86,14 +88,33 @@ export function EditorToolbar({ result, onImport, isImporting }: { result: Parse
             }}
           />
           <Tooltip content="Import .md, .txt, .json, .pdf or .docx (or drag & drop)">
-            <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()} disabled={isImporting} aria-label="Import file">
-              {isImporting ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : <Upload aria-hidden="true" />}
-              <span className="hidden sm:inline">Import</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isImporting}
+              aria-label="Import file"
+              className="h-8 gap-1 px-2 text-xs"
+            >
+              {isImporting ? (
+                <LoaderCircle aria-hidden="true" className="size-3.5 shrink-0 animate-spin" />
+              ) : (
+                <Upload aria-hidden="true" className="size-3.5 shrink-0" />
+              )}
+              <span>Import</span>
             </Button>
           </Tooltip>
           <Tooltip content="Clear editor (undoable)">
-            <Button variant="ghost" size="icon-sm" onClick={clearSource} disabled={!characters} aria-label="Clear editor">
-              <Eraser aria-hidden="true" />
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={clearSource}
+              disabled={!characters}
+              aria-label="Clear editor"
+              className="h-8 gap-1 px-2 text-xs"
+            >
+              <Eraser aria-hidden="true" className="size-3.5 shrink-0" />
+              <span>Clear</span>
             </Button>
           </Tooltip>
         </div>

@@ -224,3 +224,8 @@ export const DEFAULT_SAMPLE = MARKDOWN_SAMPLE;
 export function getSample(id: SampleId): Sample {
   return SAMPLES.find((sample) => sample.id === id) ?? (SAMPLES[0] as Sample);
 }
+
+export function isBuiltInSample(source: string): boolean {
+  const trimmed = source.trim();
+  return trimmed.length > 0 && SAMPLES.some((sample) => sample.source.trim() === trimmed);
+}

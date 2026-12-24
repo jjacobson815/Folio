@@ -470,14 +470,18 @@ export interface CopyDocumentOptions {
  * without ever changing the original.
  */
 export function copyDocument(options: CopyDocumentOptions): Promise<string | null> {
-  // A second press while the first copy is still being saved must not make a second copy.
-  copyInProgress ??= saveCopy(options).finally(() => {
-    copyInProgress = null;
-  });
-  return copyInProgress;
+  // A second press while the same copy is still being saved must not make another one. Another résumé, title
+  // or ad is another copy, and gets its own answer.
+  const { activeDocumentId, source, formatPreference, theme } = usePortfolioStore.getState();
+  const key = JSON.stringify([activeDocumentId, source, formatPreference, theme, options.title, options.jobAdText]);
+  const running = copiesInProgress.get(key);
+  if (running) return running;
+  const copy = saveCopy(options).finally(() => copiesInProgress.delete(key));
+  copiesInProgress.set(key, copy);
+  return copy;
 }
 
-let copyInProgress: Promise<string | null> | null = null;
+const copiesInProgress = new Map<string, Promise<string | null>>();
 
 function saveCopy(options: CopyDocumentOptions): Promise<string | null> {
   let createdId: string | null = null;

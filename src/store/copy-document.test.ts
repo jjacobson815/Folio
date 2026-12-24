@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createMemoryRepository, sanitizeRecord, type DocumentRecord } from "@/storage";
+import { createDocumentRecord, createMemoryRepository, sanitizeRecord, type DocumentRecord } from "@/storage";
 import { createRemoteRepository } from "@/storage/remote";
 import { MemoryStorage } from "@/test/memory-storage";
 import { usePortfolioStore } from "./portfolio-store";
@@ -174,7 +174,7 @@ describe("copying a résumé", () => {
     };
     state().setSource("# A, edited");
     const copying = copyDocument({ title: "A copy", jobAdText: "Ad for A" });
-    expect(copyDocument({ title: "Second press" })).toBe(copying);
+    expect(copyDocument({ title: "A copy", jobAdText: "Ad for A" })).toBe(copying); // A second press.
     await switchDocument("b");
     release();
     const id = await copying;
@@ -184,6 +184,30 @@ describe("copying a résumé", () => {
     expect(state().source).toBe("# B");
     expect(state().documents.map((document) => document.id).sort()).toEqual(["a", "b", id].sort());
     expect(await repository.get("b")).toEqual(b);
+  });
+
+  it("gives a copy of another résumé its own answer while the first is still being saved", async () => {
+    const a = createDocumentRecord({ source: "# A", title: "A", theme: "classic" }, 1000);
+    const b = createDocumentRecord({ source: "# B", title: "B", theme: "craft" }, 1000);
+    const repository = await bootWith([a, b], a.id);
+    const put = repository.put.bind(repository);
+    let release = () => {};
+    const busy = new Promise<void>((resolve) => (release = resolve));
+    repository.put = async (record) => {
+      if (record.id !== a.id && record.id !== b.id) await busy;
+      return put(record);
+    };
+    const first = copyDocument({ title: "A copy", jobAdText: "Ad for A" });
+    await switchDocument(b.id);
+    const second = copyDocument({ title: "B copy", jobAdText: "Ad for B" });
+    release();
+    const [idA, idB] = [await first, await second];
+
+    expect(idB).not.toBe(idA);
+    expect(await repository.get(idA!)).toMatchObject({ title: "A copy", source: "# A", theme: "classic", jobAdText: "Ad for A" });
+    expect(await repository.get(idB!)).toMatchObject({ title: "B copy", source: "# B", theme: "craft", jobAdText: "Ad for B" });
+    expect((await repository.list()).length).toBe(4);
+    expect(state().activeDocumentId).toBe(idB);
   });
 
   it("still loads old saved résumés that have no theme or jobAdText fields", async () => {

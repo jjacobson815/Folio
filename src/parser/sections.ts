@@ -160,6 +160,11 @@ export function isPublicationSectionTitle(title: string): boolean {
   return /^(?:selected )?(?:publications(?:,? patents)?(?: & (?:whitepapers|white papers|patents))?|patents)$/.test(normalized);
 }
 
+/** Familiar short custom section titles, which must not be mistaken for a credential code. */
+export function isShortCustomSectionTitle(title: string): boolean {
+  return /^(?:clubs|other|goals|events|hobbies|interests|service|volunteer(?:ing)?|affiliations|memberships|activities|references|community)$/.test(normalizeHeading(title));
+}
+
 export const SECTION_TITLES: Record<KnownSectionKind, string> = {
   summary: "About",
   experience: "Experience",

@@ -65,11 +65,12 @@ function nextContentLine(lines: readonly SourceLine[], index: number): SourceLin
   return null;
 }
 
-const EMPLOYER_AT_RE = /^(.+?)\s+(?:at|@)\s+\S/i;
+const TITLE_AT_EMPLOYER_RE = /^(.+?)\s+(?:at|@)\s+(\S.*)$/i;
 
-/** A dated line that already names both the title and the employer: "Baker at Hill Bakery | 2016 - 2019". */
-function isWholeHeader(text: string): boolean {
-  return hasDateRange(text) && roleScore(EMPLOYER_AT_RE.exec(text)?.[1] ?? "") > 0;
+/** The employer in a dated line that already names both: "Baker at Hill Bakery | 2016 - 2019". */
+function wholeHeaderEmployer(text: string): string | null {
+  const match = hasDateRange(text) ? TITLE_AT_EMPLOYER_RE.exec(text) : null;
+  return match && roleScore(match[1]!) > 0 ? match[2]! : null;
 }
 
 function appendText(target: EntryLine, line: SourceLine) {
@@ -179,10 +180,11 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       // the next dated job. Headers start a new column-aligned line, and not in lowercase.
       const wrapped = !gap && (placement === "bullet" || placement === "body") &&
         (/^[a-z(&%$]/.test(text) || line.indent > entryIndent);
-      // "Baker at Hill Bakery | 2016 - 2019" is a whole header. An undated line flush below a bullet
-      // and above it is that bullet's wrapped text, unless it names a job or repeats that employer.
-      const aboveWholeHeader = !gap && placement === "bullet" && !hasAnyDate(text) && nextDatedHeader &&
-        isWholeHeader(next?.text ?? "") && !roleScore(text) && !next?.text.includes(text) && !/[,|]/.test(text);
+      // "Baker at Hill Bakery | 2016 - 2019" is a whole header, so an undated line flush below a bullet
+      // and above it can only be that bullet's wrapped text, unless it is the same employer's own line.
+      const nextEmployer = !gap && placement === "bullet" && !hasAnyDate(text) ? wholeHeaderEmployer(next?.text ?? "") : null;
+      const aboveWholeHeader = nextEmployer !== null &&
+        !nextEmployer.toLowerCase().startsWith(text.split(/\s*[,|]/)[0]!.toLowerCase());
       const headerEvidence = !wrapped && !aboveWholeHeader && (hasDateRange(text) || Boolean(nextDatedHeader) ||
         (!sentence && (organization.test(text) || /[,|]\s*[^,|]+,\s*[A-Z]{2}\s*$/.test(text))));
       const glyphless = mode === "experience" && !!active && headerHasDate(active) && !gap &&

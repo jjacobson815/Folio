@@ -49,9 +49,18 @@ describe("a whole 'title at employer | dates' header", () => {
   it.each([
     ["Guests every weekend", "\n"], ["Guests every weekend", "\n\n"],
     ["For the whole company", "\n"], ["For the whole company", "\n\n"],
+    ["Guests, every weekend", "\n"], ["Guests, every weekend", "\n\n"],
+    ["Manager, owner and guests", "\n"], ["Lead cooks | every weekend", "\n\n"],
+    ["Guests in Dayton, OH", "\n"], ["Guests in Dayton, OH", "\n\n"],
   ])("leaves the capitalized wrap %j in the bullet above it (separator %j)", (wrap, separator) => {
     expect(jobs(`Cook | Riverside Diner | 2020 - Present\n- Cooked breakfast for two hundred\n${wrap}${separator}Baker at Hill Bakery | 2016 - 2019\n- Baked bread`)
       .map((job) => job.slice(0, 2))).toEqual([["Cook", "Riverside Diner"], ["Baker", "Hill Bakery"]]);
+  });
+
+  it.each(["Hill Bakery", "Hill Bakery, Dayton, OH"])("does not add %j to the bullet when it is that header's employer", (line) => {
+    const read = jobs(`Cook | Riverside Diner | 2020 - Present\n- Cooked breakfast\n${line}\nBaker at Hill Bakery | 2016 - 2019\n- Baked bread`);
+    expect(read[0]).toEqual(["Cook", "Riverside Diner", null, ["Cooked breakfast"]]);
+    expect(read[1]!.slice(0, 2)).toEqual(["Baker", "Hill Bakery"]);
   });
 
   it("still accepts the employer on a line of its own above it", () => {

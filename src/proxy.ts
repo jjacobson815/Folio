@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/server/auth";
+import { evaluateOwnerAccess } from "@/lib/server/auth-policy";
 import { FOLIO_HOST_HEADER, folioRoute, matchesFolioHost, normalizeFolioHost } from "@/lib/folio-host";
 
 import { telemetryPaths } from "@/lib/folio-telemetry";
@@ -46,10 +47,12 @@ function nextWithCsp(request: NextRequest, productHost?: string): NextResponse {
 }
 
 const hubAuthProxy = auth((request) => {
-  if (!request.auth) {
+  const decision = evaluateOwnerAccess(request.auth, process.env.ALLOWED_GITHUB_ID);
+  if (!decision.ok) {
     const loginUrl = new URL("/login", request.nextUrl.origin);
     const callbackTarget = `${request.nextUrl.pathname}${request.nextUrl.search}`;
     loginUrl.searchParams.set("callbackUrl", callbackTarget);
+    if (decision.status === 403) loginUrl.searchParams.set("error", "AccessDenied");
     const response = NextResponse.redirect(loginUrl);
     const { cspReportOnly } = createNonceAndCsp();
     response.headers.set("Content-Security-Policy-Report-Only", cspReportOnly);

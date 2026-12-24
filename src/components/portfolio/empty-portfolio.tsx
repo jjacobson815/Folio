@@ -14,9 +14,9 @@ export function EmptyPortfolio() {
         <div aria-hidden="true" className="mx-auto grid size-14 place-items-center rounded-2xl bg-linear-to-br from-violet-500 to-cyan-400 text-2xl font-semibold text-white shadow-lg shadow-violet-500/30">
           F
         </div>
-        <h2 className="mt-6 text-xl font-semibold tracking-tight">Your portfolio appears here</h2>
+        <h2 className="mt-6 text-xl font-semibold tracking-tight">Your website appears here</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Paste a résumé into the editor — Markdown, JSON Resume or plain text — or drop a file. Every keystroke re-renders this page.
+          Paste your résumé into the editor, or import a PDF or Word file. This preview updates as you type. Or start from an example:
         </p>
         <div className="mt-6 grid gap-2">
           {SAMPLES.map((sample) => {

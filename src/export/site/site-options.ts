@@ -84,6 +84,8 @@ function decodePossibleDisclosure(value: string): string {
   return decoded;
 }
 
+const CONTACT_LINE_GAP = /[\s,.;:|/•·]+/u;
+
 export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> = {}) {
   const privacy = { ...DEFAULT_SITE_PRIVACY, ...options };
   const known: string[] = [];
@@ -94,8 +96,9 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
   // Only a specific full contact line can be removed from prose, not identity fields or links.
   const isStreetAddress = /^\d+\s+.+\b(?:street|st\.?|road|rd\.?|avenue|ave\.?|boulevard|blvd\.?|drive|dr\.?|lane|ln\.?|court|ct\.?|way|place|pl\.?|terrace|ter\.?)\b/i.test(contactLine);
   const isCityRegion = /^[\p{L}][\p{L}\p{M} .'-]*(?:,\s*[\p{L}][\p{L}\p{M} .'-]*){1,2}(?:\s\d{5}(?:-\d{4})?)?$/u.test(contactLine);
+  // The same words in the same order count, however they are spaced or punctuated: "Court,Fiction City" or "Court | Fiction City".
   const contactLinePattern = isStreetAddress || isCityRegion
-    ? new RegExp("(?<![\\p{L}\\p{N}])" + contactLine.split(/\s+/).map(escapeRegExp).join("\\s+") + "(?![\\p{L}\\p{N}])", "giu") : null;
+    ? new RegExp("(?<![\\p{L}\\p{N}])" + contactLine.split(CONTACT_LINE_GAP).filter(Boolean).map(escapeRegExp).join(CONTACT_LINE_GAP.source) + "(?![\\p{L}\\p{N}])", "giu") : null;
   const patterns = [...new Set(known.map(value => value.trim()).filter(Boolean))]
     .sort((a,b) => b.length - a.length)
     .map(value => new RegExp("(?<![\\p{L}\\p{N}])" + escapeRegExp(value) + "(?![\\p{L}\\p{N}])", "giu"));
@@ -125,10 +128,15 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
     return removeSensitive(value);
   }
 
+  function encodesContactLine(value: string): boolean {
+    if (!contactLinePattern) return false;
+    const decoded = decodePossibleDisclosure(value);
+    return decoded !== value && decoded.replace(contactLinePattern, "") !== decoded;
+  }
+
   /** Headlines and page titles are often contact lines, and both are repeated in the shared-link preview. */
   function heading(value: string): string {
-    const decoded = decodePossibleDisclosure(value);
-    if (contactLinePattern && decoded !== value && decoded.replace(contactLinePattern, "") !== decoded) return "";
+    if (encodesContactLine(value)) return "";
     let shown = text(value);
     if (!privacy.phone) shown = shown.replace(BARE_PHONE, "");
     if (contactLinePattern) shown = shown.replace(contactLinePattern, "");
@@ -149,7 +157,7 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
     })) as Resume;
     if (resume.basics.headline) copy.basics.headline = heading(resume.basics.headline);
     if (contactLinePattern) {
-      const prose = (value: string) => value.replace(contactLinePattern, "");
+      const prose = (value: string) => encodesContactLine(value) ? "" : value.replace(contactLinePattern, "");
       const optionalProse = (value: string | null) => value === null ? null : prose(value);
       copy.basics.availability = optionalProse(copy.basics.availability);
       copy.basics.summary = copy.basics.summary.map(prose);

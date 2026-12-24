@@ -106,6 +106,30 @@ describe("NEON-8 exported HTML sharing metadata & keyboard accessibility", () =>
     expect(unescape(renderSite(resume, { theme, privacy: { ...HIDDEN, location: true } }))).toContain(location);
   });
 
+  const ADDRESS = "123 Example Court, Fiction City, OH 45000";
+  const WRITTEN_AS = {
+    "without spaces after commas": "123 Example Court,Fiction City,OH 45000",
+    "without commas": "123 Example Court Fiction City OH 45000",
+    "with bars": "123 example court | Fiction City | OH 45000",
+    "URL-encoded": encodeURIComponent(ADDRESS),
+    "URL-encoded twice": encodeURIComponent(encodeURIComponent(ADDRESS)),
+  };
+  it.each(THEME_IDS.flatMap(theme => Object.entries(WRITTEN_AS).map(([how, written]) => [theme, how, written] as const)))(
+    "keeps a hidden address out of all prose in %s when it is written %s", (theme, _how, written) => {
+      const resume = structuredClone(parseResume(getSample("nurse").source).resume);
+      resume.basics.contact.location = ADDRESS;
+      resume.basics.headline = "ICU Nurse";
+      resume.basics.summary = [`Based at ${written}`, "Calm in a crisis."];
+      resume.basics.availability = `Available near ${written}`;
+      resume.experience[0]!.summary = `Worked from ${written}`;
+      resume.experience[0]!.highlights = [`Visited ${written}`, "Trained 12 new nurses."];
+      const html = unescape(renderSite(resume, { theme, privacy: HIDDEN }));
+      expect(html).not.toMatch(/example(?:\s|%(?:25)*20)*court|fiction|45000/i);
+      expect(html).toContain("Calm in a crisis.");
+      expect(html).toContain("Trained 12 new nurses.");
+      expect(unescape(renderSite(resume, { theme, privacy: { ...HIDDEN, location: true } }))).toContain(written);
+    });
+
   it("drops an encoded address, and leaves bare cities, employers and roles alone", () => {
     const resume = structuredClone(parseResume(getSample("nurse").source).resume);
     resume.basics.contact.location = "123 Example Court, Fiction City, OH 45000";

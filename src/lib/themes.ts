@@ -1,4 +1,4 @@
-export const THEME_IDS = ["minimal", "brutalist", "glass"] as const;
+export const THEME_IDS = ["minimal", "brutalist", "glass", "classic", "craft", "dossier"] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 
 /**
@@ -14,10 +14,10 @@ export interface ThemeDefinition {
   swatches: readonly [string, string, string];
   colorScheme: "light" | "dark";
   layout: {
-    hero: "editorial" | "blocks" | "spotlight";
-    experience: "rows" | "cards" | "timeline";
+    hero: "editorial" | "blocks" | "spotlight" | "letterhead" | "banner" | "dossier";
+    experience: "rows" | "cards" | "timeline" | "ledger" | "field" | "cv";
     projects: "list" | "grid";
-    skills: "definition" | "blocks" | "pills";
+    skills: "definition" | "blocks" | "pills" | "columns" | "chips";
   };
 }
 
@@ -48,6 +48,33 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
     swatches: ["#07070d", "#a78bfa", "#22d3ee"],
     colorScheme: "dark",
     layout: { hero: "spotlight", experience: "timeline", projects: "grid", skills: "pills" },
+  },
+  classic: {
+    id: "classic",
+    name: "Warm Classic",
+    shortName: "Classic",
+    description: "Centered letterhead on warm ivory paper with navy rules for health, teaching and office roles.",
+    swatches: ["#f8f5ef", "#1d4e89", "#1f5c4e"],
+    colorScheme: "light",
+    layout: { hero: "letterhead", experience: "ledger", projects: "grid", skills: "columns" },
+  },
+  craft: {
+    id: "craft",
+    name: "Workshop Slate",
+    shortName: "Craft",
+    description: "High-contrast stone canvas with terracotta and steel accents built for trades and hospitality.",
+    swatches: ["#f1efe9", "#9a3412", "#1e3a5f"],
+    colorScheme: "light",
+    layout: { hero: "banner", experience: "field", projects: "grid", skills: "chips" },
+  },
+  dossier: {
+    id: "dossier",
+    name: "Academic Dossier",
+    shortName: "Dossier",
+    description: "Dense archival CV layout with oxblood accents tailored to senior and academic careers.",
+    swatches: ["#fafaf8", "#7f1d1d", "#1e3a5f"],
+    colorScheme: "light",
+    layout: { hero: "dossier", experience: "cv", projects: "list", skills: "definition" },
   },
 };
 

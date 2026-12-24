@@ -2,7 +2,7 @@
 
 import { usePortfolioTheme } from "./theme-context";
 
-/** Decorative, theme-specific background layer: floating gradient orbs (Glass) or a rigid grid (Brutal). */
+/** Decorative, theme-specific background layer. */
 export function Backdrop() {
   const theme = usePortfolioTheme();
 
@@ -22,6 +22,33 @@ export function Backdrop() {
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(11_11_11/0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgb(11_11_11/0.07)_1px,transparent_1px)] bg-size-[40px_40px]"
+      />
+    );
+  }
+
+  if (theme.id === "classic") {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-64 bg-linear-to-b from-pf-subtle/70 to-transparent"
+      />
+    );
+  }
+
+  if (theme.id === "craft") {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(rgb(45_50_56/0.08)_1px,transparent_1px)] bg-size-[24px_24px]"
+      />
+    );
+  }
+
+  if (theme.id === "dossier") {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-1.5 bg-pf-accent"
       />
     );
   }

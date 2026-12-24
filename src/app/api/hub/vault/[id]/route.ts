@@ -1,11 +1,13 @@
 import { validateVaultLinkInput } from "@/lib/portal/validation";
 import { requireOwnerApiSession } from "@/lib/server/auth-guard";
 import { deleteVaultLink, updateVaultLink } from "@/lib/server/db/portal-store";
-import { ensureDatabaseConfigured, hubJson, parseJsonBody } from "../../_shared";
+import { ensureDatabaseConfigured, hubJson, parseJsonBody, rejectHubMutation } from "../../_shared";
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const guard = await requireOwnerApiSession();
   if (!guard.ok) return guard.response;
+  const rejected = rejectHubMutation(request);
+  if (rejected) return rejected;
 
   const dbUnavailable = ensureDatabaseConfigured();
   if (dbUnavailable) return dbUnavailable;
@@ -27,9 +29,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   return hubJson(updated);
 }
 
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
   const guard = await requireOwnerApiSession();
   if (!guard.ok) return guard.response;
+  const rejected = rejectHubMutation(request);
+  if (rejected) return rejected;
 
   const dbUnavailable = ensureDatabaseConfigured();
   if (dbUnavailable) return dbUnavailable;

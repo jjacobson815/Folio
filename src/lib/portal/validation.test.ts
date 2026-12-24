@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { THEME_IDS } from "@/lib/themes";
 import { FALLBACK_SHOWCASE_DATA } from "./fallback-seed";
 import {
   DEFAULT_HEADER_VISIBILITY,
@@ -245,13 +246,26 @@ describe("portal validation", () => {
     expect(badCategory.ok).toBe(false);
   });
 
-  it("validates publish settings theme, fontStyle, headerVisibility, and provides valid fallback seed", () => {
+  it("validates publish settings theme across all six themes, fontStyle, headerVisibility, and provides valid fallback seed", () => {
     expect(isFontStyleId("theme-default")).toBe(true);
     expect(isFontStyleId("editorial-serif")).toBe(true);
     expect(isFontStyleId("modern-sans")).toBe(true);
     expect(isFontStyleId("grotesk")).toBe(true);
     expect(isFontStyleId("mono")).toBe(true);
     expect(isFontStyleId("comic-sans")).toBe(false);
+
+    for (const defaultTheme of THEME_IDS) {
+      expect(
+        validatePublishSettingsInput({
+          publishedDocumentId: null,
+          defaultTheme,
+          fontStyle: "theme-default",
+          headerVisibility: DEFAULT_HEADER_VISIBILITY,
+          heroHeadline: "",
+          heroSubheadline: "",
+        }).ok,
+      ).toBe(true);
+    }
 
     const valid = validatePublishSettingsInput({
       publishedDocumentId: null,
@@ -280,16 +294,20 @@ describe("portal validation", () => {
       });
     }
 
-    expect(
-      validatePublishSettingsInput({
-        publishedDocumentId: null,
-        defaultTheme: "neon",
-        fontStyle: "theme-default",
-        headerVisibility: DEFAULT_HEADER_VISIBILITY,
-        heroHeadline: "",
-        heroSubheadline: "",
-      }).ok,
-    ).toBe(false);
+    const badTheme = validatePublishSettingsInput({
+      publishedDocumentId: null,
+      defaultTheme: "neon",
+      fontStyle: "theme-default",
+      headerVisibility: DEFAULT_HEADER_VISIBILITY,
+      heroHeadline: "",
+      heroSubheadline: "",
+    });
+    expect(badTheme.ok).toBe(false);
+    if (!badTheme.ok) {
+      expect(badTheme.error).toContain("classic");
+      expect(badTheme.error).toContain("craft");
+      expect(badTheme.error).toContain("dossier");
+    }
 
     expect(
       validatePublishSettingsInput({

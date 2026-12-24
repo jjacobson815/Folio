@@ -7,6 +7,7 @@ import { ExternalLink, Reveal, Section, Tag } from "@/components/portfolio/primi
 import { usePortfolioTheme } from "@/components/portfolio/theme-context";
 import type { PortalProject, ProjectStatus } from "@/lib/portal/types";
 import { isSafeHttpUrl } from "@/lib/portal/validation";
+import type { ThemeId } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
 const STATUS_LABELS: Record<ProjectStatus, string> = {
@@ -16,14 +17,17 @@ const STATUS_LABELS: Record<ProjectStatus, string> = {
   archived: "Archived",
 };
 
-function StatusPill({ status, brutal, glass }: { status: ProjectStatus; brutal: boolean; glass: boolean }) {
+function StatusPill({ status, themeId }: { status: ProjectStatus; themeId: ThemeId }) {
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider",
-        brutal && "border-2 border-pf-border bg-pf-accent font-pf-label font-bold text-pf-accent-fg",
-        glass && "rounded-full border border-white/15 bg-white/[0.06] text-pf-accent",
-        !brutal && !glass && "rounded-full border border-pf-border text-pf-muted",
+        themeId === "brutalist" && "border-2 border-pf-border bg-pf-accent font-pf-label font-bold text-pf-accent-fg",
+        themeId === "glass" && "rounded-full border border-white/15 bg-white/[0.06] text-pf-accent",
+        themeId === "minimal" && "rounded-full border border-pf-border text-pf-muted",
+        themeId === "classic" && "rounded-full border border-pf-border bg-pf-subtle text-pf-accent",
+        themeId === "craft" && "rounded-xs border border-pf-border bg-pf-subtle font-pf-label font-bold text-pf-fg",
+        themeId === "dossier" && "rounded-xs border border-pf-border bg-pf-subtle font-pf-label text-pf-accent",
       )}
     >
       {status === "live" ? (
@@ -59,7 +63,7 @@ export function ProjectsGrid({ projects, index = 3 }: { projects: PortalProject[
                   ? "transition-[translate,box-shadow,opacity] hover:-translate-x-1 hover:-translate-y-1 hover:shadow-pf-hover"
                   : glass
                     ? "transition-[translate,box-shadow,border-color,opacity] duration-300 hover:-translate-y-1 hover:border-white/20 hover:shadow-pf-hover"
-                    : "transition-[border-color,opacity] duration-300 hover:border-pf-fg/40",
+                    : "transition-[border-color,box-shadow,opacity] duration-300 hover:border-pf-accent/50 hover:shadow-pf-hover",
               )}
             >
               {glass ? (
@@ -71,7 +75,7 @@ export function ProjectsGrid({ projects, index = 3 }: { projects: PortalProject[
 
               <div className="relative flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <StatusPill status={project.status} brutal={brutal} glass={glass} />
+                  <StatusPill status={project.status} themeId={theme.id} />
                   {project.featured ? (
                     <span className="pf-label text-[11px] text-pf-muted">Featured</span>
                   ) : null}
@@ -86,7 +90,9 @@ export function ProjectsGrid({ projects, index = 3 }: { projects: PortalProject[
                     ? "font-pf-display text-2xl font-bold uppercase tracking-tight @3xl:text-3xl"
                     : glass
                       ? "text-xl font-semibold tracking-tight"
-                      : "font-pf-display text-2xl leading-tight @3xl:text-3xl",
+                      : theme.id === "craft"
+                        ? "font-pf-display text-2xl font-bold tracking-tight"
+                        : "font-pf-display text-2xl leading-tight @3xl:text-3xl",
                 )}
               >
                 {project.title}
@@ -116,7 +122,10 @@ export function ProjectsGrid({ projects, index = 3 }: { projects: PortalProject[
                       "inline-flex h-9 items-center gap-2 px-3.5 text-xs font-semibold transition-colors",
                       brutal && "border-2 border-pf-border bg-pf-fg font-pf-label uppercase text-pf-accent hover:bg-pf-accent hover:text-pf-accent-fg",
                       glass && "rounded-full bg-linear-to-r from-violet-400 to-cyan-400 text-[#0b0718] hover:opacity-90",
-                      !brutal && !glass && "rounded-full bg-pf-fg text-pf-bg hover:opacity-85",
+                      theme.id === "minimal" && "rounded-full bg-pf-fg text-pf-bg hover:opacity-85",
+                      theme.id === "classic" && "rounded-lg bg-pf-accent text-pf-accent-fg hover:opacity-90",
+                      theme.id === "craft" && "rounded-sm border-2 border-pf-accent bg-pf-accent font-pf-label uppercase text-pf-accent-fg hover:opacity-90",
+                      theme.id === "dossier" && "rounded-xs bg-pf-accent font-pf-label text-pf-accent-fg hover:opacity-90",
                     )}
                   >
                     <Play aria-hidden="true" className="size-3.5" />
@@ -131,7 +140,10 @@ export function ProjectsGrid({ projects, index = 3 }: { projects: PortalProject[
                         "inline-flex h-9 items-center gap-2 px-3 text-xs font-semibold transition-colors",
                         brutal && "border-2 border-pf-border bg-pf-card font-pf-label uppercase hover:bg-pf-fg hover:text-pf-accent",
                         glass && "rounded-full border border-white/10 bg-white/[0.04] text-pf-fg/80 hover:bg-white/[0.1] hover:text-white",
-                        !brutal && !glass && "rounded-full border border-pf-border text-pf-fg hover:bg-pf-fg/5",
+                        theme.id === "minimal" && "rounded-full border border-pf-border text-pf-fg hover:bg-pf-fg/5",
+                        theme.id === "classic" && "rounded-lg border border-pf-border bg-pf-subtle text-pf-accent hover:bg-pf-card",
+                        theme.id === "craft" && "rounded-sm border-2 border-pf-border bg-pf-subtle font-pf-label uppercase text-pf-fg hover:bg-pf-card",
+                        theme.id === "dossier" && "rounded-xs border border-pf-border bg-pf-card font-pf-label text-pf-fg hover:bg-pf-subtle",
                       )}
                     >
                       <ProfileIcon network="github" className="size-3.5" />

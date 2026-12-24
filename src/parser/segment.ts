@@ -125,7 +125,9 @@ export function segment(lines: readonly SourceLine[]): Outline {
       if (headingLike) {
         const exact = classifySectionTitle(line.text);
         const keyword = !exact && line.style !== null ? classifySectionTitle(line.text, { allowKeywords: true }) : null;
-        const guarded = keyword && (keyword.kind === "experience" || keyword.kind === "education") &&
+        const headingText = line.text.replace(/[:\s]+$/, "").trim();
+        const wholeHeading = /^(?:(?:clinical|driving|teaching|military & civilian|relevant industry|professional|related|additional|technical|selected)\s+experience|(?:education|training)\s+(?:&|and)\s+(?:education|training|qualifications|licensure|licenses|certifications))$/i.test(headingText);
+        const guarded = keyword && wholeHeading && (keyword.kind === "experience" || keyword.kind === "education") &&
           datedEntryFollows(keyword.kind) && active?.kind !== keyword.kind ? keyword : null;
         const match = exact ?? guarded;
         const acceptable = match && (line.style !== null || match.strength === "strong");

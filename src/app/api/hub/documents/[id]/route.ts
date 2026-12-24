@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { requireOwnerApiSession } from "@/lib/server/auth-guard";
 import { deleteDocument, getDocument, putDocument } from "@/lib/server/db/portal-store";
 import { sanitizeRecord } from "@/storage/documents";
-import { ensureDatabaseConfigured, hubJson, parseJsonBody } from "../../_shared";
+import { ensureDatabaseConfigured, hubJson, parseJsonBody, rejectHubMutation } from "../../_shared";
 
 const MAX_DOCUMENT_ID_LENGTH = 128;
 const MAX_DOCUMENT_LABEL_LENGTH = 200;
@@ -43,6 +43,8 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
   const guard = await requireOwnerApiSession();
   if (!guard.ok) return guard.response;
+  const rejected = rejectHubMutation(request);
+  if (rejected) return rejected;
 
   const dbUnavailable = ensureDatabaseConfigured();
   if (dbUnavailable) return dbUnavailable;
@@ -94,9 +96,11 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   return hubJson(record);
 }
 
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
   const guard = await requireOwnerApiSession();
   if (!guard.ok) return guard.response;
+  const rejected = rejectHubMutation(request);
+  if (rejected) return rejected;
 
   const dbUnavailable = ensureDatabaseConfigured();
   if (dbUnavailable) return dbUnavailable;

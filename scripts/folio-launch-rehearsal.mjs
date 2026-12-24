@@ -21,7 +21,7 @@ const fixture = JSON.stringify({
   projects: [{ name: "Replay Ledger", description: "Fictional replay tool", keywords: ["C#", "SQL"] }],
   skills: [{ name: "Languages", keywords: ["C#", "SQL"] }],
 });
-const themes = { minimal: "Minimalist Monochrome", brutalist: "Tech Neo-Brutalism", glass: "Glassmorphic Dark" };
+const themes = { minimal: "Minimalist Monochrome", brutalist: "Tech Neo-Brutalism", glass: "Glassmorphic Dark", classic: "Warm Classic", craft: "Workshop Slate", dossier: "Academic Dossier" };
 const env = {
   ...process.env,
   CI: "true", NEXT_TELEMETRY_DISABLED: "1", VERCEL: "0", VERCEL_ENV: "",
@@ -279,7 +279,7 @@ async function main() {
     files.push({ file, theme });
     console.log("PASS valid key exported " + theme);
   }
-  assert.deepEqual(attempts, ["invalid", "disabled", "valid", "valid", "valid"]);
+  assert.deepEqual(attempts, ["invalid", "disabled", ...Object.keys(themes).map(() => "valid")]);
   // Disconnect the browser network, then load each downloaded file from disk.
   await call("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
   for (const { file, theme } of files) {

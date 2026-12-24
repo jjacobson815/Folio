@@ -1,6 +1,8 @@
 import { classifySectionTitle } from "./sections";
-import { hasAnyDate, hasDateRange } from "./dates";
+import { isLocationLike } from "./contact";
+import { findDateRange, hasAnyDate, hasDateRange, removeDateText } from "./dates";
 import { isContentLine, type SourceLine } from "./lines";
+import { roleScore } from "./roles";
 import { extractBareUrls, wordCount, type InlineLink } from "./text";
 
 export interface EntryLine {
@@ -66,6 +68,25 @@ function nextContentLine(lines: readonly SourceLine[], index: number): SourceLin
   return null;
 }
 
+const TITLE_AT_EMPLOYER_RE = /^(.+?)\s+(?:at|@)\s+(\S.*)$/i;
+
+/** Whether two lines name the same employer, allowing a location after either one but not more of a name. */
+function sameEmployer(first: string, second: string): boolean {
+  const [short, long] = [first, second].map((name) => name.trim().toLowerCase()).toSorted((a, b) => a.length - b.length) as [string, string];
+  if (!short || !long.startsWith(short)) return false;
+  // Keep the original case, because a two-letter region must be capitals.
+  const rest = (first.trim().length > second.trim().length ? first : second).trim().slice(short.length);
+  return !rest || (/^\s*[,|(–—-]/.test(rest) && isLocationLike(rest.replace(/^[\s,|(–—-]+|[\s,|)]+$/g, "")));
+}
+
+/** The employer in a dated line that already names both: "Baker at Hill Bakery | 2016 - 2019". */
+function wholeHeaderEmployer(text: string): string | null {
+  const match = hasDateRange(text) ? TITLE_AT_EMPLOYER_RE.exec(text) : null;
+  if (!match || !roleScore(match[1]!)) return null;
+  const dates = findDateRange(match[2]!);
+  return (dates ? removeDateText(match[2]!, dates) : match[2]!).replace(/[\s,|(–—-]+$/, "");
+}
+
 function appendText(target: EntryLine, line: SourceLine) {
   target.text = `${target.text} ${line.text}`.trim();
   target.links = [...target.links, ...line.links];
@@ -84,6 +105,10 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
   let current: RawEntry | null = null;
   let currentHeadingLevel: number | null = null;
   let gap = false;
+  /** Indentation of the current entry's first line: its siblings start in the same column. */
+  let entryIndent = 0;
+  /** True while bullets without a printed marker are being collected. */
+  let glyphlessRun = false;
 
   /** True when the active entry's title came from a top-level bullet ("- **Nebula** — …"). */
   let startedByBullet = false;
@@ -91,6 +116,8 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
     const entry: RawEntry = { header: [toEntryLine(line)], body: [], bullets: [], line: line.number };
     entries.push(entry);
     current = entry;
+    entryIndent = line.indent;
+    glyphlessRun = false;
     currentHeadingLevel = line.kind === "heading" ? line.level : null;
     startedByBullet = line.kind === "bullet";
     return entry;
@@ -135,6 +162,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       } else {
         ensure(line).bullets.push(toEntryLine(line));
         placement = "bullet";
+        glyphlessRun = false;
       }
     } else {
       const text = line.text;
@@ -159,8 +187,21 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         }
         return false;
       };
+      const next = nextContentLine(lines, index);
+      const nextDatedHeader = next?.kind === "text" && hasDateRange(next.text);
+      const organization = /\b(?:inc|llc|ltd|limited|corp|corporation|company|co|group|hospital|schools?|university|college|logistics|services|systems|solutions|partners|agency|bank|clinic)\.?(?=\s*(?:$|[,|]))/i;
+      // A wrapped line can end in an organization word ("billing systems") or sit just above
+      // the next dated job. Headers start a new column-aligned line, and not in lowercase.
+      const wrapped = !gap && (placement === "bullet" || placement === "body") &&
+        (/^[a-z(&%$]/.test(text) || line.indent > entryIndent);
+      // "Baker at Hill Bakery | 2016 - 2019" is a whole header, so an undated line flush below a bullet
+      // and above it can only be that bullet's wrapped text, unless it is the same employer's own line.
+      const nextEmployer = !gap && placement === "bullet" && !hasAnyDate(text) ? wholeHeaderEmployer(next?.text ?? "") : null;
+      const aboveWholeHeader = nextEmployer !== null && !sameEmployer(nextEmployer, text);
+      const headerEvidence = !wrapped && !aboveWholeHeader && (hasDateRange(text) || Boolean(nextDatedHeader) ||
+        (!sentence && (organization.test(text) || /[,|]\s*[^,|]+,\s*[A-Z]{2}\s*$/.test(text))));
       const glyphless = mode === "experience" && !!active && headerHasDate(active) && !gap &&
-        !meta && action(text) && (line.indent >= 2 || placement === "bullet" || anotherAction());
+        !meta && !headerEvidence && action(text) && (line.indent >= 2 || placement === "bullet" || anotherAction());
 
       if (!active) {
         start(line);
@@ -171,10 +212,16 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       } else if (meta) {
         active.body.push(toEntryLine(line));
         placement = "meta";
-      } else if (glyphless) {
+      } else if (mode === "experience" && hasContent(active) && headerEvidence &&
+          (hasDateRange(text) || nextDatedHeader) && !sentence) {
+        start(line);
+        placement = "header";
+      } else if (glyphless || (glyphlessRun && !gap && placement === "bullet" && sentence && !isContinuation(line))) {
         active.bullets.push(toEntryLine(line));
         placement = "bullet";
-      } else if (!gap && placement === "bullet" && lastBullet && isContinuation(line)) {
+        glyphlessRun = true;
+      } else if (!gap && placement === "bullet" && lastBullet && (isContinuation(line) || aboveWholeHeader) &&
+          !(mode === "experience" && headerEvidence)) {
         appendText(lastBullet, line);
       } else if (!gap && placement === "body" && lastBody && (isContinuation(line) || sentence)) {
         if (isContinuation(line)) appendText(lastBody, line);

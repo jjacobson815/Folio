@@ -8,11 +8,14 @@ export function normalizedLicenseKey(input: unknown): string | null {
   return key && key.length <= 100 && !Array.from(key).some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) ? key : null;
 }
 
-export function licenseFailureMessage(reason: LicenseFailure): string {
+export type ClientLicenseFailure = LicenseFailure | "connection";
+
+export function licenseFailureMessage(reason: ClientLicenseFailure): string {
   switch (reason) {
-    case "invalid": return "That license key was not recognized. Copy the key exactly, including letter case, and try again.";
-    case "disabled": return "This license has been disabled or refunded. Use an active license.";
-    case "rate_limited": return "Too many attempts. Please wait a minute and try again.";
-    case "unavailable": return "License verification is temporarily unavailable. Your website has not been downloaded. Try again later.";
+    case "invalid": return "That license key was not recognized. Copy just the key from your purchase, exactly as issued, including letter case. Remove extra spaces around it and try again.";
+    case "disabled": return "This license has been disabled or refunded and cannot unlock a new download. If you did not expect that, contact support with your order reference.";
+    case "rate_limited": return "Too many attempts. Wait at least a minute, then try your key again. There is no need to buy again.";
+    case "connection": return "Could not connect to license verification. Check your internet connection, then try the same key again. You do not need to buy again.";
+    case "unavailable": return "License verification is temporarily unavailable. No new download has been authorized. Try again in a few minutes using the same key; do not buy again.";
   }
 }

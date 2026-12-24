@@ -4,6 +4,7 @@ import { hasTechnicalSkillMajority, skillCountLabel } from "../../parser/taxonom
 import { THEMES, isThemeId, type ThemeDefinition, type ThemeId } from "../../lib/themes";
 import { sitePrivacyFilter, type SiteAccent, type SitePrivacy } from "./site-options";
 import { siteStyles } from "./site-theme";
+import { safePortfolioHref } from "../../lib/portfolio-link";
 
 export interface SiteRenderOptions {
   /** Optional browser-tab title. All supplied text is escaped. */
@@ -30,30 +31,11 @@ function joinText(values: Array<string | null | undefined>): string {
   return values.filter(present).join(" · ");
 }
 
-/** Only explicit, non-obfuscated absolute URLs with an allowed scheme are clickable. */
-function safeHref(value: string): string | null {
-  const candidate = value.trim();
-  const containsControl = Array.from(candidate).some((character) => {
-    const code = character.charCodeAt(0);
-    return code <= 32 || code === 127 || /\s/.test(character);
-  });
-  if (!/^(?:https?:\/\/|mailto:|tel:)/i.test(candidate) || containsControl) return null;
-  try {
-    const parsed = new URL(candidate);
-    if (!["http:", "https:", "mailto:", "tel:"].includes(parsed.protocol)) return null;
-    if ((parsed.protocol === "http:" || parsed.protocol === "https:") && (!parsed.hostname || parsed.username || parsed.password)) return null;
-    if ((parsed.protocol === "mailto:" || parsed.protocol === "tel:") && (!parsed.pathname || /%0[ad]/i.test(candidate))) return null;
-    return parsed.href;
-  } catch {
-    return null;
-  }
-}
-
 /** Unsafe destinations stay visible as text. Navigating a safe link requires a click. */
 function link(label: string, destination: string | null): string {
   if (!present(destination)) return escapeHtml(label);
   const text = present(label) ? label : destination;
-  const href = safeHref(destination);
+  const href = safePortfolioHref(destination);
   if (href === null) return escapeHtml(text === destination ? text : `${text} (${destination})`);
   return `<a href="${escapeHtml(href)}" rel="noopener noreferrer">${escapeHtml(text)}</a>`;
 }
@@ -77,48 +59,64 @@ function item(titleMarkup: string, metadata: string, details: string): string {
 
 function experienceMarkup(entry: Resume["experience"][number], layout: ThemeDefinition["layout"]["experience"]): string {
   const role = escapeHtml(entry.role || entry.company);
-  const company = entry.company && entry.role ? "<p dir=\"auto\">" + link(entry.company, entry.url) + "</p>" :
-    entry.url ? "<p dir=\"auto\">" + link(entry.company || "Company website", entry.url) + "</p>" : "";
+  const company = entry.company && entry.role ? '<p dir="auto">' + link(entry.company, entry.url) + "</p>" :
+    entry.url ? '<p dir="auto">' + link(entry.company || "Company website", entry.url) + "</p>" : "";
   const dates = formatRange(entry.period);
   const details = paragraph(entry.summary) + list(entry.highlights) + paragraph(entry.technologies.join(" · "), true);
   const metadata = joinText([entry.location, entry.employmentType]);
   if (layout === "cards") {
     const heading = entry.company ? link(entry.company, entry.url) : role;
-    const roleLine = entry.company && entry.role ? '<p class="role-line" dir="auto">' + escapeHtml(entry.role) + '</p>' : "";
+    const roleLine = entry.company && entry.role ? '<p class="role-line" dir="auto">' + escapeHtml(entry.role) + "</p>" : "";
     return '<article class="entry exp-card"><div class="entry-heading"><h3 dir="auto">' + heading +
-      '</h3>' + (dates ? '<p class="entry-date" dir="auto">' + escapeHtml(dates) + '</p>' : '') +
-      '</div><div class="entry-content">' + roleLine + (entry.company ? "" : company) + paragraph(metadata,true) + details + '</div></article>';
+      "</h3>" + (dates ? '<p class="entry-date" dir="auto">' + escapeHtml(dates) + "</p>" : "") +
+      '</div><div class="entry-content">' + roleLine + (entry.company ? "" : company) + paragraph(metadata, true) + details + "</div></article>";
   }
   if (layout === "timeline") {
     return '<article class="entry exp-timeline"><div class="entry-content"><h3 dir="auto">' + role +
-      '</h3>' + company + paragraph(joinText([metadata,dates]),true) + details + '</div></article>';
+      "</h3>" + company + paragraph(joinText([metadata, dates]), true) + details + "</div></article>";
+  }
+  if (layout === "ledger") {
+    return '<article class="entry exp-ledger"><div class="entry-heading"><div><h3 dir="auto">' + role +
+      "</h3>" + company + "</div>" + (dates ? '<p class="entry-date" dir="auto">' + escapeHtml(dates) + "</p>" : "") +
+      '</div><div class="entry-content">' + paragraph(metadata, true) + details + "</div></article>";
+  }
+  if (layout === "field") {
+    return '<article class="entry exp-field"><p class="entry-date" dir="auto">' + escapeHtml(dates) +
+      '</p><div class="entry-content"><h3 dir="auto">' + role + "</h3>" + company + paragraph(metadata, true) + details + "</div></article>";
+  }
+  if (layout === "cv") {
+    return '<article class="entry exp-cv"><p class="entry-date" dir="auto">' + escapeHtml(dates) +
+      '</p><div class="entry-content"><h3 dir="auto">' + role + "</h3>" + company + paragraph(metadata, true) + details + "</div></article>";
   }
   return '<article class="entry exp-row"><p class="entry-date" dir="auto">' + escapeHtml(dates) +
-    '</p><div class="entry-content"><h3 dir="auto">' + role + '</h3>' + company + paragraph(metadata,true) + details + '</div></article>';
+    '</p><div class="entry-content"><h3 dir="auto">' + role + "</h3>" + company + paragraph(metadata, true) + details + "</div></article>";
 }
 
 function skillsMarkup(skills: Resume["skills"], layout: ThemeDefinition["layout"]["skills"]): string {
   const note = skills.some(group => group.inferred) ? paragraph("Inferred from experience and projects.", true) : "";
   if (layout === "definition") {
     return note + "<dl>" + skills.map(group => '<dt dir="auto">' + escapeHtml(group.category) +
-      '</dt><dd dir="auto">' + escapeHtml(group.items.join(", ")) + '</dd>').join("") + "</dl>";
+      '</dt><dd dir="auto">' + escapeHtml(group.items.join(", ")) + "</dd>").join("") + "</dl>";
   }
-  const className = layout === "blocks" ? "skill-block" : "skill-pill";
+  const className =
+    layout === "blocks" ? "skill-block" :
+    layout === "columns" ? "skill-column" :
+    layout === "chips" ? "skill-chip-card" : "skill-pill";
   return note + '<div class="skill-grid">' + skills.map(group => '<div class="' + className + '"><h3 dir="auto">' +
     escapeHtml(group.category) + '</h3><ul class="skill-tags">' + group.items.filter(present).map(value => '<li dir="auto">' +
-    escapeHtml(value) + '</li>').join("") + '</ul></div>').join("") + '</div>';
+    escapeHtml(value) + "</li>").join("") + "</ul></div>").join("") + "</div>";
 }
 
 function heroStats(stats: ResumeStats | undefined, technical: boolean): string {
   if (!stats) return "";
   const data: Array<[number | null, string, string]> = [
-    [stats.yearsOfExperience,"Years experience","+"],
-    [stats.roles,stats.roles === 1 ? "Role" : "Roles",""],
-    [stats.projects,stats.projects === 1 ? "Project" : "Projects",""],
-    [stats.technologies,skillCountLabel(technical, stats.technologies),""],
+    [stats.yearsOfExperience, "Years experience", "+"],
+    [stats.roles, stats.roles === 1 ? "Role" : "Roles", ""],
+    [stats.projects, stats.projects === 1 ? "Project" : "Projects", ""],
+    [stats.technologies, skillCountLabel(technical, stats.technologies), ""],
   ];
   const items = data.filter(([n]) => typeof n === "number" && Number.isFinite(n) && n > 0);
-  return items.length ? '<dl class="hero-stats">' + items.map(([value,label,suffix]) =>
+  return items.length ? '<dl class="hero-stats">' + items.map(([value, label, suffix]) =>
     "<div><dt>" + label + "</dt><dd>" + String(value) + suffix + "</dd></div>").join("") + "</dl>" : "";
 }
 
@@ -140,15 +138,20 @@ function nameFit(name: string): number {
 function heroMarkup(name: string, basics: Resume["basics"], contactLinks: string[], theme: ThemeDefinition, technical: boolean, stats?: ResumeStats): string {
   const contact = basics.contact;
   const eyebrow = joinText([basics.availability, contact.location]);
-  const identity = '<div class="hero-identity">' + (eyebrow ? '<p class="eyebrow" dir="auto">' + escapeHtml(eyebrow) + '</p>' : '') +
-    '<h1 dir="auto" style="--name-fit:' + nameFit(name) + '">' + escapeHtml(name) + '</h1>' +
-    (present(basics.headline) ? '<p class="headline" dir="auto">' + escapeHtml(basics.headline) + '</p>' : '') + '</div>';
-  const lead = present(basics.summary[0]) ? '<p class="lead" dir="auto">' + escapeHtml(basics.summary[0]) + '</p>' : '';
-  const links = contactLinks.length ? '<ul class="contact-list hero-links">' + contactLinks.slice(0,3).map(markup => '<li dir="auto">' + markup + '</li>').join("") + '</ul>' : '';
+  const identity = '<div class="hero-identity">' + (eyebrow && theme.layout.hero !== "banner" ? '<p class="eyebrow" dir="auto">' + escapeHtml(eyebrow) + "</p>" : "") +
+    '<h1 dir="auto" style="--name-fit:' + nameFit(name) + '">' + escapeHtml(name) + "</h1>" +
+    (present(basics.headline) ? '<p class="headline" dir="auto">' + escapeHtml(basics.headline) + "</p>" : "") + "</div>";
+  const lead = present(basics.summary[0]) ? '<p class="lead" dir="auto">' + escapeHtml(basics.summary[0]) + "</p>" : "";
+  const links = contactLinks.length ? '<ul class="contact-list hero-links">' + contactLinks.slice(0, 3).map(markup => '<li dir="auto">' + markup + "</li>").join("") + "</ul>" : "";
   const counts = heroStats(stats, technical);
-  return '<header class="hero hero-' + theme.layout.hero + '">' + (theme.layout.hero === "blocks"
-    ? '<div class="hero-block">' + identity + counts + '</div>' + lead + links
-    : identity + lead + links + counts) + '</header>';
+  if (theme.layout.hero === "blocks") {
+    return '<header class="hero hero-blocks"><div class="hero-block">' + identity + counts + "</div>" + lead + links + "</header>";
+  }
+  if (theme.layout.hero === "banner") {
+    const bar = eyebrow ? '<div class="hero-banner-bar" dir="auto">' + escapeHtml(eyebrow) + "</div>" : "";
+    return '<header class="hero hero-banner">' + bar + '<div class="hero-banner-grid">' + identity + counts + "</div>" + lead + links + "</header>";
+  }
+  return '<header class="hero hero-' + theme.layout.hero + '">' + identity + lead + links + counts + "</header>";
 }
 
 /** Render one self-contained, offline portfolio document in the selected design. */
@@ -169,11 +172,11 @@ export function renderSite(resume: Resume, options: SiteRenderOptions = {}): str
     escapeHtml(project.name),
     joinText([project.role, formatRange(project.period)]),
     paragraph(project.description) + list(project.highlights) + paragraph(project.technologies.join(" · "), true)
-      + (project.links.length ? '<ul class="contact-list">' + project.links.map(entry => '<li dir="auto">' + link(entry.label, entry.url) + '</li>').join("") + '</ul>' : ""),
+      + (project.links.length ? '<ul class="contact-list">' + project.links.map(entry => '<li dir="auto">' + link(entry.label, entry.url) + "</li>").join("") + "</ul>" : ""),
   )).join("");
   addSection("projects", theme.id === "brutalist" ? "Projects" : "Selected work",
-    projectItems && theme.layout.projects === "grid" ? '<div class="project-grid">' + projectItems + '</div>' : projectItems);
-  if (skills.length) addSection("skills", technical ? theme.layout.skills === "definition" ? "Toolkit" : "Tech stack" : "Skills", skillsMarkup(skills, theme.layout.skills));
+    projectItems && theme.layout.projects === "grid" ? '<div class="project-grid">' + projectItems + "</div>" : projectItems);
+  if (skills.length) addSection("skills", technical ? (theme.id === "minimal" ? "Toolkit" : "Tech stack") : "Skills", skillsMarkup(skills, theme.layout.skills));
 
   const credentialGroups: string[] = [];
   function addGroup(title: string, contents: string) {

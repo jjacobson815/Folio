@@ -1,7 +1,7 @@
 import { validateVaultLinkInput } from "@/lib/portal/validation";
 import { requireOwnerApiSession } from "@/lib/server/auth-guard";
 import { createVaultLink, listVaultLinks } from "@/lib/server/db/portal-store";
-import { ensureDatabaseConfigured, hubJson, parseJsonBody } from "../_shared";
+import { ensureDatabaseConfigured, hubJson, parseJsonBody, rejectHubMutation } from "../_shared";
 
 export async function GET() {
   const guard = await requireOwnerApiSession();
@@ -17,6 +17,8 @@ export async function GET() {
 export async function POST(request: Request) {
   const guard = await requireOwnerApiSession();
   if (!guard.ok) return guard.response;
+  const rejected = rejectHubMutation(request);
+  if (rejected) return rejected;
 
   const dbUnavailable = ensureDatabaseConfigured();
   if (dbUnavailable) return dbUnavailable;

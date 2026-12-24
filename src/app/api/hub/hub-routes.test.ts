@@ -427,3 +427,99 @@ describe("/api/hub/* route handlers", () => {
     expect(mockRevalidatePath).toHaveBeenCalledWith("/");
   });
 });
+
+describe("mutation request handling", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRequireOwnerApiSession.mockResolvedValue({ ok: true, githubId: "12345" });
+    mockIsDatabaseConfigured.mockReturnValue(true);
+  });
+  const context = { params: Promise.resolve({id:"invented"}) };
+  const mutations = [
+    ["POST", "/projects", postProject],
+    ["PATCH", "/projects/invented", (req:Request) => patchProject(req,context)],
+    ["DELETE", "/projects/invented", (req:Request) => deleteProjectRoute(req,context)],
+    ["PUT", "/documents/invented", (req:Request) => putDocumentById(req,context)],
+    ["DELETE", "/documents/invented", (req:Request) => deleteDocumentById(req,context)],
+    ["PUT", "/documents/active", putActiveDocument],
+    ["PATCH", "/publish", patchPublish],
+    ["POST", "/vault", postVault],
+    ["PATCH", "/vault/invented", (req:Request) => patchVault(req,context)],
+    ["DELETE", "/vault/invented", (req:Request) => deleteVaultRoute(req,context)],
+  ] as const;
+  it.each(mutations)("checks request origin for %s %s",async (method,path,handler) => {
+    for(const headers of [new Headers({"sec-fetch-site":"cross-site"}),new Headers({"sec-fetch-site":"same-site"}),new Headers({"origin":"https://other.example.test"}),new Headers({"origin":"null"})]){
+      const res=await handler(new Request("https://hub.example.test/api/hub"+path,{method,headers,body:method==="DELETE"?undefined:"{}"}));
+      expect(res.status).toBe(403);
+      expect(res.headers.get("cache-control")).toBe("no-store");
+    }
+    for(const mock of Object.values(mockPortalStore))expect(mock).not.toHaveBeenCalled();
+  });
+  it("accepts a same-origin legitimate request", async () => {
+    mockPortalStore.createProject.mockResolvedValue({ id:"invented", ...validProjectPayload});
+    const res=await postProject(new Request("https://hub.example.test/api/hub/projects",{method:"POST",headers:{"origin":"https://hub.example.test","sec-fetch-site":"same-origin","content-type":"application/json"},body:JSON.stringify(validProjectPayload)}));
+    expect(res.status).toBe(201);
+  });
+  it.each([true,false])("enforces the body byte limit for a multibyte payload (length header %s)",async withHeader=>{
+    const body=JSON.stringify({activeId:"é".repeat(300000)});
+    const headers:Record<string,string>={"content-type":"application/json"};
+    if(withHeader)headers["content-length"]=String(new TextEncoder().encode(body).byteLength);
+    const res=await putActiveDocument(new Request("https://hub.example.test/api/hub/documents/active",{method:"PUT",headers,body}));
+    expect(res.status).toBe(413);expect(mockPortalStore.setActiveDocumentId).not.toHaveBeenCalled();
+  });
+});
+
+import { POST as dispatchWorkflow } from "./workflows/dispatch/route";
+it("rejects an unrelated origin before dispatch setup", async () => {
+  vi.clearAllMocks();
+  mockRequireOwnerApiSession.mockResolvedValue({ok:true,githubId:"12345"});
+  vi.stubEnv("GITHUB_WORKFLOW_TOKEN","");
+  try {
+    const res=await dispatchWorkflow(new Request("https://hub.example.test/api/hub/workflows/dispatch",{method:"POST",headers:{origin:"https://other.example.test"},body:"{}"}));
+    expect(res.status).toBe(403);
+  }finally{vi.unstubAllEnvs()}
+});
+
+it("bounds actual stream bytes even when Content-Length understates them", async () => {
+  vi.clearAllMocks();
+  mockRequireOwnerApiSession.mockResolvedValue({ok:true,githubId:"12345"});
+  mockIsDatabaseConfigured.mockReturnValue(true);
+  const res=await putActiveDocument(new Request("https://hub.example.test/api/hub/documents/active",{method:"PUT",headers:{"content-type":"application/json","content-length":"10"},body:JSON.stringify({activeId:"é".repeat(300000)})}));
+  expect(res.status).toBe(413);
+  expect(mockPortalStore.setActiveDocumentId).not.toHaveBeenCalled();
+});
+
+
+it("uses the actual Host rather than Next's internal hostname", async () => {
+  vi.clearAllMocks();
+  mockRequireOwnerApiSession.mockResolvedValue({ok:true,githubId:"12345"});
+  mockIsDatabaseConfigured.mockReturnValue(false);
+  const url = "http://localhost:3000/api/hub/projects/invented";
+  const context = {params:Promise.resolve({id:"invented"})};
+  for (const [origin, expected] of [
+    ["http://127.0.0.1:3000",503],
+    ["http://localhost:3000",403],
+    ["https://127.0.0.1:3000",403],
+    ["http://127.0.0.1:3001",403],
+    ["null",403],
+  ] as const) {
+    const response = await deleteProjectRoute(new Request(url, {method:"DELETE", headers:{host:"127.0.0.1:3000",origin}}), context);
+    expect(response.status).toBe(expected);
+  }
+  const spoof = await deleteProjectRoute(new Request(url,{method:"DELETE",headers:{host:"127.0.0.1:3000","x-forwarded-host":"attacker.test",origin:"http://attacker.test"}}),context);
+  expect(spoof.status).toBe(403);
+});
+
+it("allows an empty DELETE stream while rejecting request body framing", async () => {
+  vi.clearAllMocks();
+  mockRequireOwnerApiSession.mockResolvedValue({ok:true,githubId:"12345"});
+  mockIsDatabaseConfigured.mockReturnValue(false);
+  const url="http://localhost/api/hub/projects/invented";
+  const context={params:Promise.resolve({id:"invented"})};
+  const empty=new Request(url,{method:"DELETE",body:"",headers:{"content-length":"0"}});
+  expect(empty.body).not.toBeNull();
+  expect((await deleteProjectRoute(empty,context)).status).toBe(503);
+  expect((await deleteProjectRoute(new Request(url,{method:"DELETE",body:"{}",headers:{"content-length":"2"}}),context)).status).toBe(400);
+  expect((await deleteProjectRoute(new Request(url,{method:"DELETE",headers:{"transfer-encoding":"chunked"}}),context)).status).toBe(400);
+  expect((await deleteProjectRoute(new Request(url,{method:"DELETE",headers:{"content-length":"600001"}}),context)).status).toBe(413);
+});

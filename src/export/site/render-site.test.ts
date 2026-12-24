@@ -360,3 +360,11 @@ describe.each(THEME_IDS)("D22 polish for %s", theme => {
     expect(hidden).not.toContain("mara@example.test");
   });
 });
+
+ it("renders simple contact destinations equally in downloaded sites", () => {
+  const resume=fixture();
+  resume.projects[0]!.links.push({kind:"link",label:"mail",url:"mailto:example@example.test?subject=Hi&bcc=other@example.test"});
+  const html=renderWebsite(resume);
+  expect(html).toContain('href="mailto:example@example.test"');
+  expect(html).not.toContain('bcc=');
+});

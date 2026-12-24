@@ -131,11 +131,11 @@ describe("importResumeFile", () => {
   });
 
   it("imports a .docx file even when browser omits MIME type", async () => {
-    const file = new File([minimalDocxBytes("Jeremiah Jacobson")], "Jeremiah Jacobson - Resume.docx", { type: "" });
+    const file = new File([minimalDocxBytes("Rowan Example")], "Rowan Example - Resume.docx", { type: "" });
     const result = await importResumeFile(INITIAL_IMPORT_STATE, file);
 
-    expect(result).toMatchObject({ status: "success", message: "Imported Jeremiah Jacobson - Resume.docx" });
-    expect(usePortfolioStore.getState().source).toContain("Jeremiah Jacobson");
+    expect(result).toMatchObject({ status: "success", message: "Imported Rowan Example - Resume.docx" });
+    expect(usePortfolioStore.getState().source).toContain("Rowan Example");
   });
 
   it("imports a .docx identified by MIME type", async () => {

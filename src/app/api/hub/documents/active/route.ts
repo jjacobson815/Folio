@@ -1,6 +1,6 @@
 import { requireOwnerApiSession } from "@/lib/server/auth-guard";
 import { getActiveDocumentId, setActiveDocumentId } from "@/lib/server/db/portal-store";
-import { ensureDatabaseConfigured, hubJson, parseJsonBody } from "../../_shared";
+import { ensureDatabaseConfigured, hubJson, parseJsonBody, rejectHubMutation } from "../../_shared";
 
 const MAX_DOCUMENT_ID_LENGTH = 128;
 
@@ -18,6 +18,8 @@ export async function GET() {
 export async function PUT(request: Request) {
   const guard = await requireOwnerApiSession();
   if (!guard.ok) return guard.response;
+  const rejected = rejectHubMutation(request);
+  if (rejected) return rejected;
 
   const dbUnavailable = ensureDatabaseConfigured();
   if (dbUnavailable) return dbUnavailable;

@@ -114,3 +114,37 @@ describe("D16 license and capacity edges", () => {
     expect(limiter.allow("c", 1000)).toBe(true);
   });
 });
+describe("request admission", () => {
+  it("bounds malformed requests per client without using shared capacity", async () => {
+    const verify = vi.fn<LicenseProvider["verify"]>(async () => ({ valid: true }));
+    const limiter = new LicenseAttemptLimiter(8, 120);
+    for (let i = 0; i < 121; i++) {
+      const response = await handleLicenseRequest(request({ invalid: true }), config({verify}, {limiter, client: "fictional-" + i}));
+      expect(response.status).toBe(400);
+    }
+    expect((await handleLicenseRequest(request({licenseKey: fakeKey}), config({verify}, {limiter, client: "buyer"}))).status).toBe(200);
+    for (let i=0;i<7;i++) expect((await handleLicenseRequest(request({invalid:true}), config({verify}, {limiter, client:"fictional-0"}))).status).toBe(400);
+    expect((await handleLicenseRequest(request({licenseKey:fakeKey}), config({verify}, {limiter, client:"fictional-0"}))).status).toBe(429);
+    expect(verify).toHaveBeenCalledTimes(1);
+  });
+  it("preserves the 120 valid-shape overall attempts and rejects further ones", async () => {
+    const verify = vi.fn<LicenseProvider["verify"]>(async () => ({ valid: true }));
+    const limiter = new LicenseAttemptLimiter();
+    for (let i = 0; i < 120; i++) {
+      expect((await handleLicenseRequest(request({licenseKey:fakeKey}), config({verify},{limiter,client:"buyer-"+i}))).status).toBe(200);
+    }
+    expect((await handleLicenseRequest(request({licenseKey:fakeKey}), config({verify},{limiter,client:"buyer-extra"}))).status).toBe(429);
+    expect(verify).toHaveBeenCalledTimes(120);
+  });
+});
+
+it("admits a mocked valid purchase while malformed requests are in flight", async () => {
+  const verify=vi.fn<LicenseProvider["verify"]>(async () => ({valid:true}));
+  const limiter=new LicenseAttemptLimiter();
+  const junk=Array.from({length:150},(_,i)=>handleLicenseRequest(request({junk:true}),config({verify},{limiter,client:"junk-"+i})));
+  const buyer=handleLicenseRequest(request({licenseKey:fakeKey}),config({verify},{limiter,client:"buyer"}));
+  const results=await Promise.all([...junk,buyer]);
+  expect(results.slice(0,-1).every(r=>r.status===400)).toBe(true);
+  expect(results.at(-1)?.status).toBe(200);
+  expect(verify).toHaveBeenCalledTimes(1);
+});

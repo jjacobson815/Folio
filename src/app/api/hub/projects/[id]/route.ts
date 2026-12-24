@@ -2,11 +2,13 @@ import { revalidatePath } from "next/cache";
 import { validateProjectInput } from "@/lib/portal/validation";
 import { requireOwnerApiSession } from "@/lib/server/auth-guard";
 import { deleteProject, updateProject } from "@/lib/server/db/portal-store";
-import { ensureDatabaseConfigured, hubJson, isUniqueConstraintError, parseJsonBody } from "../../_shared";
+import { ensureDatabaseConfigured, hubJson, isUniqueConstraintError, parseJsonBody, rejectHubMutation } from "../../_shared";
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const guard = await requireOwnerApiSession();
   if (!guard.ok) return guard.response;
+  const rejected = rejectHubMutation(request);
+  if (rejected) return rejected;
 
   const dbUnavailable = ensureDatabaseConfigured();
   if (dbUnavailable) return dbUnavailable;
@@ -36,9 +38,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   }
 }
 
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
   const guard = await requireOwnerApiSession();
   if (!guard.ok) return guard.response;
+  const rejected = rejectHubMutation(request);
+  if (rejected) return rejected;
 
   const dbUnavailable = ensureDatabaseConfigured();
   if (dbUnavailable) return dbUnavailable;

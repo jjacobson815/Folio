@@ -34,12 +34,14 @@ export function jobFields(job: WorkExperience): JobFields {
 
 const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const lineParts = (source: string) => source.match(/[^\r\n]*(?:\r\n|\r|\n|$)/g)?.filter(Boolean) ?? [];
+const physicalBlank = (line: string) => /^[ \t]*(?:\r\n|\r|\n)?$/.test(line);
 
 /** Use the parser's actual entry order and boundaries, not a substring search for a title.
  * Decline inferred sections, shared source lines, and ambiguous bullet/metadata ownership. */
 export function findJobEdits(source: string, result: ParseResult): JobEdit[] {
   if (result.format === "json" || result.detected.format === "json") return [];
   const lines = tokenize(normalizeSource(source));
+  const physicalLines = lineParts(source);
   const outline = segment(lines);
   if (outline.inferred) return [];
   const entries = outline.sections.filter(s => s.kind === "experience").flatMap(section =>
@@ -58,8 +60,16 @@ export function findJobEdits(source: string, result: ParseResult): JobEdit[] {
     if (!headerLast || firstLine <= section.line || entry.header[0]?.line !== firstLine) return [];
     const first = lines[firstLine - 1];
     if (!first || first.kind === "bullet" || first.style === "setext") return [];
-    // A header range must consist of real header tokens; never eat a separator, prose or section line.
-    if (entry.header.some((line, i) => line.line !== firstLine + i || line.links.length)) return [];
+    // Word paragraph spacing can leave actual blank physical lines between
+    // parser-owned header tokens. Retain only strictly ordered, unlinked
+    // anchors and prove all intervening lines are whitespace-only, not a
+    // section marker, separator, prose, or a normalized-away character.
+    if (entry.header.some((line, i) => line.links.length ||
+        (i > 0 && line.line <= entry.header[i - 1]!.line))) return [];
+    const headerAnchors = new Set(entry.header.map(line => line.line));
+    if (lines.slice(firstLine - 1, headerLast).some(line => !headerAnchors.has(line.number) &&
+        (line.kind !== "blank" || physicalLines[line.number - 1] === undefined ||
+          !physicalBlank(physicalLines[line.number - 1]!)))) return [];
     const next = entries.find(({ section: owner, entry: other }) => owner === section && other.line > firstLine);
     if (entries.some(({ entry: other }) => other !== entry && other.line === firstLine)) return [];
     const sectionEnd = section.lines.at(-1)?.number ?? headerLast;
@@ -124,7 +134,15 @@ export function rewriteJob(source: string, preference: FormatPreference, index: 
   if ((["role", "company", "location", "start", "end"] as const).some(key => requested[key] !== edit.fields[key])) {
     const date = [requested.start, requested.end].filter(Boolean).join(" – ");
     const header = [requested.role, requested.company, requested.location, old.employmentType, date].filter(Boolean).join(" | ");
-    replace(edit.firstLine, edit.headerLast, [edit.heading + header]);
+    const originalHeader = parts.slice(edit.firstLine - 1, edit.headerLast);
+    const retainedBlanks = originalHeader.filter(physicalBlank);
+    if (retainedBlanks.length) {
+      // Canonicalize only the owned header tokens. Keep every physical blank
+      // byte (including mixed line endings) in order, and leave the rest
+      // of the source untouched. The full reparse below remains mandatory.
+      const ending = originalHeader[0]!.match(/(?:\r\n|\r|\n)$/)?.[0] ?? "";
+      parts.splice(edit.firstLine - 1, originalHeader.length, edit.heading + header + ending, ...retainedBlanks);
+    } else replace(edit.firstLine, edit.headerLast, [edit.heading + header]);
   }
   const candidate = parts.join("");
   const after = parseResume(candidate, preference);

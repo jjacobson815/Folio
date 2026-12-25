@@ -47,9 +47,13 @@ async function inspect(label){
  const metrics=await ev('({dialog:(()=>{let d=document.querySelector("[role=dialog]");return d?{scroll:d.scrollWidth,client:d.clientWidth,left:d.getBoundingClientRect().left,right:d.getBoundingClientRect().right}:null})(),width:innerWidth,scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth,broken:[...document.querySelectorAll("button,input,select,textarea,a[href]")].filter(e=>e.getBoundingClientRect().width&&e.getBoundingClientRect().right>innerWidth+1).map(e=>({name:e.getAttribute("aria-label")||e.innerText||e.id,right:e.getBoundingClientRect().right})).slice(0,30),js:performance.getEntriesByType("resource").filter(r=>r.name.includes(".js")).map(r=>({name:r.name,encoded:r.encodedBodySize,transfer:r.transferSize}))})');
  const ax=(await c('Accessibility.getFullAXTree')).nodes.filter(n=>!n.ignored).map(n=>({role:n.role?.value,name:n.name?.value,props:n.properties?.filter(p=>['focusable','focused','live','atomic','modal'].includes(p.name))}));
  let axe=null;if(axePath){await ev(await readFile(axePath,'utf8'));axe=await ev('axe.run(document,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}}).then(r=>r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})))')}
- if(label==='editor-320-before'){
-   check(ax.some(n=>n.role==='button'&&n.name==='Example'),'mobile Example button has accessible name');
-   check(!ax.some(n=>n.role==='button'&&!n.name),'all visible editor buttons named');
+ if(label==='editor-320-before'||label==='editor-320-filled'){
+   check(ax.some(n=>n.role==='button'&&n.name==='Example'),label+' mobile Example button has accessible name');
+   check(!ax.some(n=>n.role==='button'&&!n.name),label+' all visible editor buttons named');
+ }
+ if(label==='editor-320-before')check(!ax.some(n=>n.role==='textbox'&&n.name==='Résumé source'),'covered text box hidden from assistive technology');
+ if(label==='editor-320-filled'){
+   check(ax.some(n=>n.role==='textbox'&&n.name==='Résumé source'),'open text box exposed to assistive technology');
    const contrast=await ev(`(()=>{const e=[...document.querySelectorAll('span')].find(x=>x.classList.contains('h-5')&&x.classList.contains('rounded-full'));if(!e)return 0;const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});function rgb(color){ctx.clearRect(0,0,1,1);ctx.fillStyle=color;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].map(v=>v/255)}function blend(a,b){return a.slice(0,3).map((v,i)=>v*a[3]+b[i]*(1-a[3])).concat(1)}let bg=[1,1,1,1], chain=[];for(let n=e;n;n=n.parentElement)chain.push(n);for(const n of chain.reverse())bg=blend(rgb(getComputedStyle(n).backgroundColor),bg);let fg=blend(rgb(getComputedStyle(e).color),bg);function lum(c){const f=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])}let a=lum(fg),b=lum(bg);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)})()`);
    console.log('BADGE CONTRAST',contrast);check(contrast>=4.5,'editor format badge contrast >= 4.5:1');
  }
@@ -92,8 +96,17 @@ try{
  check(true,'keyboard reaches synthetic checkout');
  await tabUntil(x=>x.tag==='A'&&x.name==='Return to Folio','checkout return');await key('Enter');
  phase='editor';await wait(()=>ev('!!document.querySelector("textarea")'),'/create ready');await inspect('editor-320-before');
- await tabUntil(x=>x.tag==='TEXTAREA','resume source');await key('a',2);await c('Input.insertText',{text:'Jane Example\njane@example.test\n\nEXPERIENCE\nDeveloper | Example Studio | 2020 - 2024\n- Built tools\n\nSKILLS\nC#, SQL'});
- await sleep(400);
+ // A first visit is empty: the keyboard route to typing is the "Paste my résumé" choice.
+ check(await ev('document.querySelector("textarea").value===""'),'first visit starts empty');
+ const beforePaste=trace.length;await tabUntil(x=>x.name.startsWith('Paste my résumé'),'paste choice');
+ check(!trace.slice(beforePaste).some(t=>t.x.tag==='TEXTAREA'),'covered text box is not a Tab stop');await key('Enter');
+ check((await focused()).id==='resume-source','Paste my résumé focuses the text box');
+ check(await ev('document.activeElement.value===""&&!document.querySelector("#start-heading")'),'choices close without typing into the text box');
+ await key('Tab');check((await focused()).id!=='resume-source'&&await ev('!!document.querySelector("#start-heading")'),'Tab leaves the empty text box and the choices return');
+ await tabUntil(x=>x.name.startsWith('Paste my résumé'),'paste choice again');await key('Space');
+ check((await focused()).id==='resume-source','Space also opens the text box');
+ await key('a',2);await c('Input.insertText',{text:'Jane Example\njane@example.test\n\nEXPERIENCE\nDeveloper | Example Studio | 2020 - 2024\n- Built tools\n\nSKILLS\nC#, SQL'});
+ await sleep(400);await inspect('editor-320-filled');
  await tabUntil(x=>x.name==='Export','export');await key('Enter');
  await wait(()=>ev('!!document.querySelector("[role=menuitem]")'),'dropdown');
  await key('ArrowDown');

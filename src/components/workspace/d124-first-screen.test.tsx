@@ -49,6 +49,13 @@ describe("D124 first screen", () => {
     expect(html).not.toContain("Example résumé — replace it with your own.");
   });
 
+  it("keeps the covered text box out of the Tab order and the accessibility tree", () => {
+    const textarea = (source: string) => renderEditor(source).match(/<textarea[^>]*>/)![0];
+    expect(textarea("")).toContain('tabindex="-1"');
+    expect(textarea("")).toContain('aria-hidden="true"');
+    expect(textarea(resume)).not.toMatch(/tabindex|aria-hidden/);
+  });
+
   it("gives way to any text, and to the example's own banner", () => {
     const own = renderEditor(resume);
     expect(own).not.toContain("Where is your résumé?");

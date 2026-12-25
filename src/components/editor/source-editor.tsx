@@ -135,8 +135,10 @@ export function SourceEditor({ onImport, isImporting = false, onPasteSource, onE
         id="resume-source"
         ref={textareaRef}
         value={source}
-        // Covered by the choices, so not a Tab stop; focusing it any other way uncovers it.
+        // Covered by the choices, so not a Tab stop and not announced; focusing it any other way uncovers it.
+        // Not `inert`: the choices, a page paste and the parse report all need to focus it.
         tabIndex={choosing ? -1 : undefined}
+        aria-hidden={choosing || undefined}
         onFocus={() => setWriting(true)}
         onBlur={(event) => {
           // Leaving the browser (to copy the résumé) also blurs, but keeps this the page's active element.

@@ -142,6 +142,49 @@ export function classifySectionTitle(title: string, options: { allowKeywords?: b
   return null;
 }
 
+/** Damerau–Levenshtein distance: insert, delete, replace, or swap two neighbouring letters. */
+function editDistance(a: string, b: string): number {
+  let beforeLast: number[] = [];
+  let last = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const same = a[i - 1] === b[j - 1];
+      let cost = Math.min(last[j]! + 1, row[j - 1]! + 1, last[j - 1]! + (same ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cost = Math.min(cost, beforeLast[j - 2]! + 1);
+      row.push(cost);
+    }
+    beforeLast = last;
+    last = row;
+  }
+  return last[b.length]!;
+}
+
+/** Same word with a typing slip: one edit from five letters, two from eight, or two swapped letters from four. */
+function isMisspelling(written: string, word: string): boolean {
+  if (written === word) return true;
+  // Singular and plural are both words, not slips.
+  if (written + "s" === word || word + "s" === written) return false;
+  if (word.length < 4 || Math.abs(written.length - word.length) > 2) return false;
+  const distance = editDistance(written, word);
+  if (word.length === 4) return distance === 1 && written.length === 4 && [...written].sort().join("") === [...word].sort().join("");
+  return distance <= (word.length >= 8 ? 2 : 1);
+}
+
+const FUZZY_TITLES = [...ALIAS_INDEX].filter(([, match]) => match.strength === "strong")
+  .map(([title, { kind }]) => ({ words: title.split(" "), kind }));
+
+/**
+ * The section kind of a known title written with a spelling slip ("Experiance", "Wrok Histroy").
+ * Only supporting evidence: the caller has to check that the content agrees.
+ */
+export function fuzzySectionTitle(title: string): KnownSectionKind | null {
+  const words = normalizeHeading(title).split(" ");
+  if (words.length > 4) return null;
+  return FUZZY_TITLES.find(known => known.words.length === words.length &&
+    known.words.every((word, i) => isMisspelling(words[i]!, word)))?.kind ?? null;
+}
+
 /** A known section title followed by a translated label in another script. */
 function bilingualSectionMatch(normalized: string): SectionMatch | undefined {
   const [primary = "", translated, ...rest] = normalized.split(/\s+\/\s+/);

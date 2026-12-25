@@ -109,7 +109,9 @@ export function isEmployerLocationLike(input: string): boolean {
 }
 
 function classifyLocation(input: string, disambiguateEmployer: boolean): boolean {
-  const text = stripLeadingSymbols(input).replace(/\((?:remote|hybrid|on-?site)\)/i, "").trim();
+  const text = stripLeadingSymbols(input).replace(/\((?:remote|hybrid|on-?site)\)/i, "")
+    // "Scranton, PA 18503": the ZIP code belongs to the place.
+    .replace(/^(.*,\s*[A-Z]{2})\s+\d{5}(?:-\d{4})?$/, "$1").trim();
   if (!text || text.length > 64 || /\d{3,}|@|https?:/i.test(text) || ROLE_HINT.test(text)) return false;
   if (/^(?:fully\s+)?(?:remote|hybrid|on-?site|worldwide|anywhere|distributed)\b/i.test(text) && wordCount(text) <= 5) return true;
   const lower = text.toLowerCase().replace(/\s*\/\s*remote$/i, "");
@@ -193,6 +195,21 @@ export interface ContactScan {
 
 const CHUNK_SPLIT = /\s+[|•·◦⋅∙]\s+|\s{3,}|\s+[–—]\s+|\s+\/\/\s+|\s*\|\s*/;
 
+/** "12 Elm St, Dayton, OH 45402" or "Dayton OH 45402", which only a contact line writes this way. */
+function isPostalAddress(text: string): boolean {
+  const match = /^(?:\d+[\p{L}\d .#'-]*,\s*)?(?:[\p{L}\d .#'-]+,\s*)?\p{L}[\p{L} .'-]+,?\s+([A-Z]{2})(\s+\d{5}(?:-\d{4})?)?$/u.exec(text);
+  return !!match && US_REGIONS.has(match[1]!) && (/^\d+\s.*,/.test(text) || !!match[2]);
+}
+
+/** "jo@site.dev - 555-010-2030 - Dayton, OH": a spaced hyphen separates fields when they are contact data. */
+function splitDashedContact(text: string): string {
+  const parts = text.split(/\s+-{1,2}\s+/);
+  if (parts.length < 2) return text;
+  const isContact = (part: string) => EMAIL_RE.exec(part)?.[0] === part || findPhone(part) === part || LABELED_RE.test(part) ||
+    isLocationLike(part) || isPostalAddress(part) || /^(?:https?:\/\/|www\.)\S+$|^[\w-]+(?:\.[\w-]+)+(?:\/\S*)?$/i.test(part);
+  return parts.filter(isContact).length >= 2 ? parts.join(" | ") : text;
+}
+
 function linkForChunk(chunk: string, links: readonly InlineLink[]): InlineLink | null {
   const lower = chunk.toLowerCase();
   return (
@@ -245,7 +262,7 @@ export function scanContactLines(lines: readonly SourceLine[], seed: ContactInfo
     const contactSeparated = contactEvidence
       ? rawColumns.replace(/\s*;\s*|\s+\/\s+|,\s*(?=(?:\+?\d|\()|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi, " | ")
       : rawColumns;
-    const chunks = contactSeparated.split(CHUNK_SPLIT).map((chunk) => stripLeadingSymbols(chunk)).filter(Boolean);
+    const chunks = (contactEvidence ? splitDashedContact(contactSeparated) : contactSeparated).split(CHUNK_SPLIT).map((chunk) => stripLeadingSymbols(chunk)).filter(Boolean);
     const rest: string[] = [];
 
     for (const rawChunk of chunks) {
@@ -288,6 +305,11 @@ export function scanContactLines(lines: readonly SourceLine[], seed: ContactInfo
       const link = linkForChunk(chunk, line.links);
       if (link) {
         addUrl(link.url);
+        continue;
+      }
+
+      if (isPostalAddress(chunk)) {
+        contact.location ??= chunk;
         continue;
       }
 

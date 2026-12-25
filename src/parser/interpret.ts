@@ -466,7 +466,7 @@ const DEGREE_RE =
 /** Bare abbreviations are matched case-sensitively so words like "be" or "me" never count as degrees. */
 const DEGREE_ABBREVIATION_RE = /(?<![A-Za-z])(?:BS|BA|MS|MA|BE|ME|BSc|MSc|BEng|MEng|MBA|PhD|BFA|MFA|BBA|BSN|ADN|MSN|DNP|AA|AAS|AAB|DPT|MOT|MSW|BSEd|BM|MLIS)(?![A-Za-z])/;
 
-function isDegree(text: string): boolean {
+export function isDegree(text: string): boolean {
   return DEGREE_RE.test(text) || DEGREE_ABBREVIATION_RE.test(text);
 }
 
@@ -478,7 +478,7 @@ const INSTITUTION_RE =
 const INSTITUTION_ACRONYM_RE = /\b(MIT|UCLA|UCSD|UCSB|UC Berkeley|UC Davis|NYU|CMU|ETH Zürich|ETH Zurich|ETH|EPFL|IIT\s?\w*|KTH|TU \w+|LSE|UBC|NUS|NTU|KAIST|UNSW|UW)\b/;
 const GPA_RE = /\b(?:GPA|grade|cgpa)\s*[:\-]?\s*([0-9]+(?:\.[0-9]+)?(?:\s*\/\s*[0-9]+(?:\.[0-9]+)?)?)/i;
 
-function looksLikeInstitution(text: string): boolean {
+export function looksLikeInstitution(text: string): boolean {
   return INSTITUTION_RE.test(text) || INSTITUTION_ACRONYM_RE.test(text);
 }
 

@@ -1,0 +1,47 @@
+name: D110 portable favicon launch rehearsal and native tabs (diagnostic only)
+on:
+  push:
+    branches: [dot/d110-r103-launch-diagnostic2]
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Assert exact parent source and diagnostic-only files
+        run: |
+          test "$(git rev-parse HEAD^)" = "67bbc59331d87cbf38fd82a8a7fc47802dab19f8"
+          test "$(git diff --name-only HEAD^ HEAD)" = "$(printf '%s\n' .github/workflows/d110-r103-launch-diagnostic.yml src/export/site/d110-diagnostic.tmp.test.ts tools/d110-tabcapture.sh tools/d110-tabcheck.mjs)"
+      - run: npm ci
+      - name: Unmodified launch rehearsal
+        run: node scripts/folio-launch-rehearsal.mjs
+        env:
+          FOLIO_REHEARSAL_BROWSER: /usr/bin/google-chrome
+          NEXT_TELEMETRY_DISABLED: 1
+      - name: Generate exact standalone files for six themes
+        run: |
+          export D110_OUTPUT="$RUNNER_TEMP/d110/export"
+          npm test -- src/export/site/d110-diagnostic.tmp.test.ts
+      - name: Native tab pictures at 1280x800 in light and dark
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb python3-pil fonts-noto-cjk fonts-noto-core
+          for mode in light dark; do
+            xvfb-run -a -s "-screen 0 1280x800x24" bash tools/d110-tabcapture.sh "$mode"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: D110-native-tab-evidence
+          path: ${{ runner.temp }}/d110
+          if-no-files-found: warn
+          retention-days: 7

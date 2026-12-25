@@ -232,7 +232,14 @@ export function scanContactLines(lines: readonly SourceLine[], seed: ContactInfo
     const contactEvidence = EMAIL_RE.test(line.text) || Boolean(findPhone(line.text));
     // Tokenization collapses tab/column whitespace; use raw text only on
     // contact-evidenced header lines, preserving commas inside City, Region.
-    const rawColumns = contactEvidence && /\S[ \t]{3,}\S/.test(line.raw)
+    // PDF text extraction sometimes represents visually separated columns
+    // with only two spaces. Accept those as separators only when the complete
+    // line consists of independently recognizable contact fields.
+    const tightParts = line.raw.trim().split(/[ \t]{2,}/).map(part => stripInlineMarkdown(part).text);
+    const tightContact = tightParts.length >= 2 && tightParts.some(part => EMAIL_RE.exec(part)?.[0] === part) &&
+      tightParts.some(part => findPhone(part) === part) &&
+      tightParts.every(part => EMAIL_RE.exec(part)?.[0] === part || findPhone(part) === part || isLocationLike(part));
+    const rawColumns = tightContact ? tightParts.join(" | ") : contactEvidence && /\S[ \t]{3,}\S/.test(line.raw)
       ? line.raw.trim().split(/[ \t]{3,}/).map(part => stripInlineMarkdown(part).text).join(" | ") : line.text;
     const contactSeparated = contactEvidence
       ? rawColumns.replace(/\s*;\s*|\s+\/\s+|,\s*(?=(?:\+?\d|\()|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi, " | ")

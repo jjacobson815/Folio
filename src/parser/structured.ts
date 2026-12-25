@@ -116,6 +116,8 @@ export function parseStructuredText(source: string): StructuredParse {
   const diagnostics: Diagnostic[] = [];
   const lines = tokenize(source);
   const outline = segment(lines);
+  const referenceHeading = lines.find(l => (l.kind === "text" || l.kind === "heading") &&
+    /^(?:(?:professional|personal|employment|work|character)\s+)?(?:references?|referees)(?:\s+available\s+upon\s+request)?\s*:?$/i.test(l.text));
   // A combined, explicitly named education/licenses section often finishes
   // with standalone certificates. Split only a recognized trailing run of
   // at least two after a dated academic qualification; never guess from prose.
@@ -204,12 +206,46 @@ export function parseStructuredText(source: string): StructuredParse {
     }
   }
 
+  // A contact-only footer can follow the final skills list. A separated
+  // line with a complete email, phone and recognizable location is not
+  // a skill; do not infer contact data from reference/prose lines.
+  const footerContact: SourceLine[] = [];
+  let rejectedFooter: SourceLine | undefined;
+  const lastSection = outline.sections.at(-1);
+  if (lastSection?.kind === "skills") {
+    const content = lastSection.lines.filter(l => l.kind !== "blank" && l.kind !== "rule");
+    const last = content.at(-1);
+    const previous = content.at(-2);
+    if (last?.kind === "text" && previous && last.number > previous.number + 1 && EMAIL_RE.test(last.text)) {
+      const footer = scanContactLines([last]);
+      const known = scanContactLines([...outline.header, ...byKind("contact").flatMap(contactLines)]).contact;
+      if (!footer.leftovers.length && footer.contact.email && footer.contact.phone && footer.contact.location) {
+        const sameEmail = known.email?.toLowerCase() === footer.contact.email.toLowerCase();
+        // An email-less header needs positive layout evidence: a genuine
+        // skills list before the footer, with no intervening heading/person.
+        const clearSkillsList = !known.email && /[,;|]/.test(previous.text) &&
+          content.slice(0, -1).every(l => l.kind !== "heading" &&
+            !looksLikeName(l.text, false) && !/^(?:professional |personal )?references?\b/i.test(l.text));
+        if ((!referenceHeading || referenceHeading.number > last.number) && (sameEmail || clearSkillsList)) {
+          footerContact.push(last);
+          lastSection.lines = lastSection.lines.filter(l => l !== last);
+        } else {
+          rejectedFooter = last;
+        }
+      }
+    }
+  }
+
   const headerSet = new Set(outline.header);
-  const scan = scanContactLines([...outline.header, ...byKind("contact").flatMap(contactLines)], emptyContact());
+  const scan = scanContactLines([...outline.header, ...byKind("contact").flatMap(contactLines), ...footerContact], emptyContact());
   const identity = resolveIdentity(scan, headerSet);
   const contact = scan.contact;
   if (!contact.email) {
-    const email = EMAIL_RE.exec(source);
+    // The legacy whole-document email fallback must not undo the footer
+    // ownership guard or take an email from an explicit references block.
+    const eligible = lines.filter(l => l !== rejectedFooter &&
+      (!referenceHeading || l.number < referenceHeading.number));
+    const email = EMAIL_RE.exec(eligible.map(l => l.raw).join("\n"));
     if (email) contact.email = email[0];
   }
 

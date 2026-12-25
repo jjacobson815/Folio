@@ -1,0 +1,562 @@
+[
+  {
+    "file": "01-single.docx",
+    "layout": "single",
+    "name": "Avery Example",
+    "email": "d93-01@example.test",
+    "phone": "(202) 555-0100",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Software Developer",
+        "company": "Fictional Slate Systems",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Junior Developer",
+        "company": "Fictional River Labs",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "Git"
+    ],
+    "degree": "BS in Computer Science",
+    "bullet": "Built internal test tools."
+  },
+  {
+    "file": "02-two-column.docx",
+    "layout": "two-column",
+    "name": "Jordan Example",
+    "email": "d93-02@example.test",
+    "phone": "(202) 555-0101",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Registered Nurse",
+        "company": "Fictional Fern Clinic",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Care Assistant",
+        "company": "Fictional Pine Center",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Wound care"
+    ],
+    "degree": "BS in Nursing",
+    "bullet": "Supported fictional patients."
+  },
+  {
+    "file": "03-table.docx",
+    "layout": "table",
+    "name": "Casey Example",
+    "email": "d93-03@example.test",
+    "phone": "(202) 555-0102",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Office Coordinator",
+        "company": "Fictional Cedar Office",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Administrative Assistant",
+        "company": "Fictional Ash Services",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Excel",
+      "QuickBooks",
+      "Calendar management"
+    ],
+    "degree": "Associate Degree in Business",
+    "bullet": "Organized fictional records."
+  },
+  {
+    "file": "04-text-box.docx",
+    "layout": "text-box",
+    "name": "Morgan Example",
+    "email": "d93-04@example.test",
+    "phone": "(202) 555-0103",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Teacher",
+        "company": "Fictional Oak School",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Teaching Assistant",
+        "company": "Fictional Birch Academy",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Lesson planning",
+      "Classroom management",
+      "Google Classroom"
+    ],
+    "degree": "BA in Education",
+    "bullet": "Prepared fictional lesson plans."
+  },
+  {
+    "file": "05-header.docx",
+    "layout": "header",
+    "name": "Riley Example",
+    "email": "d93-05@example.test",
+    "phone": "(202) 555-0104",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Software Developer",
+        "company": "Fictional Slate Systems",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Junior Developer",
+        "company": "Fictional River Labs",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "Git"
+    ],
+    "degree": "BS in Computer Science",
+    "bullet": "Built internal test tools."
+  },
+  {
+    "file": "06-footer.docx",
+    "layout": "footer",
+    "name": "Taylor Example",
+    "email": "d93-06@example.test",
+    "phone": "(202) 555-0105",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Registered Nurse",
+        "company": "Fictional Fern Clinic",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Care Assistant",
+        "company": "Fictional Pine Center",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Wound care"
+    ],
+    "degree": "BS in Nursing",
+    "bullet": "Supported fictional patients."
+  },
+  {
+    "file": "07-icons-right-dates.docx",
+    "layout": "icons-right-dates",
+    "name": "Cameron Example",
+    "email": "d93-07@example.test",
+    "phone": "(202) 555-0106",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Office Coordinator",
+        "company": "Fictional Cedar Office",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Administrative Assistant",
+        "company": "Fictional Ash Services",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Excel",
+      "QuickBooks",
+      "Calendar management"
+    ],
+    "degree": "Associate Degree in Business",
+    "bullet": "Organized fictional records."
+  },
+  {
+    "file": "08-two-pages.docx",
+    "layout": "two-pages",
+    "name": "Parker Example",
+    "email": "d93-08@example.test",
+    "phone": "(202) 555-0107",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Teacher",
+        "company": "Fictional Oak School",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Teaching Assistant",
+        "company": "Fictional Birch Academy",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Lesson planning",
+      "Classroom management",
+      "Google Classroom"
+    ],
+    "degree": "BA in Education",
+    "bullet": "Prepared fictional lesson plans."
+  },
+  {
+    "file": "09-single.pdf",
+    "layout": "single",
+    "name": "Quinn Example",
+    "email": "d93-09@example.test",
+    "phone": "(202) 555-0108",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Software Developer",
+        "company": "Fictional Slate Systems",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Junior Developer",
+        "company": "Fictional River Labs",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "Git"
+    ],
+    "degree": "BS in Computer Science",
+    "bullet": "Built internal test tools."
+  },
+  {
+    "file": "10-two-column.pdf",
+    "layout": "two-column",
+    "name": "Drew Example",
+    "email": "d93-10@example.test",
+    "phone": "(202) 555-0109",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Registered Nurse",
+        "company": "Fictional Fern Clinic",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Care Assistant",
+        "company": "Fictional Pine Center",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Wound care"
+    ],
+    "degree": "BS in Nursing",
+    "bullet": "Supported fictional patients."
+  },
+  {
+    "file": "11-table.pdf",
+    "layout": "table",
+    "name": "Robin Example",
+    "email": "d93-11@example.test",
+    "phone": "(202) 555-0110",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Office Coordinator",
+        "company": "Fictional Cedar Office",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Administrative Assistant",
+        "company": "Fictional Ash Services",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Excel",
+      "QuickBooks",
+      "Calendar management"
+    ],
+    "degree": "Associate Degree in Business",
+    "bullet": "Organized fictional records."
+  },
+  {
+    "file": "12-text-box.pdf",
+    "layout": "text-box",
+    "name": "Hayden Example",
+    "email": "d93-12@example.test",
+    "phone": "(202) 555-0111",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Teacher",
+        "company": "Fictional Oak School",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Teaching Assistant",
+        "company": "Fictional Birch Academy",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Lesson planning",
+      "Classroom management",
+      "Google Classroom"
+    ],
+    "degree": "BA in Education",
+    "bullet": "Prepared fictional lesson plans."
+  },
+  {
+    "file": "13-header.pdf",
+    "layout": "header",
+    "name": "Reese Example",
+    "email": "d93-13@example.test",
+    "phone": "(202) 555-0112",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Software Developer",
+        "company": "Fictional Slate Systems",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Junior Developer",
+        "company": "Fictional River Labs",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "Git"
+    ],
+    "degree": "BS in Computer Science",
+    "bullet": "Built internal test tools."
+  },
+  {
+    "file": "14-footer.pdf",
+    "layout": "footer",
+    "name": "Blair Example",
+    "email": "d93-14@example.test",
+    "phone": "(202) 555-0113",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Registered Nurse",
+        "company": "Fictional Fern Clinic",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Care Assistant",
+        "company": "Fictional Pine Center",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Patient care",
+      "Triage",
+      "Wound care"
+    ],
+    "degree": "BS in Nursing",
+    "bullet": "Supported fictional patients."
+  },
+  {
+    "file": "15-icons-right-dates.pdf",
+    "layout": "icons-right-dates",
+    "name": "Skyler Example",
+    "email": "d93-15@example.test",
+    "phone": "(202) 555-0114",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Office Coordinator",
+        "company": "Fictional Cedar Office",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Administrative Assistant",
+        "company": "Fictional Ash Services",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Excel",
+      "QuickBooks",
+      "Calendar management"
+    ],
+    "degree": "Associate Degree in Business",
+    "bullet": "Organized fictional records."
+  },
+  {
+    "file": "16-two-pages.pdf",
+    "layout": "two-pages",
+    "name": "Alex Example",
+    "email": "d93-16@example.test",
+    "phone": "(202) 555-0115",
+    "location": "Example City, OH",
+    "jobs": [
+      {
+        "role": "Teacher",
+        "company": "Fictional Oak School",
+        "start": 2021,
+        "end": 2024
+      },
+      {
+        "role": "Teaching Assistant",
+        "company": "Fictional Birch Academy",
+        "start": 2018,
+        "end": 2021
+      }
+    ],
+    "education": [
+      {
+        "institution": "Fictional College",
+        "year": 2018
+      }
+    ],
+    "skills": [
+      "Lesson planning",
+      "Classroom management",
+      "Google Classroom"
+    ],
+    "degree": "BA in Education",
+    "bullet": "Prepared fictional lesson plans."
+  }
+]

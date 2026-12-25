@@ -62,7 +62,7 @@ export const HOW_IT_WORKS_CONTENT = {
     },
     {
       question: "Is my résumé private?",
-      text: "Your résumé stays in your browser while you edit, preview and download. Your phone number is left out of the website unless you turn it on. We count steps, such as pressing Buy or Download or adding a first résumé, and the design you pick, but never your résumé text, name or license key.",
+      text: "Your résumé stays in your browser while you edit, preview and download. The phone contact field is hidden by default. Check the downloaded file for personal information before putting it online. We count steps, such as pressing Buy or Download or adding a first résumé, and the design you pick, but never your résumé text, name or license key.",
       link: { href: "/privacy", label: "Read the privacy note" },
     },
     {

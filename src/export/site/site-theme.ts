@@ -351,6 +351,11 @@ const PRINT_CSS = `
   body footer { margin-top:.5rem; padding:.45rem .5rem; }
   body footer > h2 { margin:.25rem 0 .35rem; }
   body footer .contact-list { margin:.25rem 0 0; gap:.25rem .65rem; }
+  /* The hero renders the first three entries of the same contact list.
+     Only that repeated footer prefix disappears on paper. Later links stay. */
+  body footer#contact > .contact-list > li:nth-child(-n+3) { display:none; }
+  body footer#contact:not(:has(> .contact-list > li:nth-child(4))) { display:none; }
+  body .hero-spotlight .hero-links { justify-content:flex-start; }
 }
 `;
 

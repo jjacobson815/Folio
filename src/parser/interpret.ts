@@ -2,7 +2,7 @@ import { isEmployerLocationLike, isLocationLike, US_STATE_NAMES } from "./contac
 import { findDateRange, removeDateText, type DateMatch } from "./dates";
 import { datedRoleColumn, explodeBulletEntries, groupEntries, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, type SourceLine } from "./lines";
-import { roleScore } from "./roles";
+import { hasRoleEnding, isWholeKnownRole, roleScore } from "./roles";
 import type { RawSection } from "./segment";
 import { isPortfolioExtraSectionTitle } from "./sections";
 import { canonicalizeSkill, detectTechnologies, groupByCategory, lookupTech, techRatio } from "./taxonomy";
@@ -157,6 +157,17 @@ function peelQualifier(part: string): { value: string; location: string | null; 
   return { value: part, location: null, type: null };
 }
 
+/** Prefer a unique whole recognized title over loose matches inside employers.
+ * A second plausible compound title remains ambiguous: preserve old scoring.
+ */
+function uniqueWholeRole(parts: readonly string[]): number | null {
+  const exact = parts.map((part, index) => isWholeKnownRole(part) ? index : -1).filter(index => index >= 0);
+  if (exact.length !== 1) return null;
+  const index = exact[0]!;
+  const competitor = parts.some((part, i) => i !== index && hasRoleEnding(part) && !looksLikeOrganization(part));
+  return competitor ? null : index;
+}
+
 function assignRoleAndCompany(parts: string[], datedComma: boolean): { role: string; company: string; unused?: string[] } {
   if (parts.length === 0) return { role: "", company: "" };
   if (parts.length === 1) {
@@ -165,6 +176,9 @@ function assignRoleAndCompany(parts: string[], datedComma: boolean): { role: str
     if (comma && !/^(inc|llc|ltd|corp|gmbh|co)\.?$/i.test((comma[2] ?? "").trim())) {
       const left = (comma[1] ?? "").trim();
       const right = (comma[2] ?? "").trim();
+      const whole = !right.includes(",") && roleScore(left) > 0 && roleScore(right) > 0
+        ? uniqueWholeRole([left, right]) : null;
+      if (whole !== null) return whole === 0 ? { role: left, company: right } : { role: right, company: left };
       // A two-part header whose date was on this same line is commonly "Title, Employer".
       // Keep company-first, suffix and location forms intact, and do not guess multi-comma entries.
       if (datedComma && !right.includes(",") && roleScore(left) > 0 && roleScore(right) > 0) {
@@ -185,7 +199,9 @@ function assignRoleAndCompany(parts: string[], datedComma: boolean): { role: str
   }
 
   const scored = parts.map((part, index) => ({ part, index, role: roleScore(part), company: companyScore(part) }));
-  const roleCandidate = [...scored].filter((entry) => entry.role > 0).sort((a, b) => b.role - a.role || a.index - b.index)[0];
+  const whole = uniqueWholeRole(parts);
+  const roleCandidate = whole !== null ? scored[whole] :
+    [...scored].filter((entry) => entry.role > 0).sort((a, b) => b.role - a.role || a.index - b.index)[0];
   if (roleCandidate) {
     const others = scored.filter((entry) => entry.index !== roleCandidate.index);
     const companyCandidate = others.toSorted((a, b) => b.company - a.company || a.index - b.index)[0];

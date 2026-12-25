@@ -9,3 +9,16 @@ const ORDINARY_TITLE = /^(?:(?:senior|junior|lead|head|assistant|warehouse|hotel
 export function roleScore(text: string): number {
   return (text.match(ROLE_WORDS) ?? []).length + (ORDINARY_TITLE.test(text.trim()) ? 2 : 0);
 }
+
+/** Exact title vocabulary is stronger than an occurrence inside an organization name. */
+export function isWholeKnownRole(text: string): boolean {
+  const value = text.trim();
+  return ORDINARY_TITLE.test(value) || (value.match(ROLE_WORDS) ?? []).some(word => word.length === value.length);
+}
+
+/** A longer phrase ending in a recognized role word may itself be a title. */
+export function hasRoleEnding(text: string): boolean {
+  const value = text.trim();
+  const last = (value.match(ROLE_WORDS) ?? []).at(-1);
+  return Boolean(last && value.toLowerCase().endsWith(last.toLowerCase()));
+}

@@ -38,6 +38,29 @@ const STATUS_LABELS: Record<MatchStatus, string> = {
   "not mentioned": "Not mentioned",
 };
 
+/** Keep a single live region mounted for the whole dialog so additional typing
+ * does not announce the same waiting message again. */
+export function ComparisonLoadNotice({ adText, ready, unavailable, onRetry }: {
+  adText: string;
+  ready: boolean;
+  unavailable: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="min-h-5">
+      <p role="status" aria-atomic="true" className="text-sm text-muted-foreground">
+        {adText.trim() && !ready && !unavailable ? "Getting the comparison ready" : null}
+      </p>
+      {unavailable ? (
+        <p role="alert" className="text-sm text-destructive">
+          The comparison could not load. Reloading the page can help. Your résumé stays saved in this browser.{" "}
+          <button type="button" className="font-medium underline underline-offset-2 focus-visible:outline-2" onClick={onRetry}>Try again</button>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function JobAdMatchPanel({ result }: { result: ParseResult }) {
   const activeDocumentId = usePortfolioStore((state) => state.activeDocumentId);
   const documents = usePortfolioStore((state) => state.documents);
@@ -70,6 +93,7 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
   const justCopiedRef = useRef(false);
   const textareaId = useId();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const openButton = useRef<HTMLButtonElement>(null);
   const goingToEditor = useRef(false);
   const copyInputId = useId();
@@ -171,7 +195,7 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
             if (!goingToEditor.current) openButton.current?.focus();
             goingToEditor.current = false;
           }}
-          className="flex max-h-[calc(100dvh-2rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0 print:hidden">
+          className="flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0 print:hidden sm:h-auto">
           <div className="shrink-0 space-y-2 border-b p-5">
             <DialogTitle>Compare your résumé with a job ad</DialogTitle>
             <DialogDescription>
@@ -187,12 +211,7 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
             </p>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-5">
-            {comparisonUnavailable ? (
-              <p role="alert" className="text-sm text-destructive">
-                The comparison could not load. <button type="button" className="font-medium underline underline-offset-2 focus-visible:outline-2" onClick={requestComparison}>Try again</button>
-              </p>
-            ) : null}
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-5 [scrollbar-gutter:stable]">
             <div className="grid gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor={textareaId} className="text-sm font-medium">
@@ -228,6 +247,7 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
                 </div>
               </div>
               <textarea
+                ref={textareaRef}
                 id={textareaId}
                 rows={6}
                 value={adText}
@@ -309,6 +329,13 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
                 ) : null}
               </div>
             ) : null}
+
+            <ComparisonLoadNotice
+              adText={adText}
+              ready={compare !== null}
+              unavailable={comparisonUnavailable}
+              onRetry={() => { textareaRef.current?.focus(); requestComparison(); }}
+            />
 
             {report ? (
               <section aria-label="Comparison results" className="space-y-3">

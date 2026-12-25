@@ -259,6 +259,154 @@ export function htmlToMarkdown(html: string): string {
 // DOCX extraction (Mammoth)
 // ---------------------------------------------------------------------------
 
+// Mammoth already ships with JSZip and xmldom. Use those same locked
+// dependencies, rather than adding an XML/ZIP package or sending the file away.
+const WORD_XML_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const OFFICE_REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const PACKAGE_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships";
+const DOCX_SUPPLEMENT_LIMIT = 512 * 1024;
+
+type StreamingZipObject = import("jszip").JSZipObject & {
+  internalStream(type: "uint8array"): import("jszip").JSZipStreamHelper<Uint8Array>;
+};
+
+/** Cap actual inflated bytes, not only the advertised ZIP size. A large
+ * supplementary part must never cause unbounded additional XML extraction. */
+function boundedDocxPart(entry: import("jszip").JSZipObject, limit: number): Promise<{ text: string; size: number }> {
+  return new Promise((resolve, reject) => {
+    const decoder = new TextDecoder();
+    const chunks: string[] = [];
+    let size = 0;
+    const stream = (entry as StreamingZipObject).internalStream("uint8array");
+    stream.on("data", data => {
+      size += data.byteLength;
+      if (size > limit) {
+        stream.pause();
+        reject(new Error("DOCX supplementary XML exceeds extraction limit"));
+        return;
+      }
+      chunks.push(decoder.decode(data, {stream:true}));
+    }).on("error", reject).on("end", () => {
+      chunks.push(decoder.decode());
+      resolve({text:chunks.join(""),size});
+    }).resume();
+  });
+}
+
+function wordPartParagraphs(doc: Document): string[] {
+  const lines: string[] = [];
+  for (const paragraph of Array.from(doc.getElementsByTagNameNS(WORD_XML_NS, "p"))) {
+    const pieces: string[] = [];
+    const fields: {page:boolean; result:boolean}[] = [];
+    let hadPageField = false;
+    const pageField = /\b(?:PAGE|NUMPAGES|SECTIONPAGES)\b/i;
+    function walk(node: Node) {
+      if (node.nodeType !== 1) return;
+      const el = node as Element;
+      const local = el.namespaceURI === WORD_XML_NS ? el.localName : "";
+      if (el !== paragraph && local === "p") return; // nested textbox paragraph is visited separately
+      if (local === "del" || local === "moveFrom") return;
+      if (local === "r" && el.getElementsByTagNameNS(WORD_XML_NS, "vanish").length) return;
+      if (local === "fldSimple" && pageField.test(el.getAttributeNS(WORD_XML_NS, "instr") ?? "")) {
+        hadPageField = true;
+        return;
+      }
+      if (local === "fldChar") {
+        const kind = el.getAttributeNS(WORD_XML_NS, "fldCharType");
+        if (kind === "begin") fields.push({page:false,result:false});
+        else if (kind === "separate" && fields.length) fields[fields.length-1]!.result=true;
+        else if (kind === "end") fields.pop();
+        return;
+      }
+      if (local === "instrText") {
+        if (fields.length && pageField.test(el.textContent ?? "")) {
+          fields[fields.length-1]!.page=true;
+          hadPageField = true;
+        }
+        return;
+      }
+      if (fields.some(field=>field.page&&field.result)) return;
+      if (local === "t") { pieces.push(el.textContent ?? ""); return; }
+      if (local === "tab") { pieces.push(" | "); return; }
+      if (local === "br" || local === "cr") { pieces.push("\n"); return; }
+      for (const child of Array.from(el.childNodes)) walk(child);
+    }
+    walk(paragraph);
+    for (const raw of pieces.join("").split("\n")) {
+      const visible = raw.trim();
+      // Cached field digits may be absent; suppress the bare "Page"/"Page of"
+      // prefix only when the paragraph actually contained a page field.
+      const withoutFieldLabel = hadPageField ? visible.replace(/(?:^|\s+)Page(?:\s+of)?$/i,"").trim() : visible;
+      const line = withoutFieldLabel.replace(/\s+Page\s+\d+(?:\s*(?:of|\/)\s*\d+)?\s*$/i,"").trim();
+      if (line && !/^(?:page\s*)?\d+(?:\s*(?:of|\/)\s*\d+)?$/i.test(line)) lines.push(line);
+    }
+  }
+  return lines;
+}
+
+async function addReferencedWordHeadersAndFooters(buffer: ArrayBuffer, body: string): Promise<string> {
+  // Use the existing file-size bound for supplemental scanning. A regular
+  // import can still succeed even if unusual supplementary XML is unreadable.
+  if (buffer.byteLength > 10 * 1024 * 1024) return body;
+  try {
+    const [{default:JSZip},{DOMParser}] = await Promise.all([import("jszip"),import("@xmldom/xmldom")]);
+    const zip = await JSZip.loadAsync(buffer);
+    if (!Object.keys(zip.files).some(name=>/^word\/(?:header|footer)[A-Za-z0-9_-]*\.xml$/.test(name))) return body;
+    async function part(name: string, limit: number) {
+      const entry = zip.file(name);
+      if (!entry || (entry.unsafeOriginalName && entry.unsafeOriginalName !== name)) return null;
+      const read = await boundedDocxPart(entry,limit);
+      if (/<!DOCTYPE|<!ENTITY/i.test(read.text)) throw new Error("Unsupported supplementary XML declaration");
+      const doc = new DOMParser({errorHandler:{warning:()=>{},error:()=>{throw new Error("Invalid XML");},fatalError:()=>{throw new Error("Invalid XML");}}}).parseFromString(read.text,"application/xml");
+      return {doc,size:read.size};
+    }
+
+    const main = await part("word/document.xml",10*1024*1024);
+    const rels = await part("word/_rels/document.xml.rels",256*1024);
+    if (!main || !rels) return body;
+    const relationships = Array.from(rels.doc.getElementsByTagNameNS(PACKAGE_REL_NS,"Relationship"));
+    const header: string[] = [], footer: string[] = [];
+    const seen = new Set<string>();
+    let remaining = DOCX_SUPPLEMENT_LIMIT;
+    for (const kind of ["header","footer"] as const) {
+      for (const ref of Array.from(main.doc.getElementsByTagNameNS(WORD_XML_NS,kind+"Reference"))) {
+        const id = ref.getAttributeNS(OFFICE_REL_NS,"id");
+        const relationship = relationships.find(r=>r.getAttribute("Id")===id &&
+          r.getAttribute("Type")===OFFICE_REL_NS+"/"+kind &&
+          (r.getAttribute("TargetMode") ?? "").toLowerCase()!=="external");
+        const target = relationship?.getAttribute("Target");
+        if (!target) continue;
+        // Ordinary OPC relative or absolute package paths only. Never follow
+        // external links, unreferenced parts, traversal or arbitrary ZIP files.
+        const name = target.startsWith("/") ? target.slice(1) : "word/"+target;
+        const allowed = new RegExp("^word/"+kind+"[A-Za-z0-9_-]*\\.xml$");
+        if (!allowed.test(name) || seen.has(name)) continue;
+        seen.add(name);
+        const xml = await part(name,remaining);
+        if (!xml) continue;
+        remaining -= xml.size;
+        (kind==="header"?header:footer).push(...wordPartParagraphs(xml.doc));
+      }
+    }
+
+    const canonical = (line:string) => line.replace(/^#+\s*/,"").replace(/\*\*|__/g,"").replace(/\s+/g," ").trim().toLowerCase();
+    const used = new Set(body.split("\n").map(canonical).filter(Boolean));
+    function unique(lines:string[]) {
+      return lines.filter(line=>{
+        const key=canonical(line);
+        if (!key || used.has(key)) return false;
+        used.add(key);
+        return true;
+      });
+    }
+    return [...unique(header),body,...unique(footer)].filter(Boolean).join("\n\n");
+  } catch {
+    // The original Mammoth body is still usable. Do not turn supplementary
+    // headers/footers into a new failure mode for old or oversized Word files.
+    return body;
+  }
+}
+
 /** Extracts structured Markdown text from a `.docx` ArrayBuffer entirely in the browser (or Node tests). */
 export async function extractTextFromDocx(buffer: ArrayBuffer): Promise<string> {
   if (buffer.byteLength === 0) return "";
@@ -279,7 +427,7 @@ export async function extractTextFromDocx(buffer: ArrayBuffer): Promise<string> 
       ],
       convertImage: mammoth.images.imgElement(async () => ({ src: "" })),
     });
-    return htmlToMarkdown(html);
+    return await addReferencedWordHeadersAndFooters(buffer, htmlToMarkdown(html));
   } catch (error) {
     if (error instanceof DocumentImportError) throw error;
     throw new DocumentImportError("corrupt", "Couldn't read DOCX document.");

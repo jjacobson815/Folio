@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 import { CircleAlert, CircleCheck, CircleX, Info, Lightbulb, RotateCcw, TriangleAlert, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { JobEdit } from "@/parser/job-edit";
 import type { EditJobControl } from "@/components/workspace/job-editor";
@@ -45,26 +45,37 @@ function StrengthRing({ score }: { score: number }) {
   );
 }
 
+/** Retain the replacement snapshot until explicitly resolved, but never silently replace newer work. */
 function UndoBanner() {
   const undo = usePortfolioStore((state) => state.undo);
+  const source = usePortfolioStore((state) => state.source);
+  const format = usePortfolioStore((state) => state.formatPreference);
   const undoReplace = usePortfolioStore((state) => state.undoReplace);
   const dismissUndo = usePortfolioStore((state) => state.dismissUndo);
-
-  useEffect(() => {
-    if (!undo) return;
-    const timer = window.setTimeout(dismissUndo, 10_000);
-    return () => window.clearTimeout(timer);
-  }, [undo, dismissUndo]);
+  const [confirm, setConfirm] = useState<{ snapshot: NonNullable<typeof undo>; source: string; format: typeof format } | null>(null);
 
   if (!undo) return null;
+  const newerEdits = source !== undo.after || format !== "auto";
+  const confirming = confirm?.snapshot === undo && confirm.source === source && confirm.format === format;
+  function restore() {
+    if (!undo) return;
+    if (newerEdits && !confirming) {
+      setConfirm({ snapshot: undo, source, format });
+      return;
+    }
+    undoReplace();
+    setConfirm(null);
+  }
+
   return (
-    <div role="status" className="flex h-10 items-center gap-2 border-b bg-brand/[0.07] px-3 text-xs transition-[opacity,translate] duration-300 starting:translate-y-1 starting:opacity-0 sm:px-4">
-      <span className="truncate font-medium">{undo.label}</span>
-      <button type="button" onClick={undoReplace} className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-brand hover:bg-brand/10 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
+    <div role="status" className="flex min-h-10 flex-wrap items-center gap-2 border-b bg-brand/[0.07] px-3 py-1 text-xs sm:px-4">
+      <span className="min-w-0 flex-1 font-medium">{confirming ? "Restore the previous résumé? This will replace your newer edits." : undo.label}</span>
+      <button type="button" onClick={restore} className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 font-semibold text-brand hover:bg-brand/10 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
         <RotateCcw aria-hidden="true" className="size-3.5" />
-        Undo
+        {confirming ? "Restore previous" : "Undo"}
       </button>
-      <button type="button" onClick={dismissUndo} aria-label="Dismiss" className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
+      {confirming ? <button type="button" onClick={() => setConfirm(null)} className="shrink-0 rounded-md p-1 underline focus-visible:ring-2 focus-visible:ring-ring">Keep edits</button> : null}
+      <button type="button" onClick={dismissUndo} aria-label="Dismiss undo" className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
         <X aria-hidden="true" className="size-3.5" />
       </button>
     </div>
@@ -96,17 +107,11 @@ function StorageNotice() {
 
 function ImportErrorBanner({ state }: { state: ImportState }) {
   const [dismissedAt, setDismissedAt] = useState(0);
-  useEffect(() => {
-    if (state.status !== "error") return;
-    const timer = window.setTimeout(() => setDismissedAt(state.at), 7000);
-    return () => window.clearTimeout(timer);
-  }, [state]);
-
   if (state.status !== "error" || state.at === dismissedAt) return null;
   return (
     <div role="alert" className="flex min-h-10 items-center gap-2 border-b bg-destructive/[0.07] px-3 py-2 text-xs text-destructive transition-opacity duration-300 starting:opacity-0 sm:px-4">
       <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" />
-      <span className="min-w-0 flex-1">{state.message}</span>
+      <span className="min-w-0 flex-1 break-words leading-relaxed">{state.message} {state.message && !/paste|upload|unlock|save it as/i.test(state.message) ? "Try another file or paste the résumé text here." : null}</span>
       <button type="button" onClick={() => setDismissedAt(state.at)} aria-label="Dismiss" className="rounded-md p-1 hover:bg-destructive/10">
         <X aria-hidden="true" className="size-3.5" />
       </button>
@@ -121,7 +126,7 @@ export function StatusBar({ result, importState, importReview, open, onOpenChang
   const suggestions = result.completeness.checks.filter((check) => !check.passed);
   const hasError = problems.some((diagnostic) => diagnostic.level === "error");
   const skillCount = result.resume.skills.reduce((total, group) => total + group.items.length, 0);
-  const StatusIcon = hasError ? CircleX : problems.length ? TriangleAlert : CircleCheck;
+  const StatusIcon = result.isEmpty ? Info : hasError ? CircleX : problems.length ? TriangleAlert : CircleCheck;
 
   return (
     <footer className="shrink-0 border-t bg-background/60 print:hidden">
@@ -135,7 +140,7 @@ export function StatusBar({ result, importState, importReview, open, onOpenChang
         aria-controls="parse-report"
         className="flex h-10 w-full items-center gap-2.5 px-3 text-left text-xs outline-none hover:bg-accent/50 focus-visible:bg-accent/60 sm:px-4"
       >
-        <StatusIcon aria-hidden="true" className={cn("size-3.5 shrink-0", hasError ? "text-destructive" : problems.length ? "text-warning" : "text-success")} />
+        <StatusIcon aria-hidden="true" className={cn("size-3.5 shrink-0", result.isEmpty ? "text-muted-foreground" : hasError ? "text-destructive" : problems.length ? "text-warning" : "text-success")} />
         <span className="truncate font-medium">
           {result.isEmpty ? "Waiting for input" : `Parsed as ${FORMAT_LABELS[result.format]}`}
           <span className="font-normal text-muted-foreground"> · {result.elapsedMs.toFixed(1)} ms</span>
@@ -159,7 +164,12 @@ export function StatusBar({ result, importState, importReview, open, onOpenChang
           <div className="max-h-60 space-y-4 overflow-y-auto px-3 pt-1 pb-4 text-xs scrollbar-thin sm:px-4">
             <section>
               <h3 className="mb-2 font-semibold text-muted-foreground">Parser report</h3>
-              {diagnostics.length ? (
+              {result.isEmpty ? (
+                <p className="flex items-center gap-2 px-2 text-muted-foreground">
+                  <Info aria-hidden="true" className="size-3.5" />
+                  Paste or import your résumé above to check its sections.
+                </p>
+              ) : diagnostics.length ? (
                 <ul className="space-y-1">
                   {diagnostics.map((diagnostic, index) => {
                     const { icon: Icon, className } = LEVEL_STYLES[diagnostic.level];

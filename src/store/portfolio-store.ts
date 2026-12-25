@@ -13,6 +13,8 @@ export type MobilePane = "editor" | "preview";
 export interface UndoSnapshot {
   documentId: string | null;
   source: string;
+  /** Exact source immediately after replacement; newer edits require a separate confirmation. */
+  after: string;
   formatPreference: FormatPreference;
   label: string;
   at: number;
@@ -102,8 +104,8 @@ export const usePortfolioStore = create<PortfolioStore>()((set, get) => ({
     // than discarding it: "clear, then load a sample" must still be able to bring the user's résumé back.
     const snapshot: UndoSnapshot | null =
       previous.trim() && previous !== source
-        ? { documentId: activeDocumentId, source: previous, formatPreference, label, at: Date.now() }
-        : undo && { ...undo, label, at: Date.now() };
+        ? { documentId: activeDocumentId, source: previous, after: source, formatPreference, label, at: Date.now() }
+        : undo && { ...undo, after: source, label, at: Date.now() };
     set({ source, formatPreference: "auto", undo: snapshot });
   },
   loadSample: (id) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ClipboardEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { addJob, emptyJob } from "@/parser/add-job";
@@ -23,6 +23,20 @@ export function matchesDocument(snapshot: Snapshot, source = snapshot.source) {
   return state.source === source && state.activeDocumentId === snapshot.documentId && state.formatPreference === snapshot.preference;
 }
 
+/** Newlines represent separate bullets; literal +, C++ and punctuation inside text stay untouched. */
+export function splitPastedBullets(raw: string): string[] {
+  return raw.split(/\r\n|\r|\n/)
+    .map(line => line.replace(/^\s*(?:[-*•▪◦‣–—]|\d+[.)])(?:\s+|$)/, "").trim())
+    .filter(Boolean);
+}
+export function mergePastedBullets(before: string, after: string, parts: string[]): string[] {
+  if (!parts.length) return [before + after];
+  const result = [...parts];
+  result[0] = before + result[0];
+  result[result.length - 1] = result[result.length - 1] + after;
+  return result;
+}
+
 const inputClass = "min-w-0 w-full rounded-md border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const fields = [["role", "Job title"], ["company", "Employer"], ["location", "Location"], ["start", "Start date"], ["end", "End date"]] as const;
 
@@ -36,6 +50,20 @@ export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onC
       const next = [...previous];
       [next[index], next[index + offset]] = [next[index + offset]!, next[index]!];
       return next;
+    });
+  }
+  function handleBulletPaste(event: ClipboardEvent<HTMLTextAreaElement>, bulletId: number) {
+    const raw = event.clipboardData.getData("text/plain");
+    if (!/[\r\n]/.test(raw)) return;
+    const parts = splitPastedBullets(raw);
+    if (parts.length < 2) return;
+    const field = event.currentTarget;
+    const merged = mergePastedBullets(field.value.slice(0, field.selectionStart), field.value.slice(field.selectionEnd), parts);
+    event.preventDefault();
+    const inserted = merged.slice(1).map(text => ({ id: nextId.current++, text }));
+    setBullets(old => {
+      const index = old.findIndex(b => b.id === bulletId);
+      return index < 0 ? old : [...old.slice(0, index), { id: bulletId, text: merged[0]! }, ...inserted, ...old.slice(index + 1)];
     });
   }
   function save() {
@@ -82,7 +110,7 @@ export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onC
               <div key={bullet.id} className="min-w-0 rounded-md border p-2">
                 <label className="grid gap-1 text-xs font-medium">
                   Bullet {index + 1}
-                  <textarea rows={2} className={inputClass} value={bullet.text}
+                  <textarea rows={2} className={inputClass} value={bullet.text} onPaste={event => handleBulletPaste(event, bullet.id)}
                     onChange={e => setBullets(old => old.map(b => b.id === bullet.id ? { ...b, text: e.target.value.replace(/[\r\n]+/g, " ") } : b))} />
                 </label>
                 <div className="mt-2 flex flex-wrap gap-1">

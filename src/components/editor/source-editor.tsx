@@ -47,7 +47,7 @@ function revealLine(textarea: HTMLTextAreaElement, lineNumber: number, cursor: "
   textarea.scrollTo({ top: Math.max(0, offset - textarea.clientHeight / 3), behavior: reduce ? "auto" : "smooth" });
 }
 
-export function SourceEditor({ onImport }: { onImport: (file: File) => void }) {
+export function SourceEditor({ onImport, onPasteSource, onEditSource }: { onImport: (file: File) => void; onPasteSource?: (source: string) => void; onEditSource?: (before: string, after: string) => void }) {
   const source = usePortfolioStore((state) => state.source);
   const setSource = usePortfolioStore((state) => state.setSource);
   const focusRequest = usePortfolioStore((state) => state.focusRequest);
@@ -98,7 +98,16 @@ export function SourceEditor({ onImport }: { onImport: (file: File) => void }) {
         id="resume-source"
         ref={textareaRef}
         value={source}
-        onChange={(event) => setSource(event.target.value)}
+        onPaste={(event) => {
+          const pasted = event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
+          if (!pasted.trim()) return;
+          const field = event.currentTarget;
+          onPasteSource?.(field.value.slice(0, field.selectionStart) + pasted + field.value.slice(field.selectionEnd));
+        }}
+        onChange={(event) => {
+          onEditSource?.(source, event.target.value);
+          setSource(event.target.value);
+        }}
         spellCheck={false}
         autoCapitalize="off"
         autoComplete="off"

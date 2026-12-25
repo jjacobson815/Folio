@@ -160,6 +160,11 @@ export function isPublicationSectionTitle(title: string): boolean {
   return /^(?:selected )?(?:publications(?:,? patents)?(?: & (?:whitepapers|white papers|patents))?|patents)$/.test(normalized);
 }
 
+/** Conventional non-paid sections, independent of their typography. */
+export function isPortfolioExtraSectionTitle(title: string): boolean {
+  return /^(?:hobbies|interests|volunteer(?:ing| experience| work)|military service|additional information|professional memberships|affiliations|availability|community involvement|activities)$/.test(normalizeHeading(title));
+}
+
 /** Familiar short custom section titles, which must not be mistaken for a credential code. */
 export function isShortCustomSectionTitle(title: string): boolean {
   return /^(?:clubs|other|goals|events|hobbies|interests|service|volunteer(?:ing| experience| work)?|military service|additional information|professional memberships|affiliations|memberships|availability|activities|references|community(?: involvement)?)$/.test(normalizeHeading(title));

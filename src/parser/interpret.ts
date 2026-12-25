@@ -242,6 +242,27 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
     }
   }
 
+  // A common résumé header writes organization, city, region, then title;
+  // pipe layouts sometimes place organization on its own side of the pipe.
+  // Require a validated explicit region and independently recognized title.
+  // Do not split arbitrary comma-containing business names.
+  const expanded = parts.flatMap(part => {
+    const pieces = part.split(/\s*,\s*/).map(value => value.trim());
+    const separateEmployer = pieces.length === 3 && parts.some(other => other !== part &&
+      !isLocationLike(other) && !employmentTypeOf(other));
+    if (pieces.length !== 4 && !separateEmployer) return [part];
+    const offset = pieces.length === 4 ? 1 : 0;
+    const city = pieces[offset]!, region = pieces[offset + 1]!, title = pieces[offset + 2]!;
+    const place = city + ", " + region;
+    if (!city || !title || !(/^[A-Z]{2}$/.test(region) || US_STATE_NAMES.has(region.toLowerCase())) ||
+        !isEmployerLocationLike(place) || (!isWholeKnownRole(title) && !hasRoleEnding(title)) ||
+        looksLikeOrganization(title)) return [part];
+    const employer = offset ? pieces[0]! : null;
+    if (offset && !employer) return [part];
+    return employer ? [employer, place, title] : [place, title];
+  });
+  parts.splice(0, parts.length, ...expanded);
+
   const remaining: string[] = [];
   for (const part of parts) {
     const type = employmentTypeOf(part);

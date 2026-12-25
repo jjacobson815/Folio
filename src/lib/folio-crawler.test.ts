@@ -32,10 +32,10 @@ describe("D19 exact telemetry routes", () => {
 });
 
 describe("D19 host-specific crawlers", () => {
-  it.each(["folio.example","FOLIO.EXAMPLE:443"])("only lists four canonical product URLs when enabled: %s", async host => {
+  it.each(["folio.example","FOLIO.EXAMPLE:443"])("only lists five canonical product URLs when enabled: %s", async host => {
     const robots=folioCrawlerResponse("robots",host,"folio.example","true");
     expect(robots.status).toBe(200);
-    expect(await robots.text()).toBe("User-agent: *\nDisallow: /\nAllow: /$\nAllow: /create$\nAllow: /refunds$\nAllow: /privacy$\nAllow: /_next/static/\nAllow: /folio/opengraph-image$\nAllow: /sitemap.xml$\nSitemap: https://folio.example/sitemap.xml\n");
+    expect(await robots.text()).toBe("User-agent: *\nDisallow: /\nAllow: /$\nAllow: /create$\nAllow: /refunds$\nAllow: /privacy$\nAllow: /how-it-works$\nAllow: /_next/static/\nAllow: /folio/opengraph-image$\nAllow: /sitemap.xml$\nSitemap: https://folio.example/sitemap.xml\n");
     expect(robots.headers.get("cache-control")).toContain("no-store");
     const sitemap=folioCrawlerResponse("sitemap",host,"folio.example","true");
     expect(sitemap.status).toBe(200);

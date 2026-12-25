@@ -1,4 +1,5 @@
 import { GUIDE_SLUGS, guidePaths } from "@/lib/folio-guides";
+import { HOW_IT_WORKS_PATH, howItWorksPaths } from "@/lib/folio-how-it-works";
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/server/auth";
 import { evaluateOwnerAccess } from "@/lib/server/auth-policy";
@@ -97,10 +98,10 @@ export function proxy(request: NextRequest) {
   // Let Next render its ordinary unmatched-route 404 there, rather than a
   // matched static guide page's empty notFound shell. Product-host denials
   // still use the existing direct 404 and never rewrite.
-  if (!productHost && (path === "/guides" || GUIDE_SLUGS.some(slug => path === "/guides/" + slug))) {
+  if (!productHost && (path === "/guides" || GUIDE_SLUGS.some(slug => path === "/guides/" + slug) || path === HOW_IT_WORKS_PATH)) {
     return NextResponse.rewrite(new URL("/__folio-guide-unavailable", request.url));
   }
-  const route = folioRoute(requestHost, configured, path, productTelemetryPaths, guidePaths());
+  const route = folioRoute(requestHost, configured, path, productTelemetryPaths, [...guidePaths(), ...howItWorksPaths()]);
   if (route.kind === "deny") return deniedProductRoute(request);
 
   if (route.kind === "redirect") {

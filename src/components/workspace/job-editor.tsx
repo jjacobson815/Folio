@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { addJob, emptyJob } from "@/parser/add-job";
-import { moveJobToExtra, rewriteJob, type JobEdit, type JobFields } from "@/parser/job-edit";
+import { moveJobToExtra, rewriteJob, type JobEdit, type JobEditResult, type JobFields } from "@/parser/job-edit";
 import { usePortfolioStore } from "@/store/portfolio-store";
 import type { FormatPreference } from "@/parser";
 
@@ -47,13 +47,58 @@ export function mergePastedBullets(before: string, after: string, parts: string[
 const inputClass = "min-w-0 w-full rounded-md border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const fields = [["role", "Job title"], ["company", "Employer"], ["location", "Location"], ["start", "Start date"], ["end", "End date"]] as const;
 
+interface JobPaintScheduler {
+  frame: (callback: FrameRequestCallback) => number;
+  cancelFrame: (id: number) => void;
+  defer: (callback: () => void) => number;
+  cancelDeferred: (id: number) => void;
+}
+
+/** Let the dialog paint before starting the independent reclassification check. */
+export function afterJobDialogPaint(callback: () => void, scheduler: JobPaintScheduler = {
+  frame: callback => window.requestAnimationFrame(callback),
+  cancelFrame: id => window.cancelAnimationFrame(id),
+  defer: callback => window.setTimeout(callback, 0),
+  cancelDeferred: id => window.clearTimeout(id),
+}): () => void {
+  let active = true;
+  let second: number | undefined;
+  let deferred: number | undefined;
+  const first = scheduler.frame(() => {
+    if (!active) return;
+    second = scheduler.frame(() => {
+      if (!active) return;
+      deferred = scheduler.defer(() => {
+        if (active) callback();
+      });
+    });
+  });
+  return () => {
+    active = false;
+    scheduler.cancelFrame(first);
+    if (second !== undefined) scheduler.cancelFrame(second);
+    if (deferred !== undefined) scheduler.cancelDeferred(deferred);
+  };
+}
+
 export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onClose: () => void; onSaved: (undo: JobUndo) => void }) {
   const [draft, setDraft] = useState<JobFields>(session.edit?.fields ?? emptyJob());
   const [error, setError] = useState("");
   const [bullets, setBullets] = useState(() => draft.highlights.map((text, id) => ({ id, text })));
   const nextId = useRef(bullets.length);
   const movedToExtra = useRef(false);
-  const reclassification = useMemo(() => session.edit ? moveJobToExtra(session.source, session.preference, session.edit.index) : null, [session]);
+  const [moveCheck, setMoveCheck] = useState<{ session: OpenJob; result: JobEditResult } | null>(null);
+  useEffect(() => {
+    if (!session.edit) return;
+    const index = session.edit.index;
+    return afterJobDialogPaint(() => {
+      const result = matchesDocument(session)
+        ? moveJobToExtra(session.source, session.preference, index)
+        : { ok: false as const, reason: "The résumé changed while this form was open. Close it and open the job again." };
+      setMoveCheck({ session, result });
+    });
+  }, [session]);
+  const reclassification = moveCheck?.session === session ? moveCheck.result : null;
   const dirty = Boolean(session.edit && JSON.stringify({...draft, highlights:bullets.map(b=>b.text)}) !== JSON.stringify(session.edit.fields));
   function move(index: number, offset: number) {
     setBullets(previous => {
@@ -148,6 +193,7 @@ export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onC
           {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
           </div>
           <div className="shrink-0 flex flex-wrap justify-end gap-2 border-t bg-popover p-4">
+            {session.edit && !reclassification ? <Button variant="outline" type="button" disabled aria-busy="true">Checking job…</Button> : null}
             {reclassification?.ok ? <Button variant="outline" type="button" disabled={dirty} onClick={notAJob}>This isn&apos;t a job</Button> : null}
             <Button variant="outline" type="button" onClick={onClose}>Cancel</Button>
             <Button variant="brand" type="submit">Save job</Button>

@@ -1,0 +1,27 @@
+name: d109 ROAD-103 launch rehearsal
+on:
+  push:
+    branches: [dot/d109-r103-launch-diagnostic]
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Assert exact reviewed source
+        run: |
+          test "$(git rev-parse HEAD^)" = "5997b5f1615c05483a6c84f53f6f63ef2351afe9"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/d109-r103-launch-diagnostic.yml"
+      - run: npm ci
+      - run: node scripts/folio-launch-rehearsal.mjs
+        env:
+          FOLIO_REHEARSAL_BROWSER: /usr/bin/google-chrome
+          NEXT_TELEMETRY_DISABLED: 1

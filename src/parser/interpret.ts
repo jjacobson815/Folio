@@ -105,7 +105,8 @@ function peelLocationSuffix(part: string): { value: string; location: string | n
 // complete date range. Do not strip durations from ordinary role/company names.
 const LINKEDIN_DURATION = /\s+·\s+((?:\d+\s+(?:yrs?|years?)(?:\s+\d+\s+(?:mos?|months?))?|\d+\s+(?:mos?|months?)))$/i;
 function withoutLinkedInDuration(text: string): string | null {
-  const duration = LINKEDIN_DURATION.exec(text);
+  const duration = LINKEDIN_DURATION.exec(text) ??
+    /\s+\((?:\d+\s+(?:yrs?|years?)(?:\s+\d+\s+(?:mos?|months?))?|\d+\s+(?:mos?|months?))\)$/.exec(text);
   if (!duration) return null;
   const prefix = text.slice(0, duration.index).trim();
   const found = findDateRange(prefix);
@@ -156,7 +157,7 @@ function peelQualifier(part: string): { value: string; location: string | null; 
   return { value: part, location: null, type: null };
 }
 
-function assignRoleAndCompany(parts: string[], datedComma: boolean): { role: string; company: string } {
+function assignRoleAndCompany(parts: string[], datedComma: boolean): { role: string; company: string; unused?: string[] } {
   if (parts.length === 0) return { role: "", company: "" };
   if (parts.length === 1) {
     const only = parts[0] ?? "";
@@ -188,14 +189,16 @@ function assignRoleAndCompany(parts: string[], datedComma: boolean): { role: str
   if (roleCandidate) {
     const others = scored.filter((entry) => entry.index !== roleCandidate.index);
     const companyCandidate = others.toSorted((a, b) => b.company - a.company || a.index - b.index)[0];
-    return { role: roleCandidate.part, company: companyCandidate?.part ?? "" };
+    return { role: roleCandidate.part, company: companyCandidate?.part ?? "",
+      unused: scored.filter(entry => entry !== roleCandidate && entry !== companyCandidate).map(entry => entry.part) };
   }
   const companyCandidate = scored.toSorted((a, b) => b.company - a.company || a.index - b.index)[0];
   if (companyCandidate && companyCandidate.company > 0) {
-    const role = scored.find((entry) => entry.index !== companyCandidate.index)?.part ?? "";
-    return { role, company: companyCandidate.part };
+    const role = scored.find((entry) => entry.index !== companyCandidate.index);
+    return { role: role?.part ?? "", company: companyCandidate.part,
+      unused: scored.filter(entry => entry !== role && entry !== companyCandidate).map(entry => entry.part) };
   }
-  return { role: parts[0] ?? "", company: parts[1] ?? "" };
+  return { role: parts[0] ?? "", company: parts[1] ?? "", unused: parts.slice(2) };
 }
 
 export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
@@ -299,6 +302,7 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
     }
   }
 
+  let unusedHeader: string[] = [];
   if (!role && !company) {
     const datedComma = entry.header.some(line => {
       const found = findDateRange(line.text);
@@ -309,16 +313,26 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
     const assigned = assignRoleAndCompany(remaining, datedComma);
     role = assigned.role;
     company = assigned.company;
+    unusedHeader = assigned.unused ?? [];
   } else if (!company && remaining.length) {
     company = remaining[0] ?? "";
+    unusedHeader = remaining.slice(1);
   } else if (!role && remaining.length) {
     role = remaining[0] ?? "";
+    unusedHeader = remaining.slice(1);
+  } else if (remaining.length > 1) {
+    unusedHeader = remaining.filter(part => part !== namedAt?.[0] && part !== role && part !== company);
   }
+  // Header splitting may yield extra pieces even on one physical line.
+  // Once title, employer, date and other metadata have been assigned, keep
+  // unassigned source text as narrative instead of silently discarding it.
+  unusedHeader = unusedHeader.filter(part => part !== role && part !== company);
 
   const narrative = entry.body.filter((line) => !META_LINE_RE.test(line.text) && !LINK_LINE_RE.test(line.text));
   const highlights = entry.bullets.filter((line) => !META_LINE_RE.test(line.text)).map((line) => line.text);
   const explicit = explicitTechnologies([...entry.body, ...entry.bullets]);
-  const summary = narrative.length ? toParagraphs(narrative.map((line) => line.text)).join(" ") : null;
+  const narrativeText = [...unusedHeader, ...narrative.map(line => line.text)];
+  const summary = narrativeText.length ? toParagraphs(narrativeText).join(" ") : null;
   const technologies = explicit.length ? explicit : detectTechnologies([summary ?? "", ...highlights].join("\n"), 8);
   const headerLink = entry.header.flatMap((line) => line.links).find((link) => !/^mailto:/i.test(link.url));
 
@@ -820,7 +834,13 @@ function recoverLinkedInGroups(entries: RawEntry[]): void {
 }
 
 export function interpretEntrySection(section: RawSection, mode: "experience" | "projects" | "education"): RawEntry[] {
-  const entries = explodeBulletEntries(groupEntries(section.lines, mode), mode);
+  const inspectWorkHeader = mode === "experience" ? (entry: RawEntry) => {
+    const job = interpretExperience({ ...entry, body: [], bullets: [] });
+    if (!job.role || !job.company || !job.period?.start || !job.period.end) return null;
+    return { acceptsField: (text: string) => splitParts(text).some(part =>
+      (!job.location && isLocationLike(part)) || (!job.employmentType && employmentTypeOf(part) !== null)) };
+  } : undefined;
+  const entries = explodeBulletEntries(groupEntries(section.lines, mode, inspectWorkHeader), mode);
   if (mode === "experience") {
     recoverLinkedInGroups(entries);
     // An employer on its own line can own a series of indented, column-dated

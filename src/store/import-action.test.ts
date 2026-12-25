@@ -201,7 +201,7 @@ describe("importResumeFile", () => {
       type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     });
     const result = await importResumeFile(INITIAL_IMPORT_STATE, file);
-    expect(result).toMatchObject({ status: "error", message: "“blank.docx” is empty." });
+    expect(result).toMatchObject({ status: "error", message: "“blank.docx” is empty. Open the original and paste its résumé text here." });
   });
 
   it("rejects unsupported file formats with a message listing supported types", async () => {
@@ -230,10 +230,10 @@ describe("importResumeFile", () => {
       type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     });
     const docxResult = await importResumeFile(INITIAL_IMPORT_STATE, badDocx);
-    expect(docxResult).toMatchObject({ status: "error", message: "Couldn't read “bad.docx”." });
+    expect(docxResult).toMatchObject({ status: "error", message: "Couldn't read “bad.docx”. Open the original in Word and save it as a new .docx, or paste its text here." });
 
     const badPdf = new File(["corrupt"], "bad.pdf", { type: "application/pdf" });
     const pdfResult = await importResumeFile(INITIAL_IMPORT_STATE, badPdf);
-    expect(pdfResult).toMatchObject({ status: "error", message: "Couldn't read “bad.pdf”." });
+    expect(pdfResult).toMatchObject({ status: "error", message: "Couldn't read “bad.pdf”. Open the original and save it as a new PDF, or paste its text here." });
   });
 });

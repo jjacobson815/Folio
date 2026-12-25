@@ -59,7 +59,7 @@ function HydratedWorkspace() {
   const editControl = useCallback((index: number) => {
     const edit = edits.find(job => job.index === index);
     if (isStale) return null;
-    if (!edit) return <span className="mt-2 block text-xs opacity-80 print:hidden">Edit the original résumé text to correct this entry; its exact lines could not be located safely.</span>;
+    if (!edit) return null;
     return <button type="button" className="mt-2 inline-flex rounded-md border border-current px-2 py-1 text-xs font-semibold underline-offset-2 hover:underline focus-visible:outline-2 print:hidden"
       aria-label={`Edit this job: ${edit.fields.role || edit.fields.company || "Job " + (index + 1)}`}
       onClick={event => {

@@ -66,7 +66,7 @@ const SECTION_ALIASES: Record<KnownSectionKind, { strong: readonly string[]; wea
   certifications: {
     strong: [
       "certifications", "certificates", "licenses & certifications", "licenses and certifications",
-      "certifications & licenses", "credentials", "courses & certifications", "professional certifications",
+      "certifications & licenses", "licenses & endorsements", "licences & endorsements", "credentials", "courses & certifications", "professional certifications",
     ],
     weak: ["licenses", "courses"],
   },

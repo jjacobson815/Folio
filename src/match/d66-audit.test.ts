@@ -305,6 +305,7 @@ it("preserves all 2662 previously reviewed comparison answers and expands only t
  expect(previous).toHaveLength(2662);
  // D71 corrects exactly two formerly Listed comparisons (Word/Excel and
  // Excel/PowerPoint versus a profile listing PowerPoint alone). Compared all
- // 2,662 rows: every other status, evidence and note is unchanged.
- expect(createHash("sha256").update(JSON.stringify(previous)).digest("hex")).toBe("0e6e2af6064a671d595683cad38428472620e7b52acf9f8b2721e155488b4f54");
+ // 2,662 rows: the integrated parser additionally orders 63 diploma/school
+ // evidence strings correctly. Every other status, evidence and note is unchanged.
+ expect(createHash("sha256").update(JSON.stringify(previous)).digest("hex")).toBe("34a5f018c5359cadc3eb039f8a797781d66fa594a2595206c626f717f5512c5c");
 }, 30000);

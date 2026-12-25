@@ -136,3 +136,41 @@ it("does not interpret a lower bound as a negation", () => {
 it("does not infer a manual transmission endorsement from a general CDL", () => {
   expect(match(cert("CDL Class A"),"Unrestricted manual transmission CDL preferred","cdl_general")?.status).not.toBe("shown");
 });
+
+describe("ROAD-88 specificity and positive-clause regressions", () => {
+  it.each([
+    ["EPA 608 Universal", "EPA 608 Type II required", "epa_608"],
+    ["EPA 608 Universal", "EPA 608 Type I and Type II required", "epa_608"],
+    ["EPA 608 Universal", "EPA 608 Type III required", "epa_608"],
+    ["IEPs", "IEP development required", "iep"],
+    ["IEP, Student Assessment", "IEPs required", "iep"],
+    ["IV starts", "IV start experience", "iv_therapy"],
+    ["Multimeters", "Multimeter testing preferred", "multimeter"],
+    ["Microsoft Office", "Microsoft Office (Word, Excel, Outlook)", "ms_office"],
+    ["MS Office", "MS Office (Word, Excel, Outlook)", "ms_office"],
+    ["Microsoft 365", "Microsoft 365 (Word, Excel, Outlook)", "ms_office"],
+  ])("preserves %s for %s", (listed, ad, key) => {
+    expect(match(skills(listed), ad, key)?.status).toBe("shown");
+  });
+  it.each([
+    ["No sponsorship, Excel experience preferred", "excel", true],
+    ["No experience necessary, CDL Class A required", "cdl_a", false],
+    ["No degree required, CDL Class A required", "cdl_a", false],
+  ] as const)("retains the positive clause in %s", (ad, key, optional) => {
+    const found = extractJobRequirements(ad).requirements;
+    expect(found.map(r => r.canonicalKey)).toContain(key);
+    expect(found.find(r => r.canonicalKey === key)?.optional).toBe(optional);
+    expect(found.some(r => r.category === "education" || r.category === "years")).toBe(false);
+  });
+  it("keeps the hyphenated OSHA qualification", () => {
+    expect(match(cert("OSHA-30 General Industry"), "OSHA 30-hour General Industry certification", "osha_30")?.status).toBe("shown");
+  });
+  it("keeps 504 plans different from IEPs and Office distinct from apps", () => {
+    expect(match(skills("504 Plans"), "IEP development required", "iep")?.status).not.toBe("shown");
+    expect(match(skills("Microsoft Office"), "Microsoft Word and Outlook required", "ms_office")?.status).not.toBe("shown");
+    expect(match(cert("EPA Type I"), "EPA 608 Universal required", "epa_608")?.status).not.toBe("shown");
+  });
+  it("does not convert a list under negation into an affirmative requirement", () => {
+    expect(extractJobRequirements("No prior Excel, Word or PowerPoint experience required").requirements).toHaveLength(0);
+  });
+});

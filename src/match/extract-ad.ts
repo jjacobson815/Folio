@@ -157,7 +157,7 @@ function splitClauses(sentence: string): string[] {
     // A leading exclusion may be followed by an independent positive clause.
     // Do not split ordinary "preferred but not required" qualification text.
     const contrast = /^no\s+/i.test(part)
-      ? part.replace(/\b(required|needed|necessary),\s+(?=(?:must|need to|you must|you will)\b)/gi, "$1; ")
+      ? part.replace(/^(no\s+(?:(?:[^,]+?\s+)?(?:required|needed|necessary)|(?:visa\s+)?sponsorship)),\s+(?=[^,]*(?:\b(?:required|needed|preferred|must|need to|you will)\b))/i, "$1; ")
           .split(/;\s+|,?\s+(?:but|however|yet)\s+(?=\S)/i)
       : [part];
     return contrast.flatMap(separatePay);

@@ -29,7 +29,8 @@ export function qualifySpecificity(match: RequirementMatch): RequirementMatch {
   switch (key) {
     case "epa_608": {
       const types = [/\bUniversal\b/i, /\bType\s+(?:I|1)\b/i, /\bType\s+(?:II|2)\b/i, /\bType\s+(?:III|3)\b/i];
-      covered = coversVariants(types);
+      // Universal is the explicit all-types EPA 608 credential.
+      covered = has(/\bEPA(?:\s+Section)?(?:\s+608)?\s+Universal\b/i) || coversVariants(types);
       break;
     }
     case "servsafe": {
@@ -80,14 +81,17 @@ export function qualifySpecificity(match: RequirementMatch): RequirementMatch {
     }
     case "ms_office": {
       const apps = [/\bOutlook\b/i, /\bWord\b/i, /\bPowerPoint\b/i, /\bExcel\b/i];
-      covered = coversVariants(apps);
+      // The suite row is about the named suite itself when the ad lists
+      // it explicitly; independent app rows (such as Excel) still require evidence.
+      const suite = /\b(?:(?:Microsoft|MS)\s+Office|Microsoft\s+365|Office\s+365)\b/i;
+      covered = (suite.test(ad) && has(suite)) || coversVariants(apps);
       break;
     }
     case "excel":
       covered = [/\bVLOOKUP\b/i, /\bSUMIF\b/i, /\bPivot\s*Tables?\b/i, /\bformulas?\b/i].every(needed);
       break;
     case "iep":
-      covered = [/\bIEP\b/i, /\b504\b/].every(needed);
+      covered = [/\b(?:IEPs?|individualized[- ]education[- ]programs?)\b/i, /\b504\b/].every(needed);
       break;
     case "differentiated_inst": {
       const standards = [/\bWIDA\b/i, /\bOELPA\b/i];

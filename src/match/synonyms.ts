@@ -601,7 +601,7 @@ export const TERM_CATALOG: readonly TermEntry[] = [
     key: "iv_therapy",
     label: "IV Therapy & Phlebotomy",
     category: "skill",
-    aliases: ["IV therapy", "IV insertion", "venipuncture", "phlebotomy", "IV starts"],
+    aliases: ["IV therapy", "IV insertion", "venipuncture", "phlebotomy", "IV start", "IV starts"],
   },
   {
     key: "triage",
@@ -755,7 +755,7 @@ export const TERM_CATALOG: readonly TermEntry[] = [
     key: "multimeter",
     label: "Electrical Diagnostics & Multimeters",
     category: "skill",
-    aliases: ["multimeter", "megohmmeter", "voltage testing", "electrical troubleshooting"],
+    aliases: ["multimeter", "multimeters", "megohmmeter", "voltage testing", "electrical troubleshooting"],
   },
   {
     key: "refrigerant",

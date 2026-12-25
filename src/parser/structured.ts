@@ -13,7 +13,8 @@ import {
   interpretSkills,
   interpretSummary,
 } from "./interpret";
-import { tokenize, type SourceLine } from "./lines";
+import { isKnownShortCredentialCode, tokenize, type SourceLine } from "./lines";
+import { findDateRange } from "./dates";
 import { segment, type RawSection } from "./segment";
 import { SECTION_TITLES } from "./sections";
 import { titleCase, wordCount } from "./text";
@@ -115,6 +116,22 @@ export function parseStructuredText(source: string): StructuredParse {
   const diagnostics: Diagnostic[] = [];
   const lines = tokenize(source);
   const outline = segment(lines);
+  // A combined, explicitly named education/licenses section often finishes
+  // with standalone certificates. Split only a recognized trailing run of
+  // at least two after a dated academic qualification; never guess from prose.
+  for (let i = 0; i < outline.sections.length; i++) {
+    const section = outline.sections[i]!;
+    if (section.kind !== "education" || !/^education\s+(?:&|and)\s+licen[cs]es$/i.test(section.title)) continue;
+    const content = section.lines.filter(l => l.kind !== "blank" && l.kind !== "rule");
+    let boundary = content.length;
+    while (boundary > 0 && isKnownShortCredentialCode(content[boundary - 1]!.text)) boundary--;
+    const first = content[boundary];
+    if (!first || content.length - boundary < 2 ||
+        !content.slice(0, boundary).some(l => findDateRange(l.text))) continue;
+    const credentials = section.lines.filter(l => l.number >= first.number);
+    section.lines = section.lines.filter(l => l.number < first.number);
+    outline.sections.splice(++i, 0, { kind: "certifications", title: "Certifications", level: section.level, line: first.number, lines: credentials });
+  }
   // LinkedIn PDF pastes can put the Contact/Skills/Certifications sidebar
   // before the visible identity. Recover only a trailing name/headline/city
   // triplet that matches the explicitly supplied email, not a credential.
@@ -125,8 +142,25 @@ export function parseStructuredText(source: string): StructuredParse {
     const local = canonicalIdentity(contactEmail?.split("@")[0] ?? "");
     if (local) for (let i = 0; i + 1 < outline.sections.length; i++) {
       const section = outline.sections[i]!;
-      if (section.kind !== "certifications" || !["summary", "experience"].includes(outline.sections[i+1]!.kind)) continue;
+      const next = outline.sections[i+1]!;
+      if (!["summary", "experience"].includes(next.kind)) continue;
       const content = section.lines.filter(l => l.kind !== "blank" && l.kind !== "rule");
+      // Some two-column exports finish a skills sidebar before the visually
+      // separate name/headline. The exact email local part and physical gap
+      // identify those two written lines, not a guessed identity.
+      if (section.kind === "skills" && next.kind === "experience") {
+        const [name, headline] = content.slice(-2);
+        const previous = content.at(-3);
+        if (previous && name && headline && name.number > previous.number + 1 &&
+            headline.number === name.number + 1 && next.line > headline.number + 1 &&
+            explicitName(name.text, false) && canonicalIdentity(name.text) === local &&
+            !isProse(headline.text) && wordCount(headline.text) <= 16) {
+          outline.header.push(name, headline);
+          section.lines = section.lines.filter(l => l !== name && l !== headline);
+          break;
+        }
+      }
+      if (section.kind !== "certifications") continue;
       const [name, headline, location] = content.slice(-3);
       if (name && headline && location && explicitName(name.text, false) && canonicalIdentity(name.text) === local &&
           isLocationLike(location.text) && !isProse(headline.text)) {

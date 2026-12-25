@@ -104,6 +104,12 @@ describe("contact details written the way people type them", () => {
     expect(shown(parsed("jane@example.test", line))).not.toMatch(/example(?!\w)|other\.person/i);
   });
 
+  it.each(["Email the team at Example.\nExcel and training", "Reach new clients @ Example.\nTest plans written"])("keeps %j", (line) => {
+    const words = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+    const resume = parsed("jane@example.test", line);
+    expect(words(shown(resume))).toContain(line.split("\n")[0]);
+  });
+
   it.each([
     ["1420 Maple Street, Columbus, OH 43215", "Studio at 1420 Maple St."],
     ["1420 Maple St, Columbus, OH 43215", "Home: 1420 Maple\nStreet, Columbus, OH 43215"],

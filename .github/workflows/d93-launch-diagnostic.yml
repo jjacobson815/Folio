@@ -1,0 +1,27 @@
+name: D93 launch rehearsal
+on:
+  push:
+    branches: [dot/d93-launch-diagnostic]
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Assert exact reviewed source
+        run: |
+          test "$(git rev-parse HEAD^)" = "fc1326967e192324883d194f60b963af23167411"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/d93-launch-diagnostic.yml"
+      - run: npm ci
+      - run: node scripts/folio-launch-rehearsal.mjs
+        env:
+          FOLIO_REHEARSAL_BROWSER: /usr/bin/google-chrome
+          NEXT_TELEMETRY_DISABLED: 1

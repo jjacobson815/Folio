@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ClipboardCopy, Download, FileDown, FileText, Printer } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type ClipboardEvent, type FocusEvent, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { hostingGuideHref } from "@/lib/folio-hosting-help";
@@ -37,6 +37,17 @@ export const JSON_RESUME_LIMITATION = "JSON Resume may omit custom sections and 
 
 function serialize(result: ParseResult): string {
   return `${JSON.stringify(toJsonResume(result.resume), null, 2)}\n`;
+}
+
+/** Radix wraps dialog focus with preventScroll. Re-reveal controls inside
+ * the independently scrolling dialog body when its focus loop wraps. */
+function revealFocusedDialogControl(event: FocusEvent<HTMLDivElement>) {
+  const target = event.target;
+  if (target instanceof HTMLElement && target !== event.currentTarget) {
+    // The first license field has its label above it. Restore that context as well.
+    if (target.id === "folio-license-key") event.currentTarget.scrollTop = 0;
+    else target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
 }
 
 export function ExportMenu({ result }: { result: ParseResult }) {
@@ -275,7 +286,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
           </div>
           {verifiedSite ? (
             <>
-              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain scroll-py-2 px-5 py-4 sm:px-6" onFocusCapture={revealFocusedDialogControl}>
                 <p className="text-sm break-words">File name: <span className="font-medium">{verifiedSite.filename}</span></p>
                 <p role="status" aria-live="polite" aria-atomic="true" className={licenseMessage ? "text-sm text-foreground" : "sr-only"}>{licenseMessage}</p>
                 <WebsiteHostingHelp guideHref={guideHref} afterDownload />
@@ -288,7 +299,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
             </>
           ) : (
             <form onSubmit={verifyAndDownload} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
+              <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 overflow-y-auto overscroll-contain scroll-py-2 px-5 py-4 sm:px-6" onFocusCapture={revealFocusedDialogControl}>
                 <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
                   <label htmlFor="folio-license-key" className="text-sm font-medium">License key</label>
                   <div className="flex gap-2">

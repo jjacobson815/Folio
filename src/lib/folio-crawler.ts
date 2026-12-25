@@ -1,7 +1,8 @@
 import { matchesFolioHost, normalizeFolioHost } from "./folio-host";
 import { guidePaths } from "./folio-guides";
+import { HOW_IT_WORKS_PATH } from "./folio-how-it-works";
 
-export const FOLIO_INDEXABLE_PATHS = ["/", "/create", "/refunds", "/privacy"] as const;
+export const FOLIO_INDEXABLE_PATHS = ["/", "/create", "/refunds", "/privacy", HOW_IT_WORKS_PATH] as const;
 type CrawlerKind = "robots" | "sitemap";
 
 /** Host is the validated product host (or verified incoming host), never a query parameter. */

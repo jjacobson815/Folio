@@ -4,12 +4,14 @@ import { Check, ClipboardCopy, Download, FileDown, FileText, Printer } from "luc
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { hostingGuideHref } from "@/lib/folio-hosting-help";
 import { checkoutHref } from "@/lib/folio-checkout";
 import { FOLIO_EVENTS, recordFolioEvent } from "@/lib/folio-funnel";
 import { LICENSE_STORAGE_KEY, verifyWebsiteLicense } from "@/lib/folio-license-client";
 import { licenseFailureMessage, normalizedLicenseKey } from "@/lib/folio-license-contract";
 import { KEY_PASTE_HELP, WEBSITE_DOWNLOAD_DESCRIPTION, WEBSITE_SAVE_FAILED, WEBSITE_SAVE_REQUESTED, pastedLicenseKey, requestWebsiteSave, type PreparedWebsite } from "@/lib/folio-purchase-recovery";
 import { PurchaseRecoveryHelp, PurchaseSupport } from "./folio-purchase-help";
+import { WebsiteHostingHelp } from "./website-hosting-help";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { renderSite } from "@/export/site/render-site";
 import { DEFAULT_SITE_PRIVACY, accentColor, defaultSiteAccent, siteAccentsForTheme, sitePrivacyFilter, type SiteAccent, type SitePrivacy } from "@/export/site/site-options";
@@ -217,12 +219,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
 
   const label = feedback === "copied" ? "Copied" : feedback === "downloaded" ? "Saved" : feedback === "failed" ? "Copy failed" : "Export";
 
-  const hostingHelp = (
-    <details className="rounded-md border p-3 text-sm">
-      <summary className="cursor-pointer font-medium">How to put this online</summary>
-      <p className="mt-2 text-muted-foreground">Open your downloaded HTML to check it first. Save a copy named index.html and upload it to your chosen static website host. Use the public address your host provides; check the host&apos;s terms and any costs before adding a custom domain.</p>
-    </details>
-  );
+  const guideHref = hostingGuideHref(process.env.NEXT_PUBLIC_FOLIO_SITE_EXPORT, process.env.NEXT_PUBLIC_FOLIO_GUIDES, process.env.NEXT_PUBLIC_FOLIO_HOST, typeof window === "undefined" ? undefined : window.location.host);
 
   return (
     <> <DropdownMenu>
@@ -281,8 +278,8 @@ export function ExportMenu({ result }: { result: ParseResult }) {
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
                 <p className="text-sm break-words">File name: <span className="font-medium">{verifiedSite.filename}</span></p>
                 <p role="status" aria-live="polite" aria-atomic="true" className={licenseMessage ? "text-sm text-foreground" : "sr-only"}>{licenseMessage}</p>
+                <WebsiteHostingHelp guideHref={guideHref} afterDownload />
                 <PurchaseSupport />
-                {hostingHelp}
               </div>
               <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t bg-popover px-5 py-3 sm:px-6">
                 <Button type="button" variant="outline" onClick={() => closeWebsiteLicense(false)}>Done</Button>
@@ -335,7 +332,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
                     </select>
                   </div>
                 </fieldset>
-                {hostingHelp}
+                <WebsiteHostingHelp guideHref={guideHref} />
               </div>
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t bg-popover px-5 py-3 sm:px-6">
                 <Button type="button" variant="ghost" disabled={licenseBusy} onClick={forgetLicense}>Forget saved key</Button>

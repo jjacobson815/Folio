@@ -93,7 +93,7 @@ function PriceCard({ price, note, items }: { price: string; note: string; items:
 }
 
 function Answer({ answer }: { answer: HowItWorksAnswer }) {
-  const link = answer.link && (answer.link.href !== "/guides" || isGuidesEnabled()) ? answer.link : null;
+  const link = answer.link && (!answer.link.href.startsWith("/guides") || isGuidesEnabled()) ? answer.link : null;
   return (
     <details className="px-5">
       <summary className="cursor-pointer py-4 text-base font-medium focus-visible:ring-2 focus-visible:ring-ring">
@@ -109,7 +109,7 @@ function Answer({ answer }: { answer: HowItWorksAnswer }) {
         )}
         {answer.text && <p>{answer.text}</p>}
         {link && (
-          <Link href={link.href} className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">
+          <Link href={link.href} prefetch={link.href.startsWith("/guides") ? false : undefined} className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">
             {link.label}
           </Link>
         )}

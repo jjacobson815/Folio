@@ -48,9 +48,10 @@ const INLINE_BOILERPLATE_PATTERN =
 
 // Only explicit applicant screenings, not clinical duties such as
 // "perform drug screening". A single must-pass can govern a list of checks.
-const SCREENING_ITEM = /(?:(?:a|an)\s+)?(?:(?:criminal\s+)?background check|(?:(?:pre[- ]employment|DOT)\s+)?drug\s+(?:screen(?:ing)?|test))\b/.source;
+const SCREENING_ITEM = /(?:(?:a|an)\s+)?(?:(?:criminal\s+)?background (?:check|screening)|(?:(?:pre[- ]employment|DOT)\s+)?drug\s+(?:screen(?:ing)?|test))\b/.source;
 const SCREENING_START = /^(?:(?:applicants?|candidates?|you)\s+)?must\s+(?:successfully\s+)?pass\s+/.source;
 const MANDATORY_SCREEN_PREFIX = new RegExp(SCREENING_START + SCREENING_ITEM, "i");
+const STANDALONE_SCREENING = new RegExp("^" + SCREENING_ITEM + "(?:\\s+(?:is\\s+)?required)?$", "i");
 const MANDATORY_SCREEN_LIST = new RegExp(SCREENING_START + SCREENING_ITEM +
   "(?:(?:,\\s*(?:and\\s+)?|\\s+and\\s+|\\s+&\\s+)" + SCREENING_ITEM + ")*$", "i");
 
@@ -58,12 +59,13 @@ const MANDATORY_SCREEN_LIST = new RegExp(SCREENING_START + SCREENING_ITEM +
 // is not evidence that the applicant must already know that tool. Do not
 // confuse these with completed training, prior experience or qualifications.
 const LEARNING_OFFER_PATTERN = /^(?:(?:applicants?|candidates?|you)\s+)?(?:(?:must|will|can|may)\s+)?(?:also\s+)?have\s+(?:access\s+to\s+(?:(?!\s+(?:and|plus)\s+(?:also\s+)?(?:have|possess|hold|demonstrate)\b)[^,;.?!]){0,120}\b(?:training|courses?|tutorials?|learning resources)\b|(?:(?:an?|the)\s+)?opportunity\s+to\s+(?:learn\b|train\s+(?:in|on)\b|develop\s+(?:(?:your|new|their)\s+)?skills\s+(?:in|with)\b))/i;
+const EMPLOYER_TRAINING_OFFER = /^(?:(?:we\s+(?:also\s+)?(?:offer|provide)|(?:the\s+)?(?:company|employer)\s+(?:offers|provides))\s+(?:(?:paid|full|on[- ]the[- ]job)\s+)?training\b|paid\s+training(?:\s+(?:is\s+)?(?:provided|available))?$)/i;
 const SUPPORT_OFFER_PATTERN = /^(?:(?:applicants?|candidates?|you)\s+)?(?:(?:must|will|can|may)\s+)?(?:also\s+)?have\s+support\s+(?:with|for|in)\b/i;
 
 // Support experience describes the applicant's abilities, not assistance
 // provided by the employer. Do not inspect a separate following qualification.
 function isLearningOffer(text: string): boolean {
-  if (LEARNING_OFFER_PATTERN.test(text)) return true;
+  if (LEARNING_OFFER_PATTERN.test(text) || EMPLOYER_TRAINING_OFFER.test(text)) return true;
   if (!SUPPORT_OFFER_PATTERN.test(text)) return false;
   const supportClause = text.split(/(?:,\s*(?:and\s+)?|\s+(?:and|plus)\s+)(?=(?:also\s+)?(?:have|possess|hold|demonstrate)\b|[^,;]*\b(?:is\s+)?(?:required|preferred)\b)/i)[0] ?? text;
   return !/\b(?:experience|proficiency|knowledge|expertise|background)\b/i.test(supportClause);
@@ -78,6 +80,7 @@ const APPLICATION_INSTRUCTION_PATTERN =
 const INLINE_COMPENSATION_PATTERN =
   /(?:\$\s*\d[\d,]*(?:\.\d{2})?\s*(?:[-–—to]+\s*\$?\s*\d[\d,]*(?:\.\d{2})?)?\s*(?:\/\s*(?:hr|hour|wk|week|mo|month|yr|year)|per\s+(?:hour|week|month|year))?|\b(?:pay|salary|base salary|wage|compensation)\s*(?:is|starts\s+at|:)\s*\$?\d)/i;
 
+const STANDALONE_SCHEDULE = /^(?:flexible\s+(?:schedule|shifts|hours)|(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+(?:through|to)\s+(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*)$/i;
 const INLINE_LOGISTICS_PATTERN =
   /^(?:(?:pt|ft|part[- ]time|full[- ]time)\b.*(?:shift|hours|ot\b|overtime|position|open\s+immediately|available)|(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s*[-–]\s*(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\b|no\s+touch\s+freight|1st\s+shift|2nd\s+shift|3rd\s+shift|night\s+shift|day\s+shift|location\s*:|schedule\s*:|hours\s*:|shift\s*:)/i;
 
@@ -194,7 +197,6 @@ function splitClauses(sentence: string, adText: string): string[] {
 function splitAdministrative(clause: string, adText: string): string[] {
   const boundaries = (s: string) => s.matchAll(/,\s*(?:and\s+|plus\s+)?|\s+[—–]\s+|\s+(?:and|plus)\s+/gi);
   const learningOffer = (s: string) => {
-    if (!/\bhave\s/i.test(s)) return false;
     if (isLearningOffer(s)) return true;
     for (const boundary of boundaries(s)) {
       if (isLearningOffer(s.slice(boundary.index! + boundary[0].length))) return true;
@@ -501,10 +503,10 @@ function isDutyCandidate(
 }
 
 function classifyUnmatchedClause(clause: string, section: AdSection): IgnoredLineReason | "duty" {
-  if (INLINE_BOILERPLATE_PATTERN.test(clause) || MANDATORY_SCREEN_PREFIX.test(clause)) return "boilerplate";
+  if (INLINE_BOILERPLATE_PATTERN.test(clause) || MANDATORY_SCREEN_PREFIX.test(clause) || (section !== "duties" && STANDALONE_SCREENING.test(clause))) return "boilerplate";
   if (INLINE_BENEFITS_PATTERN.test(clause) || isLearningOffer(clause)) return "benefits";
   if (INLINE_COMPENSATION_PATTERN.test(clause)) return "compensation";
-  if (INLINE_LOGISTICS_PATTERN.test(clause)) return "logistics";
+  if (INLINE_LOGISTICS_PATTERN.test(clause) || STANDALONE_SCHEDULE.test(clause)) return "logistics";
   if (INTRO_SENTENCE_PATTERN.test(clause)) return "intro";
   if (
     section === "duties" ||
@@ -623,7 +625,7 @@ export function extractJobRequirements(adText: string): ExtractedAd {
       for (const clause of clauses) {
         if (!clause) continue;
 
-        if (INLINE_BOILERPLATE_PATTERN.test(clause) || MANDATORY_SCREEN_PREFIX.test(clause) || APPLICATION_INSTRUCTION_PATTERN.test(clause)) {
+        if (INLINE_BOILERPLATE_PATTERN.test(clause) || MANDATORY_SCREEN_PREFIX.test(clause) || (section !== "duties" && STANDALONE_SCREENING.test(clause)) || APPLICATION_INSTRUCTION_PATTERN.test(clause)) {
           ignoredLines.push({ line: clause, reason: "boilerplate" });
           continue;
         }
@@ -635,7 +637,7 @@ export function extractJobRequirements(adText: string): ExtractedAd {
           ignoredLines.push({ line: clause, reason: "negated" });
           continue;
         }
-        if (INLINE_LOGISTICS_PATTERN.test(clause)) {
+        if (INLINE_LOGISTICS_PATTERN.test(clause) || STANDALONE_SCHEDULE.test(clause)) {
           ignoredLines.push({ line: clause, reason: "logistics" });
           continue;
         }

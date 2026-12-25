@@ -1,0 +1,27 @@
+name: D97 launch rehearsal
+on:
+  push:
+    branches: [dot/d97-launch-diagnostic]
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Assert exact reviewed source
+        run: |
+          test "$(git rev-parse HEAD^)" = "5d0e10167c4d71d15475c7787e36fae5785053e1"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/d97-launch-diagnostic.yml"
+      - run: npm ci
+      - run: node scripts/folio-launch-rehearsal.mjs
+        env:
+          FOLIO_REHEARSAL_BROWSER: /usr/bin/google-chrome
+          NEXT_TELEMETRY_DISABLED: 1

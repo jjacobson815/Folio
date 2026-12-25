@@ -324,13 +324,14 @@ function computeMergedMonths(ranges: readonly DateRange[], referenceYear: number
   const intervals: [number, number][] = [];
   for (const range of ranges) {
     const startYear = range.start?.year;
-    if (!startYear) continue;
+    // A lone date does not establish a duration or a current position.
+    if (!startYear || !range.end || (!range.end.isPresent && !range.end.year)) continue;
     const startMonth = range.start?.month ?? 1;
-    const endYear = range.end?.isPresent ? referenceYear : (range.end?.year ?? startYear);
+    const endYear = range.end.isPresent ? referenceYear : range.end.year!;
     const endMonth = range.end?.isPresent ? referenceMonth : (range.end?.month ?? 12);
     const startAbs = startYear * 12 + (startMonth - 1);
-    const endAbs = Math.max(startAbs + 1, endYear * 12 + endMonth);
-    intervals.push([startAbs, endAbs]);
+    const endAbs = endYear * 12 + endMonth;
+    if (endAbs > startAbs) intervals.push([startAbs, endAbs]);
   }
   if (intervals.length === 0) return 0;
 
@@ -444,7 +445,7 @@ function matchYearsRequirement(
   }
 
   const subject = req.yearsSubject;
-  if (subject && UNNAMED_FIELD.test(subject) && totalYears >= requiredYears) {
+  if (subject && UNNAMED_FIELD.test(subject) && totalMonths >= requiredYears * 12) {
     return {
       requirement: req,
       status: "partly shown",
@@ -456,15 +457,15 @@ function matchYearsRequirement(
     const yearsIn = (part: string) => {
       const jobs = resume.experience.filter((job) => jobMentionsSubject(job, part, context));
       const months = computeMergedMonths(jobs.flatMap((job) => (job.period ? [job.period] : [])), referenceYear, referenceMonth);
-      return { years: Math.round((months / 12) * 10) / 10, jobs };
+      return { months, years: Math.round((months / 12) * 10) / 10, jobs };
     };
     // Each part of the best alternative needs the years, so its shortest part decides.
     const [best] = subjectAlternatives(subject)
-      .map((parts) => parts.map(yearsIn).sort((a, b) => a.years - b.years)[0] ?? { years: 0, jobs: [] })
-      .sort((a, b) => b.years - a.years);
+      .map((parts) => parts.map(yearsIn).sort((a, b) => a.months - b.months)[0] ?? { months: 0, years: 0, jobs: [] })
+      .sort((a, b) => b.months - a.months);
     const years = best?.years ?? 0;
     const subjectEvidence = jobEvidence.filter((_, i) => best?.jobs.includes(datedJobs[i]!));
-    if (years >= requiredYears) {
+    if ((best?.months ?? 0) >= requiredYears * 12) {
       return { requirement: req, status: "shown", evidence: dedupeEvidence(subjectEvidence), note: `About ${years} years in jobs that mention ${subject}.` };
     }
     const touched = resume.experience.some((job) => subjectAlternatives(subject).flat().some((part) => jobMentionsSubject(job, part, context, "some")));
@@ -478,7 +479,7 @@ function matchYearsRequirement(
       : { requirement: req, status: "not mentioned", evidence: [], note: `About ${totalYears} years listed in all, none of them in jobs that mention ${subject}.` };
   }
 
-  if (totalYears >= requiredYears) {
+  if (totalMonths >= requiredYears * 12) {
     return {
       requirement: req,
       status: "shown",
@@ -487,7 +488,7 @@ function matchYearsRequirement(
     };
   }
 
-  if (totalYears >= Math.max(1, requiredYears * 0.5)) {
+  if (totalMonths >= Math.max(1, requiredYears * 0.5) * 12) {
     return {
       requirement: req,
       status: "partly shown",
@@ -506,7 +507,7 @@ function matchYearsRequirement(
 function inferEducationLevel(edu: Education): EducationLevel | null {
   // The school's name counts only when the reader found no degree and may have left it there.
   const degree = plainDegreeNames([edu.degree ?? "", edu.field ?? "", ...(edu.degree ? [] : [edu.institution, ...edu.details])].join(" "));
-  if (/\b(?:ph\.?d\.?|doctorate|doctoral|dnp|pharmd|m\.d\.|j\.d\.|ed\.?d\.?)(?!\w)/i.test(degree)) return "doctorate";
+  if (/\b(?:ph\.?d\.?|doctorate|doctoral|dnp|pharmd|m\.d\.|j\.d\.|ed\.?d\.?)(?!\w)/i.test(degree) || /\bJD\b/.test(degree)) return "doctorate";
   if (/\b(?:master|m\.s\.|m\.a\.|mba|msn|m\.ed\.?)(?!\w)|\bmaster['’]?s\b/i.test(degree) || /\b(?:MS|MA|MSc|MEd|MPH|MSW|MPA|MEng|MTech|MFA)\b/.test(degree)) return "master";
   if (/\b(?:bachelor|bsn|b\.s\.n\.?|b\.s\.|b\.a\.)(?!\w)|\bbachelor['’]?s\b/i.test(degree) || /\b(?:BS|BA|BSc|BBA|BFA|BEng|BTech|BEd|BCom)\b/.test(degree)) return "bachelor";
   if (/\b(?:associate|adn|a\.s\.|a\.a\.s\.|a\.a\.)(?!\w)|\bassociate['’]?s\b/i.test(degree) || /\b(?:AAS|AS|AA)\b/.test(degree)) return "associate";
@@ -560,10 +561,17 @@ function matchEducationRequirement(
       continue;
     }
     const rank = EDUCATION_RANK[level];
-    const combinedLower = `${edu.degree ?? ""} ${edu.field ?? ""} ${edu.degree ? "" : edu.institution} ${edu.field ? "" : edu.details.join("; ")}`
-      .replace(SIDE_STUDIES, " ")
-      .toLowerCase()
-      .replace(/\b(?:bsn|b\.s\.n|adn|msn)\b/g, "$& nursing");
+    const combined = plainDegreeNames(`${edu.degree ?? ""} ${edu.field ?? ""} ${edu.degree ? "" : edu.institution} ${edu.field ? "" : edu.details.join("; ")}`)
+      .replace(SIDE_STUDIES, " ");
+    // Interpret standard credential shorthand only in this education entry.
+    const combinedLower = combined.replace(/\b(?:MSW|MBA|MPH|JD)\b/g, abbr => ({
+      MSW: "MSW social work", MBA: "MBA business administration", MPH: "MPH public health", JD: "JD law"
+    }[abbr] ?? abbr)).toLowerCase()
+      .replace(/\b(?:bsn|b\.s\.n|adn|msn)\b/g, "$& nursing")
+      .replace(/\bj\.d\./g, "j.d. law");
+    const fieldMatches = !reqField || reqField.split(/\s*,\s*|\s+or\s+/i)
+      .map(field=>field.trim().replace(/^or\s+/i,"")).filter(Boolean)
+      .some(field=>matchesBoundaryTerm(combinedLower,field));
 
     if (rank >= reqRank && isUnfinished(edu, now)) {
       if (bestStatus !== "shown") {
@@ -572,7 +580,7 @@ function matchEducationRequirement(
         note = "Your résumé reads as if this degree is not finished.";
       }
     } else if (rank >= reqRank) {
-      if (!reqField || combinedLower.includes(reqField)) {
+      if (fieldMatches) {
         bestStatus = "shown";
         evidence.unshift({ section: "Education", line });
       } else if (bestStatus !== "shown") {

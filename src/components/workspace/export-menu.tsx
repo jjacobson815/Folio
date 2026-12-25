@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ClipboardCopy, Download, FileDown, FileText, Printer } from "lucide-react";
-import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { checkoutHref } from "@/lib/folio-checkout";
@@ -31,11 +31,14 @@ const SOURCE_FILES: Record<SourceFormat, { extension: string; type: string }> = 
   text: { extension: "txt", type: "text/plain" },
 };
 
+export const JSON_RESUME_LIMITATION = "JSON Resume may omit custom sections and unparsed text. Download source for a complete backup.";
+
 function serialize(result: ParseResult): string {
   return `${JSON.stringify(toJsonResume(result.resume), null, 2)}\n`;
 }
 
 export function ExportMenu({ result }: { result: ParseResult }) {
+  const jsonWarningId = useId();
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [licenseOpen, setLicenseOpen] = useState(false);
   const [licenseKey, setLicenseKey] = useState("");
@@ -243,11 +246,14 @@ export function ExportMenu({ result }: { result: ParseResult }) {
         ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Structured data (JSON Resume)</DropdownMenuLabel>
-        <DropdownMenuItem onSelect={() => void copy()}>
+        <DropdownMenuLabel id={jsonWarningId} className="whitespace-normal text-xs font-normal text-muted-foreground">
+          {JSON_RESUME_LIMITATION}
+        </DropdownMenuLabel>
+        <DropdownMenuItem aria-describedby={jsonWarningId} onSelect={() => void copy()}>
           <ClipboardCopy aria-hidden="true" />
           Copy JSON Resume
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={downloadJsonResume}>
+        <DropdownMenuItem aria-describedby={jsonWarningId} onSelect={downloadJsonResume}>
           <Download aria-hidden="true" />
           Download resume.json
         </DropdownMenuItem>

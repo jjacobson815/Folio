@@ -146,7 +146,7 @@ function splitSentences(line: string): string[] {
  * "Strong TypeScript required; no Kubernetes experience needed." keeps TypeScript
  * and ignores the negated Kubernetes clause.
  */
-function splitClauses(sentence: string): string[] {
+function splitClauses(sentence: string, adText: string): string[] {
   const parts = sentence
     .split(
       /(?:;\s+|,\s+(?=no\s+(?:prior\s+)?(?:experience|[\w.+#/-]+\s+(?:needed|required))|not\s+(?:needed|required)|we\s+will\s+train|training\s+provided)|,?\s+(?:and|plus)\s+(?=(?:we\s+(?:also\s+)?offer|benefits\s+include)\b))/i,
@@ -160,9 +160,36 @@ function splitClauses(sentence: string): string[] {
       ? part.replace(/^(no\s+(?:(?:[^,]+?\s+)?(?:required|needed|necessary)|(?:visa\s+)?sponsorship)),\s+(?=[^,]*(?:\b(?:required|needed|preferred|must|need to|you will)\b))/i, "$1; ")
           .split(/;\s+|,?\s+(?:but|however|yet)\s+(?=\S)/i)
       : [part];
-    return contrast.flatMap(separatePay);
+    return contrast.flatMap(separatePay).flatMap(part => splitAdministrative(part, adText));
   });
   return [sentence.replace(/\.$/, "").trim()];
+}
+
+/** Keep a real requirement next to a separately written benefit, check, or offer of training. */
+function splitAdministrative(clause: string, adText: string): string[] {
+  const administrative = (s: string) => INLINE_BOILERPLATE_PATTERN.test(s) || INLINE_BENEFITS_PATTERN.test(s) ||
+    /\b(?:training\s+(?:is\s+)?provided|we\s+(?:will|provide)\s+(?:full\s+)?train(?:ing)?)\b/i.test(s);
+  if (!administrative(clause)) return [clause];
+  const requirement = (s: string) => /\b(?:must|required|preferred|licen[cs]e|certif\w*)\b/i.test(s) ||
+    !!extractYears(s) || extractEducationList(s).length > 0 || findTermsInText(s, adText).length > 0 ||
+    PHYSICAL_PRACTICAL_PATTERNS.some(p => p.regex.test(s));
+  const splits: {left:string;right:string;adminLength:number}[] = [];
+  for (const boundary of clause.matchAll(/,\s*(?:and\s+|plus\s+)?|\s+[—–]\s+|\s+(?:and|plus)\s+/gi)) {
+    const left = clause.slice(0, boundary.index).trim();
+    const right = clause.slice(boundary.index! + boundary[0].length).trim();
+    const leftAdmin=administrative(left), rightAdmin=administrative(right);
+    // After a benefits/training introduction, a bare tool name may still
+    // describe what the employer provides (e.g. training on SAP and QuickBooks).
+    // Require a new affirmative cue before splitting off that direction.
+    const affirmativeAfter = /\b(?:required|must|preferred|need(?:ed)?|valid|current|active|minimum|at least)\b/i.test(right);
+    if (left && right && leftAdmin !== rightAdmin && (!leftAdmin || affirmativeAfter) && requirement(leftAdmin ? right : left)) {
+      splits.push({left,right,adminLength: (leftAdmin ? left : right).length});
+    }
+  }
+  const split = splits.sort((a,b)=>a.adminLength-b.adminLength)[0];
+  // Shortest administrative side preserves as much of the independent
+  // requirement as possible. Recurse for a second administrative clause.
+  return split ? [...splitAdministrative(split.left,adText),...splitAdministrative(split.right,adText)] : [clause];
 }
 
 /** "No Java please", "Sorry, no agencies": a short clause that opens with "no" rules something out. */
@@ -214,7 +241,7 @@ const PLAIN_EXPERIENCE =
 
 /** What comes after "experience": "working in nursing", "managing warehouse staff", "at a law firm". */
 const FIELD_AFTER_EXPERIENCE =
-  /\b(\d{1,2})\s*(?:\+|(?:to|-|–)\s*\d{1,2})?\s*years?\b[^,;.()]{0,40}?\bexperience(?:\s+(?:required|preferred|minimum))?\s+(?:(?:working|operating|serving|employed)(?:\s+(?:in|within|with|as|at|on|for|under|around|across))?|in|within|with|as|at|on|for|under|around|across|(?=(?!(?:including|preferring|being|pertaining|relating|according)\b)[a-z]{2,}ing\b))(?:\s+|(?<=\s))(?:(?:an?|the)\s+)?([A-Za-z][A-Za-z0-9.+#/&\s-]{1,60}?)(?=\s*(?:,|;|\.(?:\s|$)|\(|$|(?:is\s+)?(?:required|preferred|minimum)\b))/i;
+  /\b(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)\s*(?:\+|(?:to|-|–)\s*\d{1,2}(?:\.\d{1,2})?)?\s*years?\b[^,;.()]{0,40}?\bexperience(?:\s+(?:required|preferred|minimum))?\s+(?:(?:working|operating|serving|employed)(?:\s+(?:in|within|with|as|at|on|for|under|around|across))?|in|within|with|as|at|on|for|under|around|across|(?=(?!(?:including|preferring|being|pertaining|relating|according)\b)[a-z]{2,}ing\b))(?:\s+|(?<=\s))(?:(?:an?|the)\s+)?([A-Za-z][A-Za-z0-9.+#/&\s-]{1,60}?)(?=\s*(?:,|;|\.(?:\s|$)|\(|$|(?:is\s+)?(?:required|preferred|minimum)\b))/i;
 
 /** When a field is already named, retain a second qualifier only for the people served. */
 const PEOPLE_SERVED = /\b(?:patients?|children|students?|residents?|adults?|clients?\s+with)\b/i;
@@ -236,21 +263,21 @@ function extractYears(original: string): YearsMatch | null {
     // e.g. "At least 1 year of acute care experience", "Min. 1 year of chairside dental experience",
     // "3+ years of TypeScript and React experience", "2 years tractor-trailer experience",
     // "4 years Linux and AWS experience", "3 years retail management experience required"
-    /\b(?:at\s+least|minimum\s+(?:of\s+)?|min\.?\s+)?(\d{1,2})\s*(?:\+|(?:to|-|–)\s*\d{1,2})?\s*years?(?:\s+of)?(?:\s+(?:recent|relevant|direct|hands[- ]on|professional|prior|related))?\s+([A-Za-z][A-Za-z0-9.+#/\s-]{1,42}?)\s+experience\b/i,
+    /\b(?:at\s+least|minimum\s+(?:of\s+)?|min\.?\s+)?(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)\s*(?:\+|(?:to|-|–)\s*\d{1,2}(?:\.\d{1,2})?)?\s*years?(?:\s+of)?(?:\s+(?:recent|relevant|direct|hands[- ]on|professional|prior|related))?\s+([A-Za-z][A-Za-z0-9.+#/\s-]{1,42}?)\s+experience\b/i,
     // e.g. "2 years experience required in steel fabrication", "3 years experience required with AWS",
     // "2+ years of experience", "2 years experience required"
-    /\b(?:at\s+least|minimum\s+(?:of\s+)?|min\.?\s+)?(\d{1,2})\s*(?:\+|(?:to|-|–)\s*\d{1,2})?\s*years?(?:\s+of)?\s+experience(?:\s+(?:required|preferred|minimum))?(?:\s+(?:in|with|operating|as(?:\s+an?)?)\s+([A-Za-z][A-Za-z0-9.+#/\s-]{1,42}?))?(?=\s*(?:,|;|\.|\(|$|(?:is\s+)?(?:required|preferred|minimum)\b))/i,
+    /\b(?:at\s+least|minimum\s+(?:of\s+)?|min\.?\s+)?(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)\s*(?:\+|(?:to|-|–)\s*\d{1,2}(?:\.\d{1,2})?)?\s*years?(?:\s+of)?\s+experience(?:\s+(?:required|preferred|minimum))?(?:\s+(?:in|with|operating|as(?:\s+an?)?)\s+([A-Za-z][A-Za-z0-9.+#/\s-]{1,42}?))?(?=\s*(?:,|;|\.|\(|$|(?:is\s+)?(?:required|preferred|minimum)\b))/i,
     // e.g. "2 years on a line", "3 years as a dispatcher"
-    /\b(\d{1,2})\s*\+?\s*years?\s+(?:on|in|as|with)\s+(?:an?\s+|the\s+)?([A-Za-z][A-Za-z0-9.+#/\s-]{1,42}?)(?=\s*(?:,|;|\.|\(|$|\band\b|\bor\b|(?:is\s+)?(?:required|preferred)\b))/i,
+    /\b(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)\s*\+?\s*years?\s+(?:on|in|as|with)\s+(?:an?\s+|the\s+)?([A-Za-z][A-Za-z0-9.+#/\s-]{1,42}?)(?=\s*(?:,|;|\.|\(|$|\band\b|\bor\b|(?:is\s+)?(?:required|preferred)\b))/i,
     // e.g. "2+ years B2B sales"
-    /\b(\d{1,2})\s*\+?\s*years?\s+(?:of\s+)?(?!old\b|or\b|and\b|in\b|on\b|as\b|with\b|of\b|contract\b|warranty\b|required\b|preferred\b|minimum\b|experience\b)([A-Za-z][A-Za-z0-9&/\s-]{2,40})$/i,
+    /\b(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)\s*\+?\s*years?\s+(?:of\s+)?(?!old\b|or\b|and\b|in\b|on\b|as\b|with\b|of\b|contract\b|warranty\b|required\b|preferred\b|minimum\b|experience\b)([A-Za-z][A-Za-z0-9&/\s-]{2,40})$/i,
     // A bare "5+ years"
-    /^(?:at\s+least\s+|minimum\s+(?:of\s+)?)?(\d{1,2})\s*\+?\s*years?(?:\s+(?:required|minimum))?$/i,
+    /^(?:at\s+least\s+|minimum\s+(?:of\s+)?)?(?<![\d.])(\d{1,2}(?:\.\d{1,2})?)\s*\+?\s*years?(?:\s+(?:required|minimum))?$/i,
   ];
 
   // A field that the ad names must never turn into "any job counts".
   const after = FIELD_AFTER_EXPERIENCE.exec(clause);
-  const afterYears = Number.parseInt(after?.[1] ?? "", 10);
+  const afterYears = Number.parseFloat(after?.[1] ?? "");
   const field = plainField(after?.[2] ?? "");
   const named: YearsMatch | null =
     field && !PLAIN_EXPERIENCE.test(field) && afterYears > 0 && afterYears <= 30
@@ -263,7 +290,7 @@ function extractYears(original: string): YearsMatch | null {
     if (!m) continue;
     const rawNum = m[1];
     if (!rawNum) continue;
-    const years = Number.parseInt(rawNum, 10);
+    const years = Number.parseFloat(rawNum);
     if (!Number.isFinite(years) || years <= 0 || years > 30) continue;
 
     let subject = (m[2] ?? "")
@@ -351,6 +378,24 @@ function extractEducationList(clause: string): EducationMatch[] {
       let m: RegExpExecArray | null;
       while ((m = re.exec(scrubbed)) !== null) {
         let field = (m[1] ?? m[2] ?? "").trim();
+        // Extend a positively marked list of alternative majors, without
+        // absorbing an unrelated requirement after a comma.
+        if (field) {
+          const tail = scrubbed.slice(re.lastIndex);
+          const majors = /^\s*(,\s*or\s+[A-Za-z][A-Za-z &/-]{1,60}|,\s*[A-Za-z][A-Za-z &/-]{1,50}?(?:,\s*[A-Za-z][A-Za-z &/-]{1,50}?){0,3},?\s+or\s+[A-Za-z][A-Za-z &/-]{1,60})/i.exec(tail);
+          if (majors && !/\b(?:licen[cs]es?|certif\w*|experience|training|years?|degree|background|must|salary|benefits?)\b/i.test(majors[1]!)) {
+            // The catalogue can identify an independent tool or credential in
+            // a comma list. Keep the preceding majors, not the separate requirements.
+            const suffix = majors[1]!;
+            let end = suffix.length;
+            for (const boundary of suffix.matchAll(/,\s*(?:or\s+|and\s+)?|\s+(?:or|and)\s+/gi)) {
+              const start = boundary.index! + boundary[0].length;
+              const item = suffix.slice(start).split(/,|\s+(?:or|and)\s+/i)[0]!.trim();
+              if (findTermsInText(item, clause).length > 0) { end = boundary.index!; break; }
+            }
+            field += suffix.slice(0, end);
+          }
+        }
         // The subject can follow the level as an accredited program rather
         // than "degree in ...". Do not discard it and accept any degree.
         if (!field) {
@@ -527,7 +572,7 @@ export function extractJobRequirements(adText: string): ExtractedAd {
 
     const sentences = splitSentences(line);
     for (const sentence of sentences) {
-      const clauses = splitClauses(sentence);
+      const clauses = splitClauses(sentence, adText);
       for (const clause of clauses) {
         if (!clause) continue;
 

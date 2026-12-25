@@ -18,6 +18,13 @@ export interface JobUndo extends Snapshot { after: string }
 
 export type EditJobControl = (index: number) => ReactNode;
 
+/** A structured edit remains undoable after later typing, but only in its own document and format. */
+export function structuredUndoMode(undo: JobUndo | null, documentId: string | null, preference: FormatPreference,
+  parsedSource: string, isStale: boolean, confirmedSource: string | null): "hidden" | "undo" | "confirm" {
+  if (!undo || isStale || undo.documentId !== documentId || undo.preference !== preference || parsedSource === undo.source) return "hidden";
+  return parsedSource !== undo.after && confirmedSource === parsedSource ? "confirm" : "undo";
+}
+
 export function matchesDocument(snapshot: Snapshot, source = snapshot.source) {
   const state = usePortfolioStore.getState();
   return state.source === source && state.activeDocumentId === snapshot.documentId && state.formatPreference === snapshot.preference;

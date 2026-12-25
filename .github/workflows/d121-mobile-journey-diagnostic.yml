@@ -1,0 +1,36 @@
+name: D121 Mobile first five minutes (diagnostic only)
+on:
+  push:
+    branches: [dot/d121-mobile-journey-diagnostic]
+permissions:
+  contents: read
+jobs:
+  journey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+          cache: npm
+      - name: Assert exact diagnostic-only source
+        run: |
+          test "$(git rev-parse HEAD^)" = "837cf4d0375a3703b5a4aefa20c2f74ee7c39855"
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" = "2"
+          git diff --name-only HEAD^ HEAD | grep -Fx '.github/workflows/d121-mobile-journey-diagnostic.yml'
+          git diff --name-only HEAD^ HEAD | grep -Fx 'scripts/d121-mobile-journey-diagnostic.mjs'
+      - run: npm ci
+      - run: node scripts/d121-mobile-journey-diagnostic.mjs
+        env:
+          FOLIO_REHEARSAL_BROWSER: /usr/bin/google-chrome
+          NEXT_TELEMETRY_DISABLED: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: D121_mobile_journeys
+          path: d121-journey-evidence
+          retention-days: 7

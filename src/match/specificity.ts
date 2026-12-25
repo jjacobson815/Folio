@@ -49,11 +49,20 @@ export function qualifySpecificity(match: RequirementMatch): RequirementMatch {
     }
     case "osha_10":
     case "osha_30": {
-      if (/\b(?:construction(?:\s+card|\s+certification)|general\s+industry)\b/i.test(ad)) {
-        const field = /\bgeneral\s+industry\b/i.test(ad) ? /\bgeneral\s+industry\b/i : /\bconstruction\b/i;
-        const hours = key === "osha_10" ? "10" : "30";
-        // Keep the industry and hour level together, not on unrelated entries.
-        covered = evidence.some(line => field.test(line) && new RegExp(`\\bOSHA[- ]?${hours}\\b`, "i").test(line));
+      const hours = key === "osha_10" ? "10" : "30";
+      const hourLevel = new RegExp(`\\b(?:OSHA[- ]?${hours}(?:[- ]hour)?|${hours}[- ]hour\\s+OSHA)\\b`, "i");
+      // The industry may be part of the bare credential name, in either
+      // word order. Keep both hours and industry on the same evidence line.
+      const prefix = "\\s*\\(?\\s*(?:(?:card|certificate|certification|training|course)\\s+)?(?:(?:in|for)\\s+)?";
+      const namedField = new RegExp(hourLevel.source + prefix + "(construction|general\\s+industry)\\b", "i").exec(ad)?.[1] ??
+        new RegExp("\\b(construction|general\\s+industry)\\s+" + hourLevel.source, "i").exec(ad)?.[1];
+      if (namedField || /\b(?:construction(?:\s+card|\s+certification)|general\s+industry)\b/i.test(ad)) {
+        const field = /general\s+industry/i.test(namedField ?? ad) ? /\bgeneral\s+industry\b/i : /\bconstruction\b/i;
+        const fieldAfter = new RegExp(hourLevel.source + prefix + field.source, "i");
+        const fieldBefore = new RegExp(field.source + "\\s+" + hourLevel.source, "i");
+        // Pair the industry with this hour level, not another certificate
+        // written beside it in the same list line.
+        covered = evidence.some(line => fieldAfter.test(line) || fieldBefore.test(line));
       }
       break;
     }

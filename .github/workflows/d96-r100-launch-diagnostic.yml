@@ -1,0 +1,27 @@
+name: d96 ROAD-100 launch rehearsal
+on:
+  push:
+    branches: [dot/d96-r100-launch-diagnostic]
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Assert exact reviewed source
+        run: |
+          test "$(git rev-parse HEAD^)" = "2568b77e93147d2c38e6c685ef119b267725e51a"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/d96-r100-launch-diagnostic.yml"
+      - run: npm ci
+      - run: node scripts/folio-launch-rehearsal.mjs
+        env:
+          FOLIO_REHEARSAL_BROWSER: /usr/bin/google-chrome
+          NEXT_TELEMETRY_DISABLED: 1

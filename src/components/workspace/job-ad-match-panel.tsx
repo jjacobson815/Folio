@@ -4,13 +4,9 @@ import { ArrowUpRight, Copy, FileSearch, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import {
-  compareResumeToJobAd,
-  findTargetLineForRequirement,
-  suggestCopyTitle,
-  type MatchStatus,
-  type RequirementCategory,
-} from "@/match";
+import { findTargetLineForRequirement, suggestCopyTitle } from "@/match/jump-target";
+import { loadComparisonEngine, type ComparisonEngine } from "@/match/lazy-compare";
+import type { MatchStatus, RequirementCategory } from "@/match/types";
 import type { ParseResult } from "@/parser";
 import { documentLabel } from "@/storage/documents";
 import { usePortfolioStore } from "@/store/portfolio-store";
@@ -55,6 +51,17 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
     : "Résumé";
 
   const [open, setOpen] = useState(false);
+  const [compare, setCompare] = useState<ComparisonEngine | null>(null);
+  const [comparisonUnavailable, setComparisonUnavailable] = useState(false);
+  const comparisonLoading = useRef(false);
+  const requestComparison = () => {
+    if (compare || comparisonLoading.current) return;
+    comparisonLoading.current = true;
+    setComparisonUnavailable(false);
+    void loadComparisonEngine().then(engine => setCompare(() => engine), () => {
+      setComparisonUnavailable(true);
+    }).finally(() => { comparisonLoading.current = false; });
+  };
   const [adText, setAdText] = useState(savedJobAdText ?? "");
   const [filter, setFilter] = useState<FilterValue>("all");
   const [showCopyForm, setShowCopyForm] = useState(false);
@@ -83,9 +90,9 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
   }, [activeDocumentId, savedJobAdText]);
 
   const report = useMemo(() => {
-    if (!adText.trim()) return null;
-    return compareResumeToJobAd(result.resume, adText, { sourceText: source });
-  }, [result.resume, adText, source]);
+    if (!compare || !adText.trim()) return null;
+    return compare(result.resume, adText, { sourceText: source });
+  }, [compare, result.resume, adText, source]);
 
   const visibleItems = useMemo(() => {
     if (!report) return [];
@@ -145,7 +152,9 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => setOpen(true)}
+          onFocus={requestComparison}
+          onPointerEnter={requestComparison}
+          onClick={() => { requestComparison(); setOpen(true); }}
           aria-haspopup="dialog"
           aria-expanded={open}
         >
@@ -179,6 +188,11 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-5">
+            {comparisonUnavailable ? (
+              <p role="alert" className="text-sm text-destructive">
+                The comparison could not load. <button type="button" className="font-medium underline underline-offset-2 focus-visible:outline-2" onClick={requestComparison}>Try again</button>
+              </p>
+            ) : null}
             <div className="grid gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor={textareaId} className="text-sm font-medium">

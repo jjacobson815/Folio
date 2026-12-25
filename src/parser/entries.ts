@@ -1,5 +1,5 @@
 import { classifySectionTitle } from "./sections";
-import { isEmployerLocationLike } from "./contact";
+import { isEmployerLocationLike, isLocationLike } from "./contact";
 import { findDateRange, hasAnyDate, hasDateRange, removeDateText } from "./dates";
 import { isContentLine, type SourceLine } from "./lines";
 import { roleScore } from "./roles";
@@ -87,6 +87,16 @@ function wholeHeaderEmployer(text: string): string | null {
   return (dates ? removeDateText(match[2]!, dates) : match[2]!).replace(/[\s,|(–—-]+$/, "");
 }
 
+/** Physical columns for an indented role followed by its own date range. */
+export function datedRoleColumn(line: Pick<EntryLine, "raw"> | undefined): number | null {
+  const raw = line?.raw;
+  if (!raw) return null;
+  const match = /^(\s{2,})(\S.*?)\s{3,}(\S.*)$/.exec(raw);
+  if (!match || !findDateRange(match[3]!) || findDateRange(match[2]!) ||
+      /[,|]|\s(?:at|@)\s|\s[-–—]\s/.test(match[2]!)) return null;
+  return match[1]!.length;
+}
+
 function appendText(target: EntryLine, line: SourceLine) {
   target.text = `${target.text} ${line.text}`.trim();
   target.links = [...target.links, ...line.links];
@@ -112,7 +122,20 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
 
   /** True when the active entry's title came from a top-level bullet ("- **Nebula** — …"). */
   let startedByBullet = false;
+  // Only preserve a role column once a physical employer/role pair establishes it.
+  let sharedRoleIndent: number | null = null;
+  const ownerColumn = (entry: RawEntry | null): number | null => {
+    if (entry?.header.length === 2) {
+      const [owner, role] = entry.header;
+      if (owner?.raw !== undefined && owner.raw === owner.raw.trim() &&
+          !findDateRange(owner.text) && !isLocationLike(owner.text)) return datedRoleColumn(role);
+    }
+    return entry?.header.length === 1 && datedRoleColumn(entry.header[0]) === sharedRoleIndent
+      ? sharedRoleIndent : null;
+  };
   const start = (line: SourceLine): RawEntry => {
+    const previousIndent = ownerColumn(current);
+    sharedRoleIndent = previousIndent !== null && datedRoleColumn(line) === previousIndent ? previousIndent : null;
     const entry: RawEntry = { header: [toEntryLine(line)], body: [], bullets: [], line: line.number };
     entries.push(entry);
     current = entry;
@@ -192,7 +215,15 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       const organization = /\b(?:inc|llc|ltd|limited|corp|corporation|company|co|group|hospital|schools?|university|college|logistics|services|systems|solutions|partners|agency|bank|clinic)\.?(?=\s*(?:$|[,|]))/i;
       // A wrapped line can end in an organization word ("billing systems") or sit just above
       // the next dated job. Headers start a new column-aligned line, and not in lowercase.
-      const wrapped = !gap && (placement === "bullet" || placement === "body") &&
+      // A same-column title with its own date is a promotion, even when a
+      // bullet immediately precedes it. A different/deeper column or ordinary
+      // dated narrative remains a continuation.
+      const roleColumn = datedRoleColumn(line);
+      const dates = roleColumn !== null ? findDateRange(text) : null;
+      const sameOwnerRole = mode === "experience" && !!active && roleColumn !== null &&
+        roleColumn === ownerColumn(active) && dates !== null && /^[A-Z]/.test(text) &&
+        roleScore(removeDateText(text, dates)) > 0 && !isProse(removeDateText(text, dates));
+      const wrapped = !sameOwnerRole && !gap && (placement === "bullet" || placement === "body") &&
         (/^[a-z(&%$]/.test(text) || line.indent > entryIndent);
       // "Baker at Hill Bakery | 2016 - 2019" is a whole header, so an undated line flush below a bullet
       // and above it can only be that bullet's wrapped text, unless it is the same employer's own line.

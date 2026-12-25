@@ -1,6 +1,6 @@
 import { isEmployerLocationLike, isLocationLike, US_STATE_NAMES } from "./contact";
 import { findDateRange, removeDateText, type DateMatch } from "./dates";
-import { explodeBulletEntries, groupEntries, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
+import { datedRoleColumn, explodeBulletEntries, groupEntries, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, type SourceLine } from "./lines";
 import { roleScore } from "./roles";
 import type { RawSection } from "./segment";
@@ -808,14 +808,6 @@ export function interpretEntrySection(section: RawSection, mode: "experience" | 
     // An employer on its own line can own a series of indented, column-dated
     // roles. Require that physical layout, not merely a missing employer.
     let indentedOwner: { company: string; indent: number } | null = null;
-    const datedRoleColumn = (line: EntryLine | undefined): number | null => {
-      const raw = line?.raw;
-      if (!raw || !line) return null;
-      const match = /^(\s{2,})(\S.*?)\s{3,}(\S.*)$/.exec(raw);
-      if (!match || !findDateRange(match[3]!) || findDateRange(match[2]!) ||
-          /[,|]|\s(?:at|@)\s|\s[-–—]\s/.test(match[2]!)) return null;
-      return match[1]!.length;
-    };
     for (const [index, entry] of entries.entries()) {
       const [first, second] = entry.header;
       const indent = datedRoleColumn(second);

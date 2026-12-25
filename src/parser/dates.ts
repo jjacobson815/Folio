@@ -33,7 +33,7 @@ const TOKEN = [
 const SEPARATOR = String.raw`\s*(?:-{1,2}|–|—|―|‒|to|until|till|through|thru|→|->|~)\s*`;
 
 const RANGE_TOKEN = TOKEN + "|" + SHORT_MONTH_YEAR;
-const RANGE_RE = new RegExp(String.raw`(?<![\w'/])(${RANGE_TOKEN})${SEPARATOR}(${RANGE_TOKEN}|${PRESENT}|${UNKNOWN_END})(?![\w/])`, "i");
+const RANGE_RE = new RegExp(String.raw`(?<![\w'/])(?:since\s+)?(${RANGE_TOKEN})${SEPARATOR}(${RANGE_TOKEN}|${PRESENT}|${UNKNOWN_END})(?![\w/])`, "i");
 const FULL_SLASH_RANGE = new RegExp(String.raw`(?<![\w/])(\d{1,2}/\d{1,2}/${YEAR})${SEPARATOR}(\d{1,2}/\d{1,2}/${YEAR})(?![\w/])`, "i");
 const SINCE_RE = new RegExp(String.raw`(?<![\w])(?:since|from)\s+(${TOKEN})(?![\w])`, "i");
 const OPEN_RANGE_RE = new RegExp(String.raw`(?<![\w'])(${TOKEN})\s*(?:-|–|—)\s*(?=$|[)\]|,])`, "i");

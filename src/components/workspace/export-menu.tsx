@@ -188,7 +188,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
       }
 
       // All résumé content stays in this browser. Re-verify even a remembered key before every export.
-      const publicName = sitePrivacyFilter(result.resume, sitePrivacy).text(result.resume.basics.name);
+      const publicName = sitePrivacyFilter(result.resume, sitePrivacy).personName(result.resume.basics.name);
       const site = {
         filename: `${slugify(publicName) || "your-name"}-portfolio.html`,
         html: renderSite(result.resume, { privacy: sitePrivacy, accent: siteAccent, theme: siteTheme, stats: result.stats }),

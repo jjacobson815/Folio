@@ -90,3 +90,17 @@ it("keeps an exact fractional threshold and a full matching duration",()=>{
   expect(match?.requirement.requiredYears).toBe(1.5);
   expect(match?.status).toBe("shown");
 });
+
+describe("ROAD-89 degree list boundaries", () => {
+  it("does not consume independent catalogue skills and credentials as majors", () => {
+    const reqs=extractJobRequirements("Bachelor's degree in Nursing, CPR and Excel or Word").requirements;
+    expect(reqs.find(r=>r.category==="education")?.educationField).toBe("Nursing");
+    for(const key of ["cpr_cert","excel"]) expect(reqs.some(r=>r.canonicalKey===key)).toBe(true);
+  });
+  it.each([
+    ["Bachelor's degree in Accounting, Finance or Economics", "Accounting, Finance or Economics"],
+    ["Bachelor's degree in Social Work, Psychology, or related field", "Social Work, Psychology"],
+  ])("preserves ordinary alternative fields: %s", (ad,field)=>{
+    expect(extractJobRequirements(ad).requirements.find(r=>r.category==="education")?.educationField).toBe(field);
+  });
+});

@@ -51,19 +51,88 @@ export function defaultSiteAccent(theme: ThemeId): SiteAccent {
 const escapeRegExp = (text: string) => text.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
 
 const PHONE_GAP = "[ \\t\\u00a0().\\-\\u2010-\\u2015]";
+/** Between the groups of one number a slash or a line break can stand as well. */
+const PHONE_GROUP_GAP = "[ \\t\\r\\n\\u00a0().\\-/\\u2010-\\u2015]";
 /** Phone-shaped numbers, for résumés whose phone was not recognized as the contact phone. */
 const PHONE_SHAPES = [
   // North American 3-3-4 groups, with an optional country code.
-  new RegExp("(?<![\\p{L}\\p{N}])(?:\\+?1" + PHONE_GAP + "*)?\\(?\\d{3}" + PHONE_GAP + "{1,3}\\d{3}" + PHONE_GAP + "{1,3}\\d{4}(?![\\p{L}\\p{N}])", "gu"),
+  new RegExp("(?<![\\p{L}\\p{N}])(?:\\+?1" + PHONE_GAP + "*)?\\(?\\d{3}" + PHONE_GROUP_GAP + "{1,3}\\d{3}" + PHONE_GROUP_GAP + "{1,3}\\d{4}(?![\\p{L}\\p{N}])", "gu"),
+  // An area code in brackets with the rest in one piece: "(555) 0148291".
+  new RegExp("(?<![\\p{L}\\p{N}])\\(\\d{3}\\)" + PHONE_GROUP_GAP + "{0,3}\\d{7}(?![\\p{L}\\p{N}])", "gu"),
   // International numbers written with a plus sign.
   new RegExp("(?<![\\p{L}\\p{N}])\\+\\d(?:" + PHONE_GAP + "{0,3}\\d){7,14}(?![\\p{L}\\p{N}])", "gu"),
 ];
 /** Any grouping counts as a phone right after a word that says so. */
 const LABELED_PHONE = new RegExp("(?<!\\p{L})((?:tele)?phone|tel|mobile|ph|(?:cell|call|text)(?=:))(\\.?:?[ \\t]*)\\+?\\(?\\d(?:" + PHONE_GAP + "{0,3}\\d){6,14}(?![\\p{L}\\p{N}])", "giu");
+/** Ten digits can be a license number, so in other groupings they count as a phone only after words that say so. */
+const CUED_PHONE = new RegExp(
+  "(?<!\\p{L})((?:tele)?phone|tel|mobile|cell|call|text|whatsapp|reach|contact|(?:direct|home|work|office|phone)[ \\t]+line|landline)" +
+  "((?:[ \\t\\r\\n:.,-]+(?:me|us|or|and|text|call|at|on|via|by|is|no|number|phone|cell|mobile|directly)(?!\\p{L})){0,4}[ \\t\\r\\n:.#-]+)" +
+  "\\+?\\(?(?:1" + PHONE_GROUP_GAP + "{0,3})?\\d(?:" + PHONE_GROUP_GAP + "{0,3}\\d){9}(?![\\p{L}\\p{N}]|[-/\u2013]\\d)", "giu");
+const YEAR_RANGE = /(?<!\d)(?:19|20)\d\d\D{1,3}(?:19|20)\d\d(?!\d)/;
 const BARE_PHONE = /(?<![\p{L}\p{N}])\d{10,11}(?![\p{L}\p{N}])/gu;
 
 function removePhoneShapes(value: string): string {
-  return PHONE_SHAPES.reduce((result, shape) => result.replace(shape, ""), value).replace(LABELED_PHONE, "$1$2");
+  return PHONE_SHAPES.reduce((result, shape) => result.replace(shape, lineBreaks), value)
+    .replace(LABELED_PHONE, "$1$2")
+    .replace(CUED_PHONE, (match: string, cue: string, words: string) =>
+      YEAR_RANGE.test(match) ? match : cue + words + lineBreaks(match.slice(cue.length + words.length)));
+}
+
+/** What stays of removed text: only its line breaks, so that a list of lines keeps its length. */
+const lineBreaks = (match: string) => match.replace(/[^\n]/g, "");
+
+const EMAIL = /(?<![A-Z0-9._%+-])[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+const AT = "(?:\\s*@\\s*|\\s*[\\[(]\\s*at\\s*[\\])]\\s*|\\s+at\\s+)";
+const DOT = "(?:\\s*\\.\\s*|\\s*[\\[(]\\s*dot\\s*[\\])]\\s*|\\s+dot\\s+)";
+/** "Engineer @ Example.com" is a job, so an address with spaces counts only after words that ask for a message. */
+const CUED_EMAIL = /(?<!\p{L})((?:e-?mail|message|write|reach|contact)(?:[ \t:,-]+(?:me|us|to|at|via|by|on|address|is)(?!\p{L})){0,4}[ \t:,-]+)[A-Z0-9._%+-]+(?:\s*@\s+|\s+@\s*)[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}/giu;
+/** Letters in either case, for a pattern whose ending has to tell capitals apart. */
+const anyCase = (words: string) => words.replace(/[a-z]/g, letter => `[${letter.toUpperCase()}${letter}]`);
+const DOMAIN_ENDINGS = "com|org|net|edu|gov|info|biz|dev|app|test|example|io|co|me|us|uk|ca|au|nz|ie|in|de|fr|eu";
+/**
+ * The same, broken at a dot: "EMAIL: mara@example.", then "test". A capital after the gap starts a new
+ * sentence, unless a common domain ending is all that its line holds. The ending may also
+ * be missing, when the parser took its line for something else.
+ */
+const BROKEN_EMAIL = new RegExp(
+  "(?<!\\p{L})((?:" + anyCase("e") + "-?" + anyCase("mail") + "|" + anyCase("message|write|reach|contact") + ")" +
+  "(?:[ \\t:,-]+(?:" + anyCase("me|us|to|at|via|by|on|address|is") + ")(?!\\p{L})){0,4}[ \\t:,-]+)" +
+  "[A-Za-z0-9._%+-]+\\s*@\\s*[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*(?:\\s*\\.\\s*$|(?:\\s+\\.\\s*|\\.\\s+)" +
+  "(?:[a-z0-9-]+(?:\\.[a-z]{2,})*(?![\\p{L}\\p{N}])|(?:" + anyCase(DOMAIN_ENDINGS) + ")(?=[ \\t]*(?:[\\r\\n]|$))))", "gu");
+/** "jane (at) example (dot) com" is never anything but an email address. */
+const SPELLED_EMAIL = /(?<![A-Z0-9._%+-])[A-Z0-9._%+-]+\s*[[(]\s*at\s*[\])]\s*[A-Z0-9-]+(?:(?:\s*[[(]\s*dot\s*[\])]\s*|\.)[A-Z0-9-]+)+/gi;
+
+const STREET_WORDS = [
+  ["street", "st"], ["avenue", "ave", "av"], ["road", "rd"], ["drive", "dr"], ["lane", "ln"], ["court", "ct"],
+  ["circle", "cir"], ["boulevard", "blvd"], ["place", "pl"], ["terrace", "ter"], ["trail", "trl"], ["parkway", "pkwy"],
+  ["highway", "hwy"], ["square", "sq"], ["way"], ["loop"], ["apartment", "apt"], ["suite", "ste"],
+  ["north", "n"], ["south", "s"], ["east", "e"], ["west", "w"],
+] as const;
+const STREET_ENDINGS = STREET_WORDS.slice(0, 16).flat().map(word => word[0]!.toUpperCase() + word.slice(1)).join("|");
+/** A house number, a capitalised street name and its ending, with any flat, town, state and postcode after it. */
+const STREET_ADDRESS = new RegExp(
+  "(?<![\\p{L}\\p{N}$#.,/-])\\d{1,6}[A-Za-z]?\\s+(?:[NSEW]\\.?\\s+)?(?:\\p{Lu}[\\p{L}'.-]*\\s+|\\d{1,3}(?:st|nd|rd|th)\\s+){1,4}?(?:" + STREET_ENDINGS + ")(?![\\p{L}\\p{N}])\\.?" +
+  "(?:,?\\s+(?:Apt|Apartment|Unit|Suite|Ste)\\.?\\s*#?\\w+)?" +
+  "(?:,\\s*\\p{Lu}[\\p{L}.' -]*,\\s*[A-Z]{2}(?:\\s+\\d{5}(?:-\\d{4})?)?(?![\\p{L}\\p{N}])" +
+  "|,?\\s+\\p{Lu}[\\p{L}.' -]*,?\\s+[A-Z]{2},?\\s+\\d{5}(?:-\\d{4})?(?!\\d))?", "gu");
+
+const CITY = "(?:,\\s*\\p{L}[\\p{L}.'-]*(?:[ \\t]+\\p{L}[\\p{L}.'-]*){0,2}(?:,\\s*\\p{L}{2}(?!\\p{L})(?:\\s+\\d{5}(?:-\\d{4})?)?)?)?";
+/** After "home address" and the like, an address counts in any spelling, and so does a post office box. */
+const CUED_ADDRESS = new RegExp(
+  "(?<!\\p{L})(?:(?:home|mailing|postal|residential|street|permanent|current|personal|my)\\s+address|address(?=\\s*:)|mail(?:\\s+me)?\\s+(?:to|at)|(?:I\\s+)?live\\s+at)" +
+  "(?:\\s+is|\\s*[:,-])?\\s*((?:P\\.?\\s*O\\.?\\s*Box\\s+\\d+|\\d{1,6}[A-Z]?\\s+(?:[\\p{L}\\p{N}'.-]+\\s+){1,4}?(?:" + STREET_ENDINGS + ")(?![\\p{L}\\p{N}])\\.?" +
+  "(?:,?\\s+(?:Apt|Apartment|Unit|Suite|Ste)\\.?\\s*#?\\w+)?)" + CITY + ")", "giu");
+
+/** Every address that follows such words anywhere in the résumé. */
+function cuedAddresses(resume: Resume): string[] {
+  const found: string[] = [];
+  JSON.stringify(resume, (_, value: unknown) => {
+    const lines = Array.isArray(value) && value.every(item => typeof item === "string") ? value.join("\n") : value;
+    if (typeof lines === "string") for (const match of lines.replace(INVISIBLE, "").matchAll(CUED_ADDRESS)) found.push(match[1]!);
+    return value;
+  });
+  return found;
 }
 
 /** A headline is often the contact line, so removing a number can leave its separators behind. */
@@ -84,6 +153,15 @@ function decodePossibleDisclosure(value: string): string {
   return decoded;
 }
 
+/** Characters that show nothing, which copying from a PDF can leave inside a number or an address. */
+const INVISIBLE = /[\u00ad\u200b-\u200d\u2060\ufeff]/g;
+
+/** "Street" also matches "St", and the other way round. */
+function placeWord(word: string): string {
+  const spellings = STREET_WORDS.find(words => (words as readonly string[]).includes(word.toLowerCase()));
+  return spellings ? "(?:" + spellings.join("|") + ")" : escapeRegExp(word);
+}
+
 const CONTACT_LINE_GAP = /[\s,.;:|/•·]+/u;
 
 export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> = {}) {
@@ -94,29 +172,60 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
   const contactLine = !privacy.location ? resume.basics.contact.location?.trim() ?? "" : "";
   // A bare city can also be a person's name, employer, school, role, email or URL.
   // Only a specific full contact line can be removed from prose, not identity fields or links.
-  const isStreetAddress = /^\d+\s+.+\b(?:street|st\.?|road|rd\.?|avenue|ave\.?|boulevard|blvd\.?|drive|dr\.?|lane|ln\.?|court|ct\.?|way|place|pl\.?|terrace|ter\.?)\b/i.test(contactLine);
+  // A line with a number in it, such as a house number, P.O. box or postcode, is specific enough.
+  const isStreetAddress = /\d/.test(contactLine) && contactLine.split(CONTACT_LINE_GAP).filter(Boolean).length > 1;
   const isCityRegion = /^[\p{L}][\p{L}\p{M} .'-]*(?:,\s*[\p{L}][\p{L}\p{M} .'-]*){1,2}(?:\s\d{5}(?:-\d{4})?)?$/u.test(contactLine);
   // The same words in the same order count, however they are spaced or punctuated: "Court,Fiction City" or "Court | Fiction City".
-  const contactLinePattern = isStreetAddress || isCityRegion
-    ? new RegExp("(?<![\\p{L}\\p{N}])" + contactLine.split(CONTACT_LINE_GAP).filter(Boolean).map(escapeRegExp).join(CONTACT_LINE_GAP.source) + "(?![\\p{L}\\p{N}])", "giu") : null;
+  const placePattern = (place: string) =>
+    new RegExp("(?<![\\p{L}\\p{N}])" + place.split(CONTACT_LINE_GAP).filter(Boolean).map(placeWord).join(CONTACT_LINE_GAP.source) + "(?![\\p{L}\\p{N}])", "giu");
+  const contactLinePattern = isStreetAddress || isCityRegion ? placePattern(contactLine) : null;
+  // The street alone gives the address away too: "Studio at 1420 Maple Street".
+  // An address the contact line missed is looked for in the lines about the person, never in their jobs.
+  const personal = [resume.basics.name, resume.basics.headline, resume.basics.availability, resume.basics.summary.join("\n")];
+  const found = privacy.location ? [] : [contactLine, ...personal].flatMap(value => value?.replace(INVISIBLE, "").match(STREET_ADDRESS) ?? []).concat(privacy.location ? [] : cuedAddresses(resume));
+  const streets = [...new Set([contactLine, ...found].map(value => value.split(/\s*[,;|•·]\s*/)[0]!.trim()))]
+    .filter(value => /^(?:\d+\S*\s+\S*\p{L}|p\.?\s*o\.?\s*box\s+\d)/iu.test(value));
+  /** Specific enough to go from names, links and labels as well. */
+  const addressPatterns = [...(isStreetAddress && contactLinePattern ? [contactLinePattern] : []), ...[...found, ...streets].sort((a, b) => b.length - a.length).map(placePattern)];
+  const placePatterns = [...new Set([...(contactLinePattern ? [contactLinePattern] : []), ...addressPatterns])];
+  const withoutPlaces = (value: string, places = placePatterns) => {
+    const visible = value.replace(INVISIBLE, "");
+    const shown = places.reduce((result, pattern) => result.replace(pattern, lineBreaks), visible);
+    return shown === visible ? value : shown;
+  };
   const patterns = [...new Set(known.map(value => value.trim()).filter(Boolean))]
     .sort((a,b) => b.length - a.length)
     .map(value => new RegExp("(?<![\\p{L}\\p{N}])" + escapeRegExp(value) + "(?![\\p{L}\\p{N}])", "giu"));
+  // The same address with spaces, or with "at" and "dot" written out.
+  const email = privacy.email ? "" : resume.basics.contact.email?.trim() ?? "";
+  if (/^[^\s@]+@[^\s@]+$/.test(email)) {
+    const [user, host] = email.split("@") as [string, string];
+    const spaced = (part: string) => part.split(".").map(escapeRegExp).join(DOT);
+    patterns.push(new RegExp("(?<![\\p{L}\\p{N}])" + spaced(user) + AT + spaced(host) + "(?![\\p{L}\\p{N}])", "giu"));
+  }
   const digits = resume.basics.contact.phone?.replace(/\D/g, "") ?? "";
   if (!privacy.phone && digits.length >= 7) {
     // Recognized numbers with common punctuation differences, including a NANP number without its country code.
     const variants = [digits, ...(digits.length === 11 && digits.startsWith("1") ? [digits.slice(1)] : [])];
     for (const number of variants) {
-      patterns.push(new RegExp("(?<!\\d)\\+?" + number.split("").join("[\\s().-]*") + "(?!\\d)", "g"));
+      patterns.push(new RegExp("(?<!\\d)\\+?" + number.split("").join("[\\s()./-]*") + "(?!\\d)", "g"));
     }
   }
 
-  function removeSensitive(value: string): string {
+  function removeSensitive(original: string): string {
+    const visible = original.replace(INVISIBLE, "");
+    const shown = removeVisible(visible);
+    return shown === visible ? original : shown;
+  }
+
+  function removeVisible(value: string): string {
     let result = value;
-    if (!privacy.email) result = result.replace(/\bmailto:[^\s<>"']+/gi, "").replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "");
+    if (!privacy.email) result = result.replace(/\bmailto:[^\s<>"']+/gi, "").replace(EMAIL, "").replace(SPELLED_EMAIL, lineBreaks)
+      .replace(BROKEN_EMAIL, (match: string, cue: string) => cue + lineBreaks(match.slice(cue.length)))
+      .replace(CUED_EMAIL, (match: string, cue: string) => cue + lineBreaks(match.slice(cue.length)));
     if (!privacy.phone) result = result.replace(/\btel:[^\s<>"']+/gi, "");
     // Known values go first so that a recognized number is removed whole.
-    for (const pattern of patterns) result = result.replace(pattern, "");
+    for (const pattern of patterns) result = result.replace(pattern, lineBreaks);
     return privacy.phone ? result : removePhoneShapes(result);
   }
 
@@ -128,23 +237,32 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
     return removeSensitive(value);
   }
 
-  function encodesContactLine(value: string): boolean {
-    if (!contactLinePattern) return false;
+  function encodesPlace(value: string, places = placePatterns): boolean {
     const decoded = decodePossibleDisclosure(value);
-    return decoded !== value && decoded.replace(contactLinePattern, "") !== decoded;
+    return decoded !== value && withoutPlaces(decoded, places) !== decoded;
   }
 
   /** Headlines and page titles are often contact lines, and both are repeated in the shared-link preview. */
   function heading(value: string): string {
-    if (encodesContactLine(value)) return "";
+    if (encodesPlace(value)) return "";
     let shown = text(value);
     if (!privacy.phone) shown = shown.replace(BARE_PHONE, "");
-    if (contactLinePattern) shown = shown.replace(contactLinePattern, "");
+    shown = withoutPlaces(shown);
     return shown === value ? value : tidyHeadline(shown);
+  }
+
+  /** A person's name can be a city, so only a phone number or a street address is removed from it. */
+  function personName(value: string): string {
+    if (encodesPlace(value, addressPatterns)) return "";
+    let shown = text(value);
+    if (!privacy.phone) shown = shown.replace(BARE_PHONE, "");
+    shown = withoutPlaces(shown, addressPatterns);
+    return shown === value ? value : shown.replace(/^[\s|/•·,;:\u2013\u2014-]+|[\s|/•·,;:\u2013\u2014-]+$/g, "");
   }
 
   function destination(value: string): string {
     // Never create a broken or partially redacted clickable URL.
+    if (withoutPlaces(value, addressPatterns) !== value || encodesPlace(value, addressPatterns)) return "";
     return text(value) === value ? value : "";
   }
 
@@ -153,11 +271,24 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
     const copy = JSON.parse(JSON.stringify(resume, (key, value: unknown) => {
       if ((key === "phone" && !privacy.phone) || (key === "email" && !privacy.email) || (key === "location" && !privacy.location)) return null;
       if (typeof value !== "string") return value;
-      return key === "url" || key === "website" ? destination(value) : text(value);
+      if (key === "url" || key === "website") return destination(value);
+      // A house number and street are specific enough to go from an employer or school as well.
+      return encodesPlace(value, addressPatterns) ? "" : withoutPlaces(text(value), addressPatterns);
     })) as Resume;
+    // A detail can also be split over two lines or bullets.
+    const lines = (list: string[]) => {
+      if (list.length < 2 || list.some(line => line.includes("\n"))) return list;
+      const shown = withoutPlaces(removeSensitive(list.join("\n"))).split("\n");
+      return shown.length === list.length ? shown : list;
+    };
     if (resume.basics.headline) copy.basics.headline = heading(resume.basics.headline);
-    if (contactLinePattern) {
-      const prose = (value: string) => encodesContactLine(value) ? "" : value.replace(contactLinePattern, "");
+    if (resume.basics.name) copy.basics.name = personName(resume.basics.name);
+    copy.basics.summary = lines(copy.basics.summary);
+    for (const entry of [...copy.experience, ...copy.projects]) entry.highlights = lines(entry.highlights);
+    for (const education of copy.education) education.details = lines(education.details);
+    for (const extra of copy.extras) extra.items = lines(extra.items);
+    if (placePatterns.length > 0) {
+      const prose = (value: string) => encodesPlace(value) ? "" : withoutPlaces(value);
       const optionalProse = (value: string | null) => value === null ? null : prose(value);
       copy.basics.availability = optionalProse(copy.basics.availability);
       copy.basics.summary = copy.basics.summary.map(prose);
@@ -175,5 +306,5 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
     }
     return copy;
   }
-  return { privacy, text, heading, sanitizedResume };
+  return { privacy, text, heading, personName, sanitizedResume };
 }

@@ -307,7 +307,8 @@ it("preserves all 2662 previously reviewed comparison answers and expands only t
  // Excel/PowerPoint versus a profile listing PowerPoint alone). Compared all
  // 2,662 rows: D72 additionally corrects 37 duration notes on the
  // text profile (9.2 -> 8.6 years: a single undated summer role was
- // credited seven months). All statuses, sources and evidence are unchanged
- // from the D71 matcher candidate.
- expect(createHash("sha256").update(JSON.stringify(previous)).digest("hex")).toBe("986fdc166f2142779fb50747142c3ed43adddb972396c68f573ad05a67bce335");
+ // credited seven months). The integrated D71 parser also corrects 63
+ // evidence strings to put diploma before school. Compared every row:
+ // no other status, source, evidence or note changes.
+ expect(createHash("sha256").update(JSON.stringify(previous)).digest("hex")).toBe("18cf696a924425d3bea884728ed099c3c6ab06a6213ab9a49b6e4e8ba80b40a7");
 }, 30000);

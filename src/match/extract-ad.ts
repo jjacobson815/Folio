@@ -157,7 +157,7 @@ function splitClauses(sentence: string, adText: string): string[] {
     // A leading exclusion may be followed by an independent positive clause.
     // Do not split ordinary "preferred but not required" qualification text.
     const contrast = /^no\s+/i.test(part)
-      ? part.replace(/\b(required|needed|necessary),\s+(?=(?:must|need to|you must|you will)\b)/gi, "$1; ")
+      ? part.replace(/^(no\s+(?:(?:[^,]+?\s+)?(?:required|needed|necessary)|(?:visa\s+)?sponsorship)),\s+(?=[^,]*(?:\b(?:required|needed|preferred|must|need to|you will)\b))/i, "$1; ")
           .split(/;\s+|,?\s+(?:but|however|yet)\s+(?=\S)/i)
       : [part];
     return contrast.flatMap(separatePay).flatMap(part => splitAdministrative(part, adText));
@@ -383,7 +383,18 @@ function extractEducationList(clause: string): EducationMatch[] {
         if (field) {
           const tail = scrubbed.slice(re.lastIndex);
           const majors = /^\s*(,\s*or\s+[A-Za-z][A-Za-z &/-]{1,60}|,\s*[A-Za-z][A-Za-z &/-]{1,50}?(?:,\s*[A-Za-z][A-Za-z &/-]{1,50}?){0,3},?\s+or\s+[A-Za-z][A-Za-z &/-]{1,60})/i.exec(tail);
-          if (majors && !/\b(?:licen[cs]es?|certif\w*|experience|training|years?|degree|background|must|salary|benefits?)\b/i.test(majors[1]!)) field += majors[1]!;
+          if (majors && !/\b(?:licen[cs]es?|certif\w*|experience|training|years?|degree|background|must|salary|benefits?)\b/i.test(majors[1]!)) {
+            // The catalogue can identify an independent tool or credential in
+            // a comma list. Keep the preceding majors, not the separate requirements.
+            const suffix = majors[1]!;
+            let end = suffix.length;
+            for (const boundary of suffix.matchAll(/,\s*(?:or\s+|and\s+)?|\s+(?:or|and)\s+/gi)) {
+              const start = boundary.index! + boundary[0].length;
+              const item = suffix.slice(start).split(/,|\s+(?:or|and)\s+/i)[0]!.trim();
+              if (findTermsInText(item, clause).length > 0) { end = boundary.index!; break; }
+            }
+            field += suffix.slice(0, end);
+          }
         }
         // The subject can follow the level as an accredited program rather
         // than "degree in ...". Do not discard it and accept any degree.

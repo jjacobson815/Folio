@@ -57,7 +57,18 @@ const MANDATORY_SCREEN_LIST = new RegExp(SCREENING_START + SCREENING_ITEM +
 // Access to employer training, an opportunity to learn, or support with a tool
 // is not evidence that the applicant must already know that tool. Do not
 // confuse these with completed training, prior experience or qualifications.
-const LEARNING_OFFER_PATTERN = /^(?:(?:applicants?|candidates?|you)\s+)?(?:(?:must|will|can|may)\s+)?(?:also\s+)?have\s+(?:access\s+to\s+(?:(?!\s+(?:and|plus)\s+(?:also\s+)?(?:have|possess|hold|demonstrate)\b)[^,;.?!]){0,120}\b(?:training|courses?|tutorials?|learning resources)\b|(?:(?:an?|the)\s+)?opportunity\s+to\s+(?:learn|train|develop)\b|support\s+(?:with|for|in)\b)/i;
+const LEARNING_OFFER_PATTERN = /^(?:(?:applicants?|candidates?|you)\s+)?(?:(?:must|will|can|may)\s+)?(?:also\s+)?have\s+(?:access\s+to\s+(?:(?!\s+(?:and|plus)\s+(?:also\s+)?(?:have|possess|hold|demonstrate)\b)[^,;.?!]){0,120}\b(?:training|courses?|tutorials?|learning resources)\b|(?:(?:an?|the)\s+)?opportunity\s+to\s+(?:learn\b|train\s+(?:in|on)\b|develop\s+(?:(?:your|new|their)\s+)?skills\s+(?:in|with)\b))/i;
+const SUPPORT_OFFER_PATTERN = /^(?:(?:applicants?|candidates?|you)\s+)?(?:(?:must|will|can|may)\s+)?(?:also\s+)?have\s+support\s+(?:with|for|in)\b/i;
+
+// Support experience describes the applicant's abilities, not assistance
+// provided by the employer. Do not inspect a separate following qualification.
+function isLearningOffer(text: string): boolean {
+  if (LEARNING_OFFER_PATTERN.test(text)) return true;
+  if (!SUPPORT_OFFER_PATTERN.test(text)) return false;
+  const supportClause = text.split(/(?:,\s*(?:and\s+)?|\s+(?:and|plus)\s+)(?=(?:also\s+)?(?:have|possess|hold|demonstrate)\b|[^,;]*\b(?:is\s+)?(?:required|preferred)\b)/i)[0] ?? text;
+  return !/\b(?:experience|proficiency|knowledge|expertise|background)\b/i.test(supportClause);
+}
+
 const CANDIDATE_QUALIFICATION_VERB = /^(?:also\s+)?(?:have|possess|hold|demonstrate)\s+(?!no\b|not\b)\S/i;
 
 // A request to send an application is not a résumé qualification, even after a requirements heading.
@@ -184,9 +195,9 @@ function splitAdministrative(clause: string, adText: string): string[] {
   const boundaries = (s: string) => s.matchAll(/,\s*(?:and\s+|plus\s+)?|\s+[—–]\s+|\s+(?:and|plus)\s+/gi);
   const learningOffer = (s: string) => {
     if (!/\bhave\s/i.test(s)) return false;
-    if (LEARNING_OFFER_PATTERN.test(s)) return true;
+    if (isLearningOffer(s)) return true;
     for (const boundary of boundaries(s)) {
-      if (LEARNING_OFFER_PATTERN.test(s.slice(boundary.index! + boundary[0].length))) return true;
+      if (isLearningOffer(s.slice(boundary.index! + boundary[0].length))) return true;
     }
     return false;
   };
@@ -194,9 +205,9 @@ function splitAdministrative(clause: string, adText: string): string[] {
     INLINE_BENEFITS_PATTERN.test(s) || learningOffer(s) ||
     /\b(?:training\s+(?:is\s+)?provided|we\s+(?:will|provide)\s+(?:full\s+)?train(?:ing)?)\b/i.test(s);
   if (!administrative(clause)) return [clause];
-  const requirement = (s: string) => /\b(?:must|required|preferred|licen[cs]e|certif\w*)\b/i.test(s) ||
-    !!extractYears(s) || extractEducationList(s).length > 0 || findTermsInText(s, adText).length > 0 ||
+  const concreteRequirement = (s: string) => !!extractYears(s) || extractEducationList(s).length > 0 || findTermsInText(s, adText).length > 0 ||
     PHYSICAL_PRACTICAL_PATTERNS.some(p => p.regex.test(s));
+  const requirement = (s: string) => /\b(?:must|required|preferred|licen[cs]e|certif\w*)\b/i.test(s) || concreteRequirement(s);
   const splits: {left:string;right:string;adminLength:number}[] = [];
   let screenSplit: {left:string;right:string} | undefined;
   for (const boundary of boundaries(clause)) {
@@ -210,11 +221,16 @@ function splitAdministrative(clause: string, adText: string): string[] {
     // Keep the entire must-pass list together, even if the next clause is
     // itself an offer. Recurse on the suffix to distinguish offered tools
     // from separate positive candidate qualifications.
-    if (MANDATORY_SCREEN_LIST.test(left) && (candidateVerb || affirmativeAfter) && requirement(right)) {
-      screenSplit = {left, right};
+    // An unlisted check (e.g. a physical) must not hide the next
+    // explicit qualification. Only use this fallback when the prefix
+    // has no recognizable substantive requirement; take the first split.
+    const screenedPrefix = MANDATORY_SCREEN_LIST.test(left) ||
+      (MANDATORY_SCREEN_PREFIX.test(left) && candidateVerb && !concreteRequirement(left));
+    if (screenedPrefix && (candidateVerb || affirmativeAfter) && requirement(right)) {
+      screenSplit ??= {left, right};
       continue;
     }
-    const separateAfterOffer = LEARNING_OFFER_PATTERN.test(left) && candidateVerb;
+    const separateAfterOffer = isLearningOffer(left) && candidateVerb;
     if (left && right && leftAdmin !== rightAdmin && (!leftAdmin || affirmativeAfter || separateAfterOffer) && requirement(leftAdmin ? right : left)) {
       splits.push({left,right,adminLength: (leftAdmin ? left : right).length});
     }
@@ -486,7 +502,7 @@ function isDutyCandidate(
 
 function classifyUnmatchedClause(clause: string, section: AdSection): IgnoredLineReason | "duty" {
   if (INLINE_BOILERPLATE_PATTERN.test(clause) || MANDATORY_SCREEN_PREFIX.test(clause)) return "boilerplate";
-  if (INLINE_BENEFITS_PATTERN.test(clause) || LEARNING_OFFER_PATTERN.test(clause)) return "benefits";
+  if (INLINE_BENEFITS_PATTERN.test(clause) || isLearningOffer(clause)) return "benefits";
   if (INLINE_COMPENSATION_PATTERN.test(clause)) return "compensation";
   if (INLINE_LOGISTICS_PATTERN.test(clause)) return "logistics";
   if (INTRO_SENTENCE_PATTERN.test(clause)) return "intro";
@@ -611,7 +627,7 @@ export function extractJobRequirements(adText: string): ExtractedAd {
           ignoredLines.push({ line: clause, reason: "boilerplate" });
           continue;
         }
-        if (INLINE_BENEFITS_PATTERN.test(clause) || LEARNING_OFFER_PATTERN.test(clause)) {
+        if (INLINE_BENEFITS_PATTERN.test(clause) || isLearningOffer(clause)) {
           ignoredLines.push({ line: clause, reason: "benefits" });
           continue;
         }

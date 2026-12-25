@@ -34,7 +34,9 @@ describe("Folio gated sales page", () => {
     expect(html).toContain("Mara Vale");
     expect(html).toContain("Northline Dispatch");
     expect(html).toContain("Replay Ledger");
-    expect(html).not.toMatch(/<script\b|<link\b[^>]*href=/i);
+    const icons = html.match(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,[^"]+">/g);
+    expect(icons).toHaveLength(1);
+    expect(html.replace(icons![0]!, "")).not.toMatch(/<script\b|<link\b[^>]*href=/i);
   });
 });
 

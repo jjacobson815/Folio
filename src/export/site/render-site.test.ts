@@ -112,7 +112,10 @@ describe("offline website export", () => {
       { kind: "link", label: "mail", url: "mailto:hello@example.test" },
       { kind: "link", label: "phone", url: "tel:+15550199" });
     const html = renderSite(resume, { privacy: { phone: true } });
-    const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((match) => match[1]);
+    // The sole generated data URI is an icon resource, not a navigation
+    // target. Preserve the original safe-scheme check for every other href.
+    const withoutIcon = html.replace(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,[^"]+">/, "");
+    const hrefs = [...withoutIcon.matchAll(/href="([^"]*)"/g)].map((match) => match[1]);
     expect(hrefs.every((href) => /^(?:https?:\/\/|mailto:|tel:|#)/i.test(href ?? ""))).toBe(true);
     unsafe.forEach((_, index) => expect(html).toContain("unsafe-" + index));
     expect(hrefs).toContain("http://example.test/a");
@@ -124,7 +127,10 @@ describe("offline website export", () => {
   it("uses one static CSS block and has no script, event-handler or remote resource loads", () => {
     const html = renderSite(fixture());
     const openings = tags(html);
-    expect(openings.join(" ")).not.toMatch(/<(?:script|img|link|iframe|object|embed|audio|video|source|base)\b|\s(?:src|srcset|on[a-z]+)\s*=/i);
+    const links = openings.filter(tag => /^<link\b/i.test(tag));
+    expect(links).toHaveLength(1);
+    expect(links[0]).toMatch(/^<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,%3Csvg[^"]+%3C%2Fsvg%3E">$/);
+    expect(openings.filter(tag => tag !== links[0]).join(" ")).not.toMatch(/<(?:script|img|link|iframe|object|embed|audio|video|source|base)\b|\s(?:src|srcset|on[a-z]+)\s*=/i);
     expect(html.match(/<style>/g)).toHaveLength(1);
     const stylesheet = html.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? "";
     expect(stylesheet).not.toMatch(/url\s*\(|@import|https?:\/\//i);

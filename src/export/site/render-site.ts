@@ -2,7 +2,7 @@ import type { Resume, ResumeStats } from "../../parser/types";
 import { formatDate, formatRange } from "../../parser/dates";
 import { hasTechnicalSkillMajority, skillCountLabel } from "../../parser/taxonomy";
 import { THEMES, isThemeId, type ThemeDefinition, type ThemeId } from "../../lib/themes";
-import { sitePrivacyFilter, type SiteAccent, type SitePrivacy } from "./site-options";
+import { accentColor, sitePrivacyFilter, type SiteAccent, type SitePrivacy } from "./site-options";
 import { siteStyles } from "./site-theme";
 import { safePortfolioHref } from "../../lib/portfolio-link";
 
@@ -21,6 +21,42 @@ function escapeHtml(value: string): string {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   };
   return value.replace(/[&<>"']/g, (character) => replacements[character] ?? character);
+}
+
+/** Only initials from the already privacy-filtered displayed name enter the
+ * self-contained favicon. No URL, hidden contact field or placeholder name. */
+function faviconMarkup(name: string, accent: string): string {
+  const segmenter = typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+  const graphemes = (value: string) => segmenter
+    ? Array.from(segmenter.segment(value), part => part.segment)
+    : Array.from(value.matchAll(/\p{L}\p{M}*/gu), part => part[0]);
+  const firstLetter = (word: string) => {
+    const first = graphemes(word).find(part => /\p{L}/u.test(part));
+    if (!first) return "";
+    // Bound unusual combining strings and allow letters/marks only, including
+    // script joiners. Keep a single grapheme when uppercase expands (ß → SS).
+    const safe = /^[\p{L}\p{M}\u200c\u200d]{1,16}$/u.test(first)
+      ? first : first.match(/\p{L}/u)?.[0] ?? "";
+    const upper = safe.toUpperCase();
+    return graphemes(upper).length === 1 ? upper : safe;
+  };
+  const words = name.normalize("NFC").trim().split(/\s+/u).filter(word => /\p{L}/u.test(word));
+  const initials = words.length ? [firstLetter(words[0]!), ...(words.length > 1 ? [firstLetter(words.at(-1)!)] : [])].filter(Boolean) : [];
+  const background = initials.length ? accent : "#64748b";
+  const channels = background.slice(1).match(/../g)!.map(value => {
+    const channel = parseInt(value, 16) / 255;
+    return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+  });
+  const luminance = .2126 * channels[0]! + .7152 * channels[1]! + .0722 * channels[2]!;
+  const foreground = (luminance + .05) / .05 >= 1.05 / (luminance + .05) ? "#000000" : "#ffffff";
+  const symbol = initials.length
+    ? '<text x="16" y="16" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif" font-weight="700" font-size="' +
+      (initials.length === 1 ? 20 : 14) + '" fill="' + foreground + '">' + escapeHtml(initials.join("")) + '</text>'
+    : '<circle cx="16" cy="16" r="6" fill="' + foreground + '"/>';
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="' +
+    background + '"/>' + symbol + '</svg>';
+  return '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,' + encodeURIComponent(svg) + '">';
 }
 
 function present(value: string | null | undefined): value is string {
@@ -238,6 +274,7 @@ export function renderSite(resume: Resume, options: SiteRenderOptions = {}): str
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
 <title>${escapeHtml(pageTitle)}</title>
+${faviconMarkup(basics.name, accentColor(options.accent, theme.id))}
 <meta name="description" content="${escapeMeta(description)}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${escapeMeta(pageTitle)}">

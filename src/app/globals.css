@@ -392,11 +392,18 @@
   @page folio-editor {
     margin: 12mm;
   }
+  html:has(section[aria-label="Portfolio preview"]),
+  body:has(section[aria-label="Portfolio preview"]) {
+    background: white !important;
+  }
   body:has(section[aria-label="Portfolio preview"]) {
     page: folio-editor;
   }
-  section[aria-label="Portfolio preview"] {
-    background: white;
+  section[aria-label="Portfolio preview"],
+  section[aria-label="Portfolio preview"] > div,
+  section[aria-label="Portfolio preview"] > div > div,
+  section[aria-label="Portfolio preview"] > div > div > div {
+    background: white !important;
   }
   section[aria-label="Portfolio preview"] article[data-theme] {
     color-scheme: light;
@@ -421,6 +428,29 @@
   }
   section[aria-label="Portfolio preview"] article[data-theme] > [aria-hidden="true"] {
     display: none;
+  }
+  /* Experience highlights use CSS-drawn marks. Clearing decorative card
+     backgrounds must not clear the dash, square, dot or timeline rule. */
+  section[aria-label="Portfolio preview"] #pf-experience ul li[class*="before:bg"]::before {
+    background: #111 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme="glass"] #pf-experience ol[class*="before:bg"]::before {
+    background: #777 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* Glass has a separate section-number line above the real heading. Keep
+     the heading group together and attached to its following content. */
+  section[aria-label="Portfolio preview"] article[data-theme="glass"] main > section[aria-labelledby] > div:first-child {
+    display: block;
+    break-inside: avoid-page;
+    break-after: avoid-page;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme="glass"] main > section[aria-labelledby] > div:first-child > span {
+    display: block;
+    break-after: avoid-page;
   }
   section[aria-label="Portfolio preview"] article[data-theme] main {
     max-width: none;

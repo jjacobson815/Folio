@@ -250,9 +250,16 @@ function recoverCompactEntries(header: SourceLine[]): RawSection[] {
   const recovered: RawSection[] = [];
   let start = header.length;
   while (start > 0) {
-    const line = header[start - 1]!;
-    if (line.kind === "blank" || line.kind === "rule") { start--; continue; }
-    if (line.kind !== "text" || line.links.length || /@/.test(line.text)) break;
+    const tail = header[start - 1]!;
+    if (tail.kind === "blank" || tail.kind === "rule") { start--; continue; }
+    // A trailing block can contain explicit bullets owned by the preceding
+    // dated job line. Walk back only over bullets; require independent
+    // complete date and title evidence before recovering the block.
+    let anchorIndex = start - 1;
+    while (anchorIndex >= 0 && header[anchorIndex]!.kind === "bullet") anchorIndex--;
+    const line = header[anchorIndex];
+    const hasBullets = anchorIndex !== start - 1;
+    if (!line || line.kind !== "text" || line.links.length || /@/.test(line.text)) break;
     const date = findDateRange(line.text);
     if (!date || date.index + date.text.length !== line.text.length) break;
     const prefix = line.text.slice(0, date.index).trim();
@@ -260,9 +267,9 @@ function recoverCompactEntries(header: SourceLine[]): RawSection[] {
     const degree = /^(?:[BM]\.?(?:A|S|Sc|Eng|Tech)\.?|M\.?B\.?A\.?|Ph\.?\s?D\.?|Bachelors?|Masters?|Doctorate|Diploma)\s+/i.test(prefix);
     const institution = /\b(?:university|college|institute|school|academy|polytechnic|hochschule)\b/i.test(prefix);
     const kind = degree && institution ? "education" : hasDateRange(line.text) ? "experience" : null;
-    if (!kind) break;
-    recovered.unshift({ kind, title: kind === "experience" ? "Experience" : "Education", lines: [line], level: null, line: line.number });
-    start--;
+    if (!kind || (hasBullets && (kind !== "experience" || !prefix.split(",").some(part => roleScore(part) > 0)))) break;
+    recovered.unshift({ kind, title: kind === "experience" ? "Experience" : "Education", lines: header.slice(anchorIndex, start), level: null, line: line.number });
+    start = anchorIndex;
   }
   if (recovered.length) header.splice(start);
   return recovered;

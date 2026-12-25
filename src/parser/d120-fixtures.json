@@ -1,0 +1,906 @@
+[
+  {
+    "id": "01-cashier",
+    "layout": "Education before work; employer, city, state, title / own dates",
+    "source": "Mara Example\nCashier\n\nSUMMARY\nReliable retail worker who keeps the checkout moving.\n\nEducation\nRiver County High School, High School Diploma, 2018\n\nExperience\nCorner Market, Dayton, OH, Cashier\nMay 2019 - June 2022\n- Balanced the register.\n- Helped shoppers find items.\n\nSkills\nCash handling, Excel",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Cashier",
+          "company": "Corner Market",
+          "start": 2019,
+          "end": 2022,
+          "content": [
+            "Balanced the register.",
+            "Helped shoppers find items."
+          ],
+          "location": "Dayton, OH"
+        }
+      ],
+      "education": [
+        {
+          "institution": "River County High School",
+          "degree": "High School Diploma",
+          "year": 2018
+        }
+      ],
+      "skills": [
+        "Cash handling",
+        "Excel"
+      ]
+    }
+  },
+  {
+    "id": "02-waiter",
+    "layout": "Employer-first, abbreviated apostrophe years, current",
+    "source": "Owen Sample\nObjective\nFriendly server seeking evening shifts.\n\nEducation\nWest Valley High School\nHigh School Diploma, 2017\n\nEXPERIENCE\nMaple Lantern Cafe, Cincinnati, OH, Waiter\nJul '19 - Current\n- Served meals during busy dinner service.\n- Checked orders with the kitchen.\n\nSKILLS\nCustomer service, POS",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Waiter",
+          "company": "Maple Lantern Cafe",
+          "start": 2019,
+          "end": "present",
+          "content": [
+            "Served meals during busy dinner service.",
+            "Checked orders with the kitchen."
+          ],
+          "location": "Cincinnati, OH"
+        }
+      ],
+      "education": [
+        {
+          "institution": "West Valley High School",
+          "degree": "High School Diploma",
+          "year": 2017
+        }
+      ],
+      "skills": [
+        "Customer service",
+        "POS"
+      ]
+    }
+  },
+  {
+    "id": "03-caregiver",
+    "layout": "Employer/title on one line, missing space around date dash",
+    "source": "Nora Example\nCaregiver\n\nExperience\nCedar Grove Home, Caregiver\nMay 2020 -April 2021\n- Prepared breakfast and reminded residents about appointments.\n\nEducation\nNorth Ridge Training Center\nCertificate in Home Care, 2019\n\nSkills\nMeal preparation, record keeping",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Caregiver",
+          "company": "Cedar Grove Home",
+          "start": 2020,
+          "end": 2021,
+          "content": [
+            "Prepared breakfast and reminded residents about appointments."
+          ],
+          "location": null
+        }
+      ],
+      "education": [
+        {
+          "institution": "North Ridge Training Center",
+          "degree": "Certificate in Home Care",
+          "year": 2019
+        }
+      ],
+      "skills": [
+        "Meal preparation",
+        "record keeping"
+      ]
+    }
+  },
+  {
+    "id": "04-cleaner",
+    "layout": "Education first; job on three physical lines; plain prose",
+    "source": "Leah Sample\n\nEducation\nJuniper High School\nHigh School Diploma, 2016\n\nExperience\nPine Sweep Services\nCleaner\n2018 to present\nDaily cleaning and stocking.\nChecked supplies before clocking out.\n\nSkills\nCleaning, inventory",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Cleaner",
+          "company": "Pine Sweep Services",
+          "start": 2018,
+          "end": "present",
+          "content": [
+            "Daily cleaning and stocking.",
+            "Checked supplies before clocking out."
+          ],
+          "location": null
+        }
+      ],
+      "education": [
+        {
+          "institution": "Juniper High School",
+          "degree": "High School Diploma",
+          "year": 2016
+        }
+      ],
+      "skills": [
+        "Cleaning",
+        "inventory"
+      ]
+    }
+  },
+  {
+    "id": "05-housekeeper",
+    "layout": "All caps headings and date-left pipe rows",
+    "source": "RUTH EXAMPLE\nHOUSEKEEPER\n\nWORK HISTORY\n2018 - 2020 | Housekeeper | Willow Inn\n- Cleaned rooms and changed linens.\n\n2021 - Present | Housekeeper | Lodge Eight\n- Refilled supplies each shift.\n\nSKILLS\nHousekeeping, laundry",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Housekeeper",
+          "company": "Willow Inn",
+          "start": 2018,
+          "end": 2020,
+          "content": [
+            "Cleaned rooms and changed linens."
+          ],
+          "location": null
+        },
+        {
+          "role": "Housekeeper",
+          "company": "Lodge Eight",
+          "start": 2021,
+          "end": "present",
+          "content": [
+            "Refilled supplies each shift."
+          ],
+          "location": null
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Housekeeping",
+        "laundry"
+      ]
+    }
+  },
+  {
+    "id": "06-cna",
+    "layout": "Certification-first and folded 'Prior job:' line",
+    "source": "Ivy Sample\nCertified Nursing Assistant\n\nCERTIFICATIONS AND LICENSES\nCNA, State Training Board\nBLS\n\nEXPERIENCE\nCertified Nursing Assistant | Harbor Care Center | Jan 2023 - Present\n- Helped residents with daily routines.\nPrior job: Caregiver | Moss House | 2020 - 2022\n- Recorded daily activities.\n\nEDUCATION\nSouth Fork Career School\nNursing Assistant Certificate, 2019",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Certified Nursing Assistant",
+          "company": "Harbor Care Center",
+          "start": 2023,
+          "end": "present",
+          "content": [
+            "Helped residents with daily routines."
+          ],
+          "location": null
+        },
+        {
+          "role": "Caregiver",
+          "company": "Moss House",
+          "start": 2020,
+          "end": 2022,
+          "content": [
+            "Recorded daily activities."
+          ],
+          "location": null
+        }
+      ],
+      "education": [
+        {
+          "institution": "South Fork Career School",
+          "degree": "Nursing Assistant Certificate",
+          "year": 2019
+        }
+      ],
+      "skills": []
+    }
+  },
+  {
+    "id": "07-delivery",
+    "layout": "Pipe employer, city, state, comma title",
+    "source": "Cal Example\n\nSUMMARY\nDependable route worker with a clean record.\n\nExperience\nBlue Route Parcel | Dayton, OH, Delivery Driver\nAugust 2021 - Current\n- Delivered packages to assigned stops.\n- Loaded the van in route order.\n\nSkills\nRoute planning, customer service",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Delivery Driver",
+          "company": "Blue Route Parcel",
+          "start": 2021,
+          "end": "present",
+          "content": [
+            "Delivered packages to assigned stops.",
+            "Loaded the van in route order."
+          ],
+          "location": "Dayton, OH"
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Route planning",
+        "customer service"
+      ]
+    }
+  },
+  {
+    "id": "08-cdl",
+    "layout": "YYYY to present with endorsements",
+    "source": "Sam Sample\nCDL Driver\n\nLICENSES & ENDORSEMENTS\nCommercial Driver License Class A | Tanker Endorsement\n\nEMPLOYMENT HISTORY\nRidge Freight, Toledo, OH, Truck Driver\n2016 to present\n- Completed pretrip inspections.\n- Delivered freight on time.\n\nSKILLS\nRoute planning, dispatch",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Truck Driver",
+          "company": "Ridge Freight",
+          "start": 2016,
+          "end": "present",
+          "content": [
+            "Completed pretrip inspections.",
+            "Delivered freight on time."
+          ],
+          "location": "Toledo, OH"
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Route planning",
+        "dispatch"
+      ]
+    }
+  },
+  {
+    "id": "09-warehouse",
+    "layout": "Seasonal single Summer 2019; gap to current role",
+    "source": "Ari Example\nWarehouse Worker\n\nEmployment\nSummer 2019\nPicker | Cedar Distribution\nPicked orders for afternoon shipping.\n\nWarehouse Packer | Pine Fulfillment\n2022 - 2024\n- Packed boxes and printed labels.\n\nSkills\nInventory, packing",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Picker",
+          "company": "Cedar Distribution",
+          "start": 2019,
+          "end": null,
+          "content": [
+            "Picked orders for afternoon shipping."
+          ],
+          "location": null
+        },
+        {
+          "role": "Warehouse Packer",
+          "company": "Pine Fulfillment",
+          "start": 2022,
+          "end": 2024,
+          "content": [
+            "Packed boxes and printed labels."
+          ],
+          "location": null
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Inventory",
+        "packing"
+      ]
+    }
+  },
+  {
+    "id": "10-electrician",
+    "layout": "Employer-group two roles; dates at right with tabs",
+    "source": "Eli Sample\nElectrician\n\nExperience\nBRIDGE ELECTRIC\n  Apprentice Electrician\t2017 - 2020\n  - Pulled wire and labeled circuits.\n  Electrician\t2020 - 2024\n  - Tested outlets and installed panels.\n\nEducation\nMaple Trade School\nElectrical Certificate, 2017",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Apprentice Electrician",
+          "company": "BRIDGE ELECTRIC",
+          "start": 2017,
+          "end": 2020,
+          "content": [
+            "Pulled wire and labeled circuits."
+          ],
+          "location": null
+        },
+        {
+          "role": "Electrician",
+          "company": "BRIDGE ELECTRIC",
+          "start": 2020,
+          "end": 2024,
+          "content": [
+            "Tested outlets and installed panels."
+          ],
+          "location": null
+        }
+      ],
+      "education": [
+        {
+          "institution": "Maple Trade School",
+          "degree": "Electrical Certificate",
+          "year": 2017
+        }
+      ],
+      "skills": []
+    }
+  },
+  {
+    "id": "11-carpenter",
+    "layout": "Apostrophe date ranges, employer title separately",
+    "source": "Finn Example\nCarpenter\n\nEXPERIENCE\nAcorn Build Works\nCarpenter\nAug '18 - Jul '21\n- Built shelving and repaired door frames.\n\nBirch Construction\nCarpenter\nSept. 2021 - Current\n- Measured and cut trim.\n\nSkills\nFraming, measuring",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Carpenter",
+          "company": "Acorn Build Works",
+          "start": 2018,
+          "end": 2021,
+          "content": [
+            "Built shelving and repaired door frames."
+          ],
+          "location": null
+        },
+        {
+          "role": "Carpenter",
+          "company": "Birch Construction",
+          "start": 2021,
+          "end": "present",
+          "content": [
+            "Measured and cut trim."
+          ],
+          "location": null
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Framing",
+        "measuring"
+      ]
+    }
+  },
+  {
+    "id": "12-hvac",
+    "layout": "Month/year numeric ranges",
+    "source": "Ray Sample\nHVAC Technician\nSkills\nPreventive maintenance, troubleshooting\n\nWork History\nFrost Air | HVAC Technician | 03/2019 - 11/2022\n- Replaced filters and checked unit temperature.\nCloud Climate | HVAC Technician | 01/2023 - Present\n- Inspected coils and recorded readings.",
+    "expected": {
+      "jobs": [
+        {
+          "role": "HVAC Technician",
+          "company": "Frost Air",
+          "start": 2019,
+          "end": 2022,
+          "content": [
+            "Replaced filters and checked unit temperature."
+          ],
+          "location": null
+        },
+        {
+          "role": "HVAC Technician",
+          "company": "Cloud Climate",
+          "start": 2023,
+          "end": "present",
+          "content": [
+            "Inspected coils and recorded readings."
+          ],
+          "location": null
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Preventive maintenance",
+        "troubleshooting"
+      ]
+    }
+  },
+  {
+    "id": "13-auto-tech",
+    "layout": "Plain description no period, title employer one line",
+    "source": "Jules Example\nAutomotive Technician\n\nExperience\nAutomotive Technician, Oak Motor Shop\n2019 - 2022\nChanged tires and checked brakes\nNight shift lead.\nResponsible for the tool room.\n\nSkills\nBrake inspection, oil changes",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Automotive Technician",
+          "company": "Oak Motor Shop",
+          "start": 2019,
+          "end": 2022,
+          "content": [
+            "Changed tires and checked brakes",
+            "Night shift lead.",
+            "Responsible for the tool room."
+          ],
+          "location": null
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Brake inspection",
+        "oil changes"
+      ]
+    }
+  },
+  {
+    "id": "14-roofer",
+    "layout": "Two jobs with three-year gap and title/employer reversal",
+    "source": "Drew Sample\n\nEXPERIENCE\nNorth Roof Co\nRoofer\n2015 - 2017\n- Installed shingles and cleaned the site.\n\nRoofer\nRainline Roofing\n2020 - 2023\n- Repaired flashing and checked leaks.\n\nSKILLS\nRoofing, safety",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Roofer",
+          "company": "North Roof Co",
+          "start": 2015,
+          "end": 2017,
+          "content": [
+            "Installed shingles and cleaned the site."
+          ],
+          "location": null
+        },
+        {
+          "role": "Roofer",
+          "company": "Rainline Roofing",
+          "start": 2020,
+          "end": 2023,
+          "content": [
+            "Repaired flashing and checked leaks."
+          ],
+          "location": null
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Roofing",
+        "safety"
+      ]
+    }
+  },
+  {
+    "id": "15-painter",
+    "layout": "Self-employed without organization",
+    "source": "Robin Example\nPainter\n\nExperience\nSelf-employed | Painter\n2018 - Present\n- Painted kitchens and prepared surfaces.\n\nEducation\nPine High School, 2015",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Painter",
+          "company": "",
+          "start": 2018,
+          "end": "present",
+          "content": [
+            "Painted kitchens and prepared surfaces."
+          ],
+          "location": null
+        }
+      ],
+      "education": [
+        {
+          "institution": "Pine High School",
+          "degree": null,
+          "year": 2015
+        }
+      ],
+      "skills": []
+    }
+  },
+  {
+    "id": "16-dog-groomer",
+    "layout": "No employer line, dated job title",
+    "source": "Casey Sample\nPet care\n\nExperience\nDog Groomer\n2020 - 2023\n- Bathed dogs and cleaned grooming tools.\n\nSkills\nAnimal handling, scheduling",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Dog Groomer",
+          "company": "",
+          "start": 2020,
+          "end": 2023,
+          "content": [
+            "Bathed dogs and cleaned grooming tools."
+          ],
+          "location": null
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Animal handling",
+        "scheduling"
+      ]
+    }
+  },
+  {
+    "id": "17-barber",
+    "layout": "Employer name includes another occupation",
+    "source": "Jay Example\nBarber\n\nExperience\nBaker Brothers Studio\nBarber\n2021 - Current\n- Scheduled appointments and cut hair.\n\nSkills\nHair cutting, customer service",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Barber",
+          "company": "Baker Brothers Studio",
+          "start": 2021,
+          "end": "present",
+          "content": [
+            "Scheduled appointments and cut hair."
+          ],
+          "location": null
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Hair cutting",
+        "customer service"
+      ]
+    }
+  },
+  {
+    "id": "18-pharmacy-tech",
+    "layout": "Education in progress, expected year",
+    "source": "Mina Sample\nPharmacy Technician\n\nEDUCATION\nLakeside Community College\nAssociate of Science, Pharmacy Technology\nExpected 2027\n\nEXPERIENCE\nBlue Bell Pharmacy | Pharmacy Technician\n2024 - Present\n- Counted medication and checked inventory.\n\nSKILLS\nInventory, customer service",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Pharmacy Technician",
+          "company": "Blue Bell Pharmacy",
+          "start": 2024,
+          "end": "present",
+          "content": [
+            "Counted medication and checked inventory."
+          ],
+          "location": null
+        }
+      ],
+      "education": [
+        {
+          "institution": "Lakeside Community College",
+          "degree": "Associate of Science",
+          "year": 2027
+        }
+      ],
+      "skills": [
+        "Inventory",
+        "customer service"
+      ]
+    }
+  },
+  {
+    "id": "19-childcare",
+    "layout": "School attended, no degree; title before employer and date",
+    "source": "Pia Example\nChildcare Worker\n\nEducation\nMaple Community College\nCoursework, 2018 - 2019\n\nExperience\nChildcare Worker\nSunbeam Childcare\n2020 - 2022\n- Organized games and prepared snacks.\n\nSkills\nChild safety, scheduling",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Childcare Worker",
+          "company": "Sunbeam Childcare",
+          "start": 2020,
+          "end": 2022,
+          "content": [
+            "Organized games and prepared snacks."
+          ],
+          "location": null
+        }
+      ],
+      "education": [
+        {
+          "institution": "Maple Community College",
+          "degree": null,
+          "year": 2019
+        }
+      ],
+      "skills": [
+        "Child safety",
+        "scheduling"
+      ]
+    }
+  },
+  {
+    "id": "20-janitor",
+    "layout": "Single year on job line, then undated job",
+    "source": "Emil Sample\nJanitor\n\nWORK EXPERIENCE\nJanitor | Moss Community Center | 2019\n- Cleaned floors and emptied bins.\n\nCustodian | Elm School\n- Refilled washroom supplies.\n\nSKILLS\nCleaning, stocking",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Janitor",
+          "company": "Moss Community Center",
+          "start": 2019,
+          "end": null,
+          "content": [
+            "Cleaned floors and emptied bins."
+          ],
+          "location": null
+        },
+        {
+          "role": "Custodian",
+          "company": "Elm School",
+          "start": null,
+          "end": null,
+          "content": [
+            "Refilled washroom supplies."
+          ],
+          "location": null
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Cleaning",
+        "stocking"
+      ]
+    }
+  },
+  {
+    "id": "21-landscaper",
+    "layout": "Tabs as physical columns, employer first",
+    "source": "Sid Example\nLandscaper\n\nEmployment History\nBrook Lawn Service\tLandscaper\tApr 2018 - Nov 2021\n- Mowed lawns and trimmed hedges.\n\nSkills\nLawn care, equipment maintenance",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Landscaper",
+          "company": "Brook Lawn Service",
+          "start": 2018,
+          "end": 2021,
+          "content": [
+            "Mowed lawns and trimmed hedges."
+          ],
+          "location": null
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Lawn care",
+        "equipment maintenance"
+      ]
+    }
+  },
+  {
+    "id": "22-receptionist",
+    "layout": "Objective but no education, no stated employer date",
+    "source": "Remy Sample\n\nOBJECTIVE\nLooking for a front desk role where I can help visitors.\n\nEXPERIENCE\nReceptionist at Northside Clinic\nResponsible for the front desk.\nAnswered calls and scheduled visits\n\nSKILLS\nScheduling, Word",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Receptionist",
+          "company": "Northside Clinic",
+          "start": null,
+          "end": null,
+          "content": [
+            "Responsible for the front desk.",
+            "Answered calls and scheduled visits"
+          ],
+          "location": null
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Scheduling",
+        "Word"
+      ]
+    }
+  },
+  {
+    "id": "23-bank-teller",
+    "layout": "Mixed order in a single resume, comma combined lines",
+    "source": "Jo Example\nBank Teller\n\nEXPERIENCE\nCedar Credit Union, Bank Teller\n2017 - 2019\n- Counted cash at closing.\n\nBank Teller, Maple Bank\nMay 2020 - Present\n- Helped customers make deposits.\n\nSKILLS\nCash handling, customer service",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Bank Teller",
+          "company": "Cedar Credit Union",
+          "start": 2017,
+          "end": 2019,
+          "content": [
+            "Counted cash at closing."
+          ],
+          "location": null
+        },
+        {
+          "role": "Bank Teller",
+          "company": "Maple Bank",
+          "start": 2020,
+          "end": "present",
+          "content": [
+            "Helped customers make deposits."
+          ],
+          "location": null
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Cash handling",
+        "customer service"
+      ]
+    }
+  },
+  {
+    "id": "24-security",
+    "layout": "Credentials then employer/location/title on three lines",
+    "source": "Lee Sample\n\nCERTIFICATIONS\nGuard Card\nCPR, AHA\n\nWORK HISTORY\nStone Gate Security\nLexington, KY\nSecurity Guard\n2019 - 2022\n- Checked door locks and wrote incident notes.\n\nSKILLS\nPatrol, record keeping",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Security Guard",
+          "company": "Stone Gate Security",
+          "start": 2019,
+          "end": 2022,
+          "content": [
+            "Checked door locks and wrote incident notes."
+          ],
+          "location": "Lexington, KY"
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Patrol",
+        "record keeping"
+      ]
+    }
+  },
+  {
+    "id": "25-stocker",
+    "layout": "Skills-first, compact no paragraph gaps",
+    "source": "Tess Example\nStocker\nSkills\nInventory, customer service\nExperience\nStocker | Pine Grocery\n2022 - Present\nStocked shelves\nRotated products for freshness.\nEducation\nHigh School Diploma, Maple High School, 2020",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Stocker",
+          "company": "Pine Grocery",
+          "start": 2022,
+          "end": "present",
+          "content": [
+            "Stocked shelves",
+            "Rotated products for freshness."
+          ],
+          "location": null
+        }
+      ],
+      "education": [
+        {
+          "institution": "Maple High School",
+          "degree": "High School Diploma",
+          "year": 2020
+        }
+      ],
+      "skills": [
+        "Inventory",
+        "customer service"
+      ]
+    }
+  },
+  {
+    "id": "26-laborer",
+    "layout": "Misspelled heading written by hand",
+    "source": "Noel Sample\nGeneral Laborer\n\nWROK HISTORY\nLaborer | Clover Warehouse\n2018 - 2021\n- Loaded pallets and cleaned aisles.\n\nSKILLS\nPallet loading, safety",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Laborer",
+          "company": "Clover Warehouse",
+          "start": 2018,
+          "end": 2021,
+          "content": [
+            "Loaded pallets and cleaned aisles."
+          ],
+          "location": null
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Pallet loading",
+        "safety"
+      ]
+    }
+  },
+  {
+    "id": "27-bus-driver",
+    "layout": "Unlabeled dated roles followed by skills heading",
+    "source": "Quinn Example\nBus Driver\n\nCity Loop Transit, Bus Driver, 2017 - 2019\n- Drove scheduled routes.\n\nHill Shuttle, Bus Driver, 2021 - Present\n- Checked vehicles before departures.\n\nSkills: Route planning, passenger assistance",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Bus Driver",
+          "company": "City Loop Transit",
+          "start": 2017,
+          "end": 2019,
+          "content": [
+            "Drove scheduled routes."
+          ],
+          "location": null
+        },
+        {
+          "role": "Bus Driver",
+          "company": "Hill Shuttle",
+          "start": 2021,
+          "end": "present",
+          "content": [
+            "Checked vehicles before departures."
+          ],
+          "location": null
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Route planning",
+        "passenger assistance"
+      ]
+    }
+  },
+  {
+    "id": "28-bakery",
+    "layout": "Sentence duties with dates on separate line; no blank before section",
+    "source": "Wren Sample\nBaker\nExperience\nBaker | Sugar Pine Bakery\n2016 - 2018\nMixed dough\nFast-paced kitchen, 200 covers.\nSeasonal position.\nEducation\nDiploma, Juniper College, 2015\nSkills\nFood safety, baking",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Baker",
+          "company": "Sugar Pine Bakery",
+          "start": 2016,
+          "end": 2018,
+          "content": [
+            "Mixed dough",
+            "Fast-paced kitchen, 200 covers.",
+            "Seasonal position."
+          ],
+          "location": null
+        }
+      ],
+      "education": [
+        {
+          "institution": "Juniper College",
+          "degree": "Diploma",
+          "year": 2015
+        }
+      ],
+      "skills": [
+        "Food safety",
+        "baking"
+      ]
+    }
+  },
+  {
+    "id": "29-florist",
+    "layout": "Employed by same florist shop, two undated jobs",
+    "source": "Skye Example\nFlorist\n\nExperience\nDaisy Street Florals\nFlorist\n- Arranged bouquets and helped walk-in customers.\n\nDaisy Street Florals\nCashier\n- Took payments and printed receipts.\n\nSkills\nFlower arranging, cash handling",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Florist",
+          "company": "Daisy Street Florals",
+          "start": null,
+          "end": null,
+          "content": [
+            "Arranged bouquets and helped walk-in customers."
+          ],
+          "location": null
+        },
+        {
+          "role": "Cashier",
+          "company": "Daisy Street Florals",
+          "start": null,
+          "end": null,
+          "content": [
+            "Took payments and printed receipts."
+          ],
+          "location": null
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Flower arranging",
+        "cash handling"
+      ]
+    }
+  },
+  {
+    "id": "30-mail-carrier",
+    "layout": "Labeled federal-style prose fields",
+    "source": "Ash Sample\nMail Carrier\n\nEMPLOYMENT HISTORY\nName of Employer: Cedar Postal Service\nPosition & Title: Mail Carrier\nEmployment Dates: Feb 2020 - Present\nDuties: Sorted letters and delivered mail on a walking route.\n\nEDUCATION\nPine High School\nHigh School Diploma, 2019\n\nSKILLS\nSorting, route planning",
+    "expected": {
+      "jobs": [
+        {
+          "role": "Mail Carrier",
+          "company": "Cedar Postal Service",
+          "start": 2020,
+          "end": "present",
+          "content": [
+            "Sorted letters and delivered mail on a walking route."
+          ],
+          "location": null
+        }
+      ],
+      "education": [
+        {
+          "institution": "Pine High School",
+          "degree": "High School Diploma",
+          "year": 2019
+        }
+      ],
+      "skills": [
+        "Sorting",
+        "route planning"
+      ]
+    }
+  }
+]

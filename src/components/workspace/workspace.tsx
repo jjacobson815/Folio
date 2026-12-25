@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { canEditDetails, detailsFields } from "@/parser/details-edit";
 import { DetailsEditor, type OpenDetails } from "./details-editor";
 import { findJobEdits } from "@/parser/job-edit";
-import { JobEditor, matchesDocument, type OpenJob, type JobUndo } from "./job-editor";
+import { JobEditor, matchesDocument, structuredUndoMode, type OpenJob, type JobUndo } from "./job-editor";
 import { JOB_AD_MATCH_ENABLED } from "@/match/feature-flag";
 import { JobAdMatchPanel } from "./job-ad-match-panel";
 import { recordFirstResumeParsed } from "@/lib/folio-funnel";
@@ -34,6 +34,19 @@ function HydratedWorkspace() {
   const [openDetails, setOpenDetails] = useState<OpenDetails | null>(null);
   const [openJob, setOpenJob] = useState<OpenJob | null>(null);
   const [undo, setUndo] = useState<JobUndo | null>(null);
+  const [confirmedUndoSource, setConfirmedUndoSource] = useState<string | null>(null);
+  const undoMode = structuredUndoMode(undo, activeDocumentId, preference, parsedSource, isStale, confirmedUndoSource);
+  const saveUndo = (snapshot: JobUndo) => { setUndo(snapshot); setConfirmedUndoSource(null); };
+  const restoreStructuredUndo = () => {
+    if (!undo || isStale || !matchesDocument(undo, parsedSource)) return;
+    if (parsedSource !== undo.after && confirmedUndoSource !== parsedSource) {
+      setConfirmedUndoSource(parsedSource);
+      return;
+    }
+    usePortfolioStore.getState().setSource(undo.source);
+    setUndo(null);
+    setConfirmedUndoSource(null);
+  };
   const edits = useMemo(() => findJobEdits(parsedSource, result), [parsedSource, result]);
   const editControl = useCallback((index: number) => {
     const edit = edits.find(job => job.index === index);
@@ -68,18 +81,20 @@ function HydratedWorkspace() {
       <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
         <TopBar result={result} />
         {JOB_AD_MATCH_ENABLED ? <JobAdMatchPanel result={result} /> : null}
-        {undo && !isStale && parsedSource === undo.after && activeDocumentId === undo.documentId && preference === undo.preference ? (
-          <div role="status" className="flex shrink-0 items-center justify-between gap-2 border-b bg-brand/10 px-4 py-2 text-sm print:hidden">
-            <span>Résumé updated.</span>
-            <button className="font-semibold underline underline-offset-2 focus-visible:outline-2" type="button" onClick={() => {
-              if (matchesDocument(undo, undo.after)) usePortfolioStore.getState().setSource(undo.source);
-              setUndo(null);
-            }}>Undo this change</button>
+        {undoMode !== "hidden" ? (
+          <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-brand/10 px-4 py-2 text-sm print:hidden">
+            <span>{undoMode === "confirm" ? "Restore the text before this edit? This also replaces later text edits." : "Résumé updated."}</span>
+            <div className="flex flex-wrap gap-3">
+              {undoMode === "confirm" ? <button className="font-semibold underline underline-offset-2 focus-visible:outline-2" type="button" onClick={() => setConfirmedUndoSource(null)}>Keep editing</button> : null}
+              <button className="font-semibold underline underline-offset-2 focus-visible:outline-2" type="button" onClick={restoreStructuredUndo}>
+                {undoMode === "confirm" ? "Restore original text" : "Undo this change"}
+              </button>
+            </div>
           </div>
         ) : null}
         <SplitView editor={<EditorPanel result={result} parsedSource={parsedSource} isStale={isStale} jobEdits={edits} editJobControl={editControl} detailsControl={detailsControl} />} preview={<PreviewPanel result={result} isStale={isStale} editJobControl={editControl} detailsControl={detailsControl} addControl={addControl} />} />
-        {openDetails ? <DetailsEditor session={openDetails} onClose={() => setOpenDetails(null)} onSaved={setUndo} /> : null}
-        {openJob ? <JobEditor session={openJob} onClose={() => setOpenJob(null)} onSaved={setUndo} /> : null}
+        {openDetails ? <DetailsEditor session={openDetails} onClose={() => setOpenDetails(null)} onSaved={saveUndo} /> : null}
+        {openJob ? <JobEditor session={openJob} onClose={() => setOpenJob(null)} onSaved={saveUndo} /> : null}
       </div>
     </TooltipProvider>
   );

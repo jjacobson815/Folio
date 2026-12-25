@@ -305,6 +305,9 @@ it("preserves all 2662 previously reviewed comparison answers and expands only t
  expect(previous).toHaveLength(2662);
  // D71 corrects exactly two formerly Listed comparisons (Word/Excel and
  // Excel/PowerPoint versus a profile listing PowerPoint alone). Compared all
- // 2,662 rows: every other status, evidence and note is unchanged.
- expect(createHash("sha256").update(JSON.stringify(previous)).digest("hex")).toBe("0e6e2af6064a671d595683cad38428472620e7b52acf9f8b2721e155488b4f54");
+ // 2,662 rows: D72 additionally corrects 37 duration notes on the
+ // text profile (9.2 -> 8.6 years: a single undated summer role was
+ // credited seven months). All statuses, sources and evidence are unchanged
+ // from the D71 matcher candidate.
+ expect(createHash("sha256").update(JSON.stringify(previous)).digest("hex")).toBe("986fdc166f2142779fb50747142c3ed43adddb972396c68f573ad05a67bce335");
 }, 30000);

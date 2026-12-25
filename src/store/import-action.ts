@@ -72,6 +72,17 @@ function hasImageSignature(bytes: Uint8Array): boolean {
     starts(0x52, 0x49, 0x46, 0x46) && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
 }
 
+/** Notepad's ANSI files and BOM-marked UTF-16 are still plain text. */
+function decodeText(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
 function formatLimit(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${Math.round(bytes / (1024 * 1024))} MB` : `${Math.round(bytes / 1024)} KB`;
 }
@@ -113,9 +124,9 @@ export async function importResumeFile(_previous: ImportState, file: File): Prom
     } else if (kind === "pdf") {
       text = await extractTextFromPdf(await file.arrayBuffer());
     } else {
-      text = await file.text();
+      text = decodeText(new Uint8Array(await file.arrayBuffer()));
       if (/^\s*\{\\rtf\d/i.test(text)) return errorState(richTextMessage(file.name));
-      if (text.includes("\u0000") || text.includes("\ufffd")) return errorState(`“${file.name}” is not readable text. Save it as UTF-8 plain text, or paste the résumé text here.`);
+      if (text.includes("\u0000")) return errorState(`“${file.name}” is not readable text. Save it as UTF-8 plain text, or paste the résumé text here.`);
     }
 
     if (!text.trim()) return errorState(emptyMessage);

@@ -57,18 +57,52 @@ const PHONE_GROUP_GAP = "[ \\t\\r\\n\\u00a0().\\-/\\u2010-\\u2015]";
 const PHONE_SHAPES = [
   // North American 3-3-4 groups, with an optional country code.
   new RegExp("(?<![\\p{L}\\p{N}])(?:\\+?1" + PHONE_GAP + "*)?\\(?\\d{3}" + PHONE_GROUP_GAP + "{1,3}\\d{3}" + PHONE_GROUP_GAP + "{1,3}\\d{4}(?![\\p{L}\\p{N}])", "gu"),
+  // An area code in brackets with the rest in one piece: "(555) 0148291".
+  new RegExp("(?<![\\p{L}\\p{N}])\\(\\d{3}\\)" + PHONE_GROUP_GAP + "{0,3}\\d{7}(?![\\p{L}\\p{N}])", "gu"),
   // International numbers written with a plus sign.
   new RegExp("(?<![\\p{L}\\p{N}])\\+\\d(?:" + PHONE_GAP + "{0,3}\\d){7,14}(?![\\p{L}\\p{N}])", "gu"),
 ];
 /** Any grouping counts as a phone right after a word that says so. */
 const LABELED_PHONE = new RegExp("(?<!\\p{L})((?:tele)?phone|tel|mobile|ph|(?:cell|call|text)(?=:))(\\.?:?[ \\t]*)\\+?\\(?\\d(?:" + PHONE_GAP + "{0,3}\\d){6,14}(?![\\p{L}\\p{N}])", "giu");
-/** Ten digits in a row can be a license number, so in prose they count as a phone only after words that say so. */
-const CUED_PHONE = /(?<!\p{L})((?:tele)?phone|tel|mobile|cell|call|text|whatsapp|reach|contact)((?:[ \t:.,-]+(?:me|us|or|and|text|call|at|on|via|by|is|no|number|phone|cell|mobile|directly)(?!\p{L})){0,4}[ \t:.#-]+)\+?\d{10,11}(?![\p{L}\p{N}])/giu;
+/** Ten digits can be a license number, so in other groupings they count as a phone only after words that say so. */
+const CUED_PHONE = new RegExp(
+  "(?<!\\p{L})((?:tele)?phone|tel|mobile|cell|call|text|whatsapp|reach|contact|(?:direct|home|work|office|phone)[ \\t]+line|landline)" +
+  "((?:[ \\t\\r\\n:.,-]+(?:me|us|or|and|text|call|at|on|via|by|is|no|number|phone|cell|mobile|directly)(?!\\p{L})){0,4}[ \\t\\r\\n:.#-]+)" +
+  "\\+?\\(?(?:1" + PHONE_GROUP_GAP + "{0,3})?\\d(?:" + PHONE_GROUP_GAP + "{0,3}\\d){9}(?![\\p{L}\\p{N}]|[-/\u2013]\\d)", "giu");
+const YEAR_RANGE = /(?<!\d)(?:19|20)\d\d\D{1,3}(?:19|20)\d\d(?!\d)/;
 const BARE_PHONE = /(?<![\p{L}\p{N}])\d{10,11}(?![\p{L}\p{N}])/gu;
 
 function removePhoneShapes(value: string): string {
-  return PHONE_SHAPES.reduce((result, shape) => result.replace(shape, ""), value).replace(LABELED_PHONE, "$1$2").replace(CUED_PHONE, "$1$2");
+  return PHONE_SHAPES.reduce((result, shape) => result.replace(shape, lineBreaks), value)
+    .replace(LABELED_PHONE, "$1$2")
+    .replace(CUED_PHONE, (match: string, cue: string, words: string) =>
+      YEAR_RANGE.test(match) ? match : cue + words + lineBreaks(match.slice(cue.length + words.length)));
 }
+
+/** What stays of removed text: only its line breaks, so that a list of lines keeps its length. */
+const lineBreaks = (match: string) => match.replace(/[^\n]/g, "");
+
+const EMAIL = /(?<![A-Z0-9._%+-])[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+const AT = "(?:\\s*@\\s*|\\s*[\\[(]\\s*at\\s*[\\])]\\s*|\\s+at\\s+)";
+const DOT = "(?:\\s*\\.\\s*|\\s*[\\[(]\\s*dot\\s*[\\])]\\s*|\\s+dot\\s+)";
+/** "Engineer @ Example.com" is a job, so an address with spaces counts only after words that ask for a message. */
+const CUED_EMAIL = /(?<!\p{L})((?:e-?mail|message|write|reach|contact)(?:[ \t:,-]+(?:me|us|to|at|via|by|on|address|is)(?!\p{L})){0,4}[ \t:,-]+)[A-Z0-9._%+-]+(?:\s*@\s+|\s+@\s*)[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}/giu;
+/** "jane (at) example (dot) com" is never anything but an email address. */
+const SPELLED_EMAIL = /(?<![A-Z0-9._%+-])[A-Z0-9._%+-]+\s*[[(]\s*at\s*[\])]\s*[A-Z0-9-]+(?:(?:\s*[[(]\s*dot\s*[\])]\s*|\.)[A-Z0-9-]+)+/gi;
+
+const STREET_WORDS = [
+  ["street", "st"], ["avenue", "ave", "av"], ["road", "rd"], ["drive", "dr"], ["lane", "ln"], ["court", "ct"],
+  ["circle", "cir"], ["boulevard", "blvd"], ["place", "pl"], ["terrace", "ter"], ["trail", "trl"], ["parkway", "pkwy"],
+  ["highway", "hwy"], ["square", "sq"], ["way"], ["loop"], ["apartment", "apt"], ["suite", "ste"],
+  ["north", "n"], ["south", "s"], ["east", "e"], ["west", "w"],
+] as const;
+const STREET_ENDINGS = STREET_WORDS.slice(0, 16).flat().map(word => word[0]!.toUpperCase() + word.slice(1)).join("|");
+/** A house number, a capitalised street name and its ending, with any flat, town, state and postcode after it. */
+const STREET_ADDRESS = new RegExp(
+  "(?<![\\p{L}\\p{N}$#.,/-])\\d{1,6}[A-Za-z]?\\s+(?:[NSEW]\\.?\\s+)?(?:\\p{Lu}[\\p{L}'.-]*\\s+|\\d{1,3}(?:st|nd|rd|th)\\s+){1,4}?(?:" + STREET_ENDINGS + ")(?![\\p{L}\\p{N}])\\.?" +
+  "(?:,?\\s+(?:Apt|Apartment|Unit|Suite|Ste)\\.?\\s*#?\\w+)?" +
+  "(?:,\\s*\\p{Lu}[\\p{L}.' -]*,\\s*[A-Z]{2}(?:\\s+\\d{5}(?:-\\d{4})?)?(?![\\p{L}\\p{N}])" +
+  "|,?\\s+\\p{Lu}[\\p{L}.' -]*,?\\s+[A-Z]{2},?\\s+\\d{5}(?:-\\d{4})?(?!\\d))?", "gu");
 
 /** A headline is often the contact line, so removing a number can leave its separators behind. */
 function tidyHeadline(value: string): string {
@@ -91,6 +125,12 @@ function decodePossibleDisclosure(value: string): string {
 /** Characters that show nothing, which copying from a PDF can leave inside a number or an address. */
 const INVISIBLE = /[\u00ad\u200b-\u200d\u2060\ufeff]/g;
 
+/** "Street" also matches "St", and the other way round. */
+function placeWord(word: string): string {
+  const spellings = STREET_WORDS.find(words => (words as readonly string[]).includes(word.toLowerCase()));
+  return spellings ? "(?:" + spellings.join("|") + ")" : escapeRegExp(word);
+}
+
 const CONTACT_LINE_GAP = /[\s,.;:|/•·]+/u;
 
 export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> = {}) {
@@ -106,22 +146,32 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
   const isCityRegion = /^[\p{L}][\p{L}\p{M} .'-]*(?:,\s*[\p{L}][\p{L}\p{M} .'-]*){1,2}(?:\s\d{5}(?:-\d{4})?)?$/u.test(contactLine);
   // The same words in the same order count, however they are spaced or punctuated: "Court,Fiction City" or "Court | Fiction City".
   const placePattern = (place: string) =>
-    new RegExp("(?<![\\p{L}\\p{N}])" + place.split(CONTACT_LINE_GAP).filter(Boolean).map(escapeRegExp).join(CONTACT_LINE_GAP.source) + "(?![\\p{L}\\p{N}])", "giu");
+    new RegExp("(?<![\\p{L}\\p{N}])" + place.split(CONTACT_LINE_GAP).filter(Boolean).map(placeWord).join(CONTACT_LINE_GAP.source) + "(?![\\p{L}\\p{N}])", "giu");
   const contactLinePattern = isStreetAddress || isCityRegion ? placePattern(contactLine) : null;
   // The street alone gives the address away too: "Studio at 1420 Maple Street".
-  const street = contactLine.split(/\s*[,;|•·\n]\s*/)[0] ?? "";
-  const isStreet = /^(?:\d+\S*\s+\S*\p{L}|p\.?\s*o\.?\s*box\s+\d)/iu.test(street);
+  // An address the contact line missed is looked for in the lines about the person, never in their jobs.
+  const personal = [resume.basics.name, resume.basics.headline, resume.basics.availability, resume.basics.summary.join("\n")];
+  const found = privacy.location ? [] : [contactLine, ...personal].flatMap(value => value?.replace(INVISIBLE, "").match(STREET_ADDRESS) ?? []);
+  const streets = [...new Set([contactLine, ...found].map(value => value.split(/\s*[,;|•·]\s*/)[0]!.trim()))]
+    .filter(value => /^(?:\d+\S*\s+\S*\p{L}|p\.?\s*o\.?\s*box\s+\d)/iu.test(value));
   /** Specific enough to go from names, links and labels as well. */
-  const addressPatterns = [...(isStreetAddress && contactLinePattern ? [contactLinePattern] : []), ...(isStreet ? [placePattern(street)] : [])];
+  const addressPatterns = [...(isStreetAddress && contactLinePattern ? [contactLinePattern] : []), ...[...found, ...streets].sort((a, b) => b.length - a.length).map(placePattern)];
   const placePatterns = [...new Set([...(contactLinePattern ? [contactLinePattern] : []), ...addressPatterns])];
   const withoutPlaces = (value: string, places = placePatterns) => {
     const visible = value.replace(INVISIBLE, "");
-    const shown = places.reduce((result, pattern) => result.replace(pattern, ""), visible);
+    const shown = places.reduce((result, pattern) => result.replace(pattern, lineBreaks), visible);
     return shown === visible ? value : shown;
   };
   const patterns = [...new Set(known.map(value => value.trim()).filter(Boolean))]
     .sort((a,b) => b.length - a.length)
     .map(value => new RegExp("(?<![\\p{L}\\p{N}])" + escapeRegExp(value) + "(?![\\p{L}\\p{N}])", "giu"));
+  // The same address with spaces, or with "at" and "dot" written out.
+  const email = privacy.email ? "" : resume.basics.contact.email?.trim() ?? "";
+  if (/^[^\s@]+@[^\s@]+$/.test(email)) {
+    const [user, host] = email.split("@") as [string, string];
+    const spaced = (part: string) => part.split(".").map(escapeRegExp).join(DOT);
+    patterns.push(new RegExp("(?<![\\p{L}\\p{N}])" + spaced(user) + AT + spaced(host) + "(?![\\p{L}\\p{N}])", "giu"));
+  }
   const digits = resume.basics.contact.phone?.replace(/\D/g, "") ?? "";
   if (!privacy.phone && digits.length >= 7) {
     // Recognized numbers with common punctuation differences, including a NANP number without its country code.
@@ -139,10 +189,11 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
 
   function removeVisible(value: string): string {
     let result = value;
-    if (!privacy.email) result = result.replace(/\bmailto:[^\s<>"']+/gi, "").replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "");
+    if (!privacy.email) result = result.replace(/\bmailto:[^\s<>"']+/gi, "").replace(EMAIL, "").replace(SPELLED_EMAIL, lineBreaks)
+      .replace(CUED_EMAIL, (match: string, cue: string) => cue + lineBreaks(match.slice(cue.length)));
     if (!privacy.phone) result = result.replace(/\btel:[^\s<>"']+/gi, "");
     // Known values go first so that a recognized number is removed whole.
-    for (const pattern of patterns) result = result.replace(pattern, "");
+    for (const pattern of patterns) result = result.replace(pattern, lineBreaks);
     return privacy.phone ? result : removePhoneShapes(result);
   }
 
@@ -188,17 +239,24 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
     const copy = JSON.parse(JSON.stringify(resume, (key, value: unknown) => {
       if ((key === "phone" && !privacy.phone) || (key === "email" && !privacy.email) || (key === "location" && !privacy.location)) return null;
       if (typeof value !== "string") return value;
-      return key === "url" || key === "website" ? destination(value) : text(value);
+      if (key === "url" || key === "website") return destination(value);
+      // A house number and street are specific enough to go from an employer or school as well.
+      return encodesPlace(value, addressPatterns) ? "" : withoutPlaces(text(value), addressPatterns);
     })) as Resume;
+    // A detail can also be split over two lines or bullets.
+    const lines = (list: string[]) => {
+      if (list.length < 2 || list.some(line => line.includes("\n"))) return list;
+      const shown = withoutPlaces(removeSensitive(list.join("\n"))).split("\n");
+      return shown.length === list.length ? shown : list;
+    };
     if (resume.basics.headline) copy.basics.headline = heading(resume.basics.headline);
     if (resume.basics.name) copy.basics.name = personName(resume.basics.name);
+    copy.basics.summary = lines(copy.basics.summary);
+    for (const entry of [...copy.experience, ...copy.projects]) entry.highlights = lines(entry.highlights);
+    for (const education of copy.education) education.details = lines(education.details);
+    for (const extra of copy.extras) extra.items = lines(extra.items);
     if (placePatterns.length > 0) {
       const prose = (value: string) => encodesPlace(value) ? "" : withoutPlaces(value);
-      const label = (value: string) => encodesPlace(value, addressPatterns) ? "" : withoutPlaces(value, addressPatterns);
-      for (const profile of copy.basics.contact.profiles) {
-        profile.label = label(profile.label);
-        profile.handle = label(profile.handle);
-      }
       const optionalProse = (value: string | null) => value === null ? null : prose(value);
       copy.basics.availability = optionalProse(copy.basics.availability);
       copy.basics.summary = copy.basics.summary.map(prose);

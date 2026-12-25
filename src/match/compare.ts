@@ -1,5 +1,7 @@
 import { plainDegreeNames } from "./degree-names";
 import type { DateRange, Education, Resume } from "@/parser/types";
+import { comparisonSourceWithoutReferences } from "@/parser/json";
+import { isReferenceHeading } from "@/parser/references";
 import {
   findCounts,
   findQuantities,
@@ -72,7 +74,6 @@ function formatPeriod(period: DateRange | null): string {
 }
 
 const WISH_HEADING = /\b(?:interests?|hobb(?:y|ies)|goals?|objectives?|wish|want|learn(?:ing)?|studying|upcoming|planned|future|next)\b/i;
-const REFERENCES_HEADING = /^\W*references?\b/i;
 
 /**
  * The technologies a job or project lists that its own sentences do not already name. The reader also picks names out of
@@ -187,7 +188,7 @@ function indexResumeLines(resume: Resume): ResumeLine[] {
     }
   }
   for (const extra of resume.extras) {
-    if (REFERENCES_HEADING.test(extra.title)) continue;
+    if (isReferenceHeading(extra.title)) continue;
     for (const item of extra.items) {
       if (item.trim()) {
         lines.push({ section: extra.title.trim() || "Additional", line: item.trim(), isWorkLine: true, isWish: WISH_HEADING.test(extra.title) });
@@ -709,10 +710,9 @@ export function compareResumeToJobAd(
     .sort((a, b) => b.length - a.length);
   const withoutNames = (text: string, minWords: number) =>
     names.filter((name) => name.split(/\s+/).length >= minWords).reduce((rest, name) => rest.replaceAll(name, " "), text);
-  for (const raw of (options.sourceText ?? "").split(/\r?\n/)) {
+  const comparisonSource = comparisonSourceWithoutReferences(options.sourceText ?? "");
+  for (const raw of comparisonSource.split(/\r?\n/)) {
     const line = raw.replace(/^[\s#>*•·▪-]+/, "").trim();
-    // The people listed there have their own licenses.
-    if (REFERENCES_HEADING.test(line) && line.split(/\s+/).length <= 3) break;
     if (line && !known.includes(line.toLowerCase())) lines.push({ section: "Résumé text", line, proof: withoutNames(line, 1), isWorkLine: false });
   }
   const indexed: IndexedResumeLine[] = lines.map((row) => {
@@ -745,7 +745,7 @@ export function compareResumeToJobAd(
         break;
     }
 
-    match = qualifySpecificity(onlyPlainEntries(match, resume, options.sourceText ?? "", referenceYear));
+    match = qualifySpecificity(onlyPlainEntries(match, resume, comparisonSource, referenceYear));
     if (match.status === "shown") shown += 1;
     else if (match.status === "partly shown") partlyShown += 1;
     else notMentioned += 1;

@@ -2,6 +2,7 @@ import { classifyUrl, emptyContact, profileFromLabel } from "./contact";
 import { coerceDate, findDateRange, formatRange } from "./dates";
 import { finalizeSkillGroups } from "./interpret";
 import { canonicalizeSkill, detectTechnologies } from "./taxonomy";
+import { omitJsonReferenceFields, omitReferenceText, REFERENCES_OMITTED_MESSAGE } from "./references";
 import { collapseWhitespace, humanizeKey, normalizeUrl, prettyUrl, splitList, uniqueBy } from "./text";
 import type {
   Award,
@@ -642,7 +643,9 @@ export function parseJsonResume(source: string): JsonParseOutcome {
     });
   }
 
-  let root = unwrapRoot(parsed.value);
+  const withoutReferences = omitJsonReferenceFields(parsed.value);
+  if (withoutReferences.omitted) diagnostics.push({level:"info",code:"references-omitted",message:REFERENCES_OMITTED_MESSAGE,line:null});
+  let root = unwrapRoot(withoutReferences.value);
   if (Array.isArray(root)) {
     const looksLikeWork = root.some((item) => isObject(item) && pick(item, ["company", "employer", "position", "role"]) !== undefined);
     diagnostics.push({
@@ -720,4 +723,18 @@ export function parseJsonResume(source: string): JsonParseOutcome {
     extras: extras.map((extra, index) => ({ id: `extra-${index}`, ...extra })),
   };
   return { ok: true, resume, diagnostics };
+}
+
+/** Use the same omission rule for raw comparison evidence. For JSON, parse
+ * using the same tolerant reader, and retain raw text when nothing was omitted. */
+export function comparisonSourceWithoutReferences(source: string): string {
+  if (/^\s*(?:[\[{]|```(?:json5?|jsonc)?\s)/i.test(source)) {
+    const parsed = relaxedJsonParse(source);
+    if (parsed.ok) {
+      const filtered = omitJsonReferenceFields(parsed.value);
+      if (filtered.omitted) return JSON.stringify(filtered.value, null, 2);
+      return source;
+    }
+  }
+  return omitReferenceText(source);
 }

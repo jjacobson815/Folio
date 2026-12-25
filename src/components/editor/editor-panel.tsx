@@ -17,20 +17,29 @@ import { EditorToolbar } from "./editor-toolbar";
 import { SourceEditor } from "./source-editor";
 import { StatusBar } from "./status-bar";
 
+interface PasteReview { documentId: string | null; source: string; at: number; nonce: number }
+export function reviewPaste(paste: Pick<PasteReview, "documentId" | "source"> | null, documentId: string | null, parsedSource: string): boolean {
+  return !!paste && paste.documentId === documentId && paste.source === parsedSource && !!parsedSource.trim();
+}
+
 export function EditorPanel({ result, parsedSource, isStale, jobEdits, editJobControl, detailsControl }: { result: ParseResult; parsedSource: string; isStale: boolean; jobEdits: JobEdit[]; editJobControl: EditJobControl; detailsControl?: ReactNode }) {
   // React 19 action state: async file reads report pending/success/error without hand-rolled loading flags.
   const [importState, dispatchImport, isImporting] = useActionState(importResumeFile, INITIAL_IMPORT_STATE);
   const importFile = useCallback((file: File) => startTransition(() => dispatchImport(file)), [dispatchImport]);
 
   const [reportOpen, setReportOpen] = useState(false);
-  const [dismissedAt, setDismissedAt] = useState<number | null>(null);
+  const [dismissedKeys, setDismissedKeys] = useState<ReadonlyMap<string | null, string>>(() => new Map());
+  const [pasteReview, setPasteReview] = useState<PasteReview | null>(null);
   const activeDocumentId = usePortfolioStore(state => state.activeDocumentId);
   const source = usePortfolioStore(state => state.source);
   const clearSource = usePortfolioStore(state => state.clearSource);
   const showingExample = isBuiltInSample(source);
-  const review = useMemo(() => importState.status === "success" && importState.documentId === activeDocumentId && !isStale && !isImporting
-    ? reviewImportedResume(result, parsedSource) : [], [importState, activeDocumentId, isStale, isImporting, result, parsedSource]);
-  const showReview = review.length > 0 && dismissedAt !== importState.at;
+  const imported = importState.status === "success" && importState.documentId === activeDocumentId;
+  const pasted = reviewPaste(pasteReview, activeDocumentId, parsedSource) && (!imported || pasteReview!.at >= importState.at);
+  const reviewKey = pasted ? `paste:${pasteReview!.nonce}` : imported ? `import:${importState.at}` : null;
+  const review = useMemo(() => reviewKey && !showingExample && !isStale && !isImporting
+    ? reviewImportedResume(result, parsedSource) : [], [reviewKey, showingExample, isStale, isImporting, result, parsedSource]);
+  const showReview = review.length > 0 && dismissedKeys.get(activeDocumentId) !== reviewKey;
 
   function openReview() {
     // Commit the open state before moving focus out of the previously inert report.
@@ -77,13 +86,15 @@ export function EditorPanel({ result, parsedSource, isStale, jobEdits, editJobCo
               Check {review.length} {review.length === 1 ? "thing" : "things"} Folio wasn&apos;t sure about
             </button>
           </span>
-          <button type="button" aria-label="Dismiss import review" onClick={() => setDismissedAt(importState.at)}
+          <button type="button" aria-label="Dismiss import review" onClick={() => { if (reviewKey) setDismissedKeys(old => new Map(old).set(activeDocumentId, reviewKey)); }}
             className="shrink-0 rounded-md p-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
             <X aria-hidden="true" className="size-3.5" />
           </button>
         </div>
       ) : null}
-      <SourceEditor onImport={importFile} />
+      <SourceEditor onImport={importFile}
+        onPasteSource={next => setPasteReview(old => ({ documentId: activeDocumentId, source: next, at: Date.now(), nonce: (old?.nonce ?? 0) + 1 }))}
+        onEditSource={(before, after) => setPasteReview(old => old?.documentId === activeDocumentId && old.source === before ? (after.trim() ? { ...old, source: after } : null) : old)} />
       <StatusBar result={result} importState={importState} importReview={review} open={reportOpen} onOpenChange={setReportOpen} jobEdits={jobEdits} editJobControl={editJobControl} detailsControl={detailsControl} />
     </section>
   );

@@ -32,6 +32,10 @@ const STATUS_BADGE_CLASS: Record<MatchStatus, string> = {
   "not mentioned": "border-border bg-muted text-muted-foreground",
 };
 
+export function canJumpToResume(status: MatchStatus): boolean {
+  return status === "not mentioned" || status === "partly shown";
+}
+
 const STATUS_LABELS: Record<MatchStatus, string> = {
   shown: "Listed",
   "partly shown": "Check this",
@@ -353,8 +357,8 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
                               <p className="text-xs text-muted-foreground">In the ad: “{item.requirement.sourceLine}”</p>
                             ) : null}
                           </div>
-                          <div className="flex shrink-0 items-center gap-2">
-                            {item.status === "not mentioned" ? (
+                          <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
+                            {canJumpToResume(item.status) ? (
                               <Button
                                 type="button"
                                 variant="ghost"

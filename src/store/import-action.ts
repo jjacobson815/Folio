@@ -17,6 +17,9 @@ const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 const TEXT_EXTENSIONS = /\.(json|jsonc|json5|md|markdown|mdx|txt|text)$/i;
 const DOCX_EXTENSION = /\.docx$/i;
 const PDF_EXTENSION = /\.pdf$/i;
+const IMAGE_EXTENSION = /\.(png|jpe?g|heic|heif|webp|gif|bmp|tiff?)$/i;
+const LEGACY_DOC_EXTENSION = /\.doc$/i;
+const PAGES_EXTENSION = /\.pages$/i;
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const PDF_MIME = "application/pdf";
 
@@ -29,6 +32,19 @@ function detectImportKind(file: File): ImportKind | null {
   if (DOCX_EXTENSION.test(file.name) || file.type === DOCX_MIME) return "docx";
   if (TEXT_EXTENSIONS.test(file.name) || file.type.startsWith("text/") || file.type === "application/json") return "text";
   return null;
+}
+
+export function unsupportedFileMessage(file: Pick<File, "name" | "type">): string {
+  if (IMAGE_EXTENSION.test(file.name) || file.type.startsWith("image/")) {
+    return `“${file.name}” is a photo or image — Folio can’t read text from images yet. Copy the text from your résumé and paste it here, or upload a .pdf or .docx file.`;
+  }
+  if (LEGACY_DOC_EXTENSION.test(file.name) || file.type === "application/msword") {
+    return `“${file.name}” uses the older .doc format. Open it in Word or Google Docs, save it as .docx or .pdf, or copy and paste the text here.`;
+  }
+  if (PAGES_EXTENSION.test(file.name)) {
+    return `“${file.name}” is an Apple Pages file. In Pages, choose File → Export To → Word (.docx) or PDF (.pdf), or copy and paste the text here.`;
+  }
+  return `“${file.name}” isn't supported — use a Word (.docx), .pdf, .txt, .md, or .json file, or copy and paste your résumé text here.`;
 }
 
 function formatLimit(bytes: number): string {
@@ -49,7 +65,7 @@ export async function importResumeFile(_previous: ImportState, file: File): Prom
   if (!kind) {
     return {
       status: "error",
-      message: `“${file.name}” isn't supported — use .md, .txt, .json, .pdf or .docx.`,
+      message: unsupportedFileMessage(file),
       at: Date.now(),
     };
   }

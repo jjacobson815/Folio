@@ -92,9 +92,11 @@ export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onC
     if (!session.edit) return;
     const index = session.edit.index;
     return afterJobDialogPaint(() => {
+      const start = performance.now();
       const result = matchesDocument(session)
         ? moveJobToExtra(session.source, session.preference, index)
         : { ok: false as const, reason: "The résumé changed while this form was open. Close it and open the job again." };
+      performance.measure("d117-reclassification", { start, end: performance.now() });
       setMoveCheck({ session, result });
     });
   }, [session]);

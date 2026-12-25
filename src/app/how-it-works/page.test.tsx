@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import HowItWorksPage, { generateMetadata } from "./page";
+import { HOW_IT_WORKS_CONTENT } from "@/lib/folio-how-it-works";
 import { FolioSalesContent } from "@/app/folio/sales-page-content";
 
 afterEach(() => {
@@ -24,34 +25,38 @@ describe("/how-it-works page", () => {
     expect(renderToStaticMarkup(<FolioSalesContent productHost={false} />)).not.toContain("/how-it-works");
   });
 
-  it("renders all nine plain-English sections and policy links when Folio is on sale", () => {
+  it("shows four short picture steps, with details folded away", () => {
     vi.stubEnv("NEXT_PUBLIC_FOLIO_SITE_EXPORT", "true");
+    vi.stubEnv("NEXT_PUBLIC_FOLIO_GUIDES", "true");
 
     const meta = generateMetadata();
     expect(meta.title).toBe("How Folio Works | Folio");
     expect(meta.description).toContain("$19");
 
     const html = renderToStaticMarkup(<HowItWorksPage />);
-    expect(html).toContain("How Folio works, in plain English");
-    expect(html).toContain("1. What you put in");
-    expect(html).toContain("2. What you get");
-    expect(html).toContain("3. What is free");
-    expect(html).toContain("4. What the $19 buys");
-    expect(html).toContain("5. What a single HTML file is");
-    expect(html).toContain("6. How to put it online for free");
-    expect(html).toContain("7. How to change your site later");
-    expect(html).toContain("8. What happens to your data");
-    expect(html).toContain("9. Refunds");
-    expect(html).toContain("your-name-portfolio.html");
-    expect(html).toContain("index.html");
-    expect(html).toContain("14 calendar days");
-    expect(html).toContain('href="/create"');
-    expect(html).toContain('href="/privacy"');
-    expect(html).toContain('href="/refunds"');
+    for (const step of HOW_IT_WORKS_CONTENT.steps) {
+      expect(html).toContain(step.title);
+      expect(step.text.split(" ").length).toBeLessThanOrEqual(14);
+    }
+    expect(html.match(/<img [^>]*alt="[^"]{20,}"/g)).toHaveLength(4);
+    expect(html.match(/<details/g)).toHaveLength(HOW_IT_WORKS_CONTENT.answers.length);
+    expect(html).not.toContain("<details open");
+    const visible = html.replace(/<details[\s\S]*?<\/details>/g, "").replace(/<[^>]+>/g, " ").trim().split(/\s+/);
+    expect(visible.length).toBeLessThan(200);
+
+    for (const text of ["index.html", "14 calendar days", 'href="/create"', 'href="/privacy"', 'href="/refunds"', 'href="/guides"']) {
+      expect(html).toContain(text);
+    }
+    expect(html).toContain("We count steps, such as pressing Buy or Download or adding a first résumé, and the design you pick, but never your résumé text, name or license key.");
     expect(html).not.toContain("<script");
     expect(html.toLowerCase()).not.toContain("forever");
 
-    const salesHtml = renderToStaticMarkup(<FolioSalesContent productHost={true} />);
-    expect(salesHtml).toContain('href="/how-it-works"');
+    expect(renderToStaticMarkup(<FolioSalesContent productHost={true} />)).toContain('href="/how-it-works"');
+  });
+
+  it("does not link to the guides where they are switched off", () => {
+    vi.stubEnv("NEXT_PUBLIC_FOLIO_SITE_EXPORT", "true");
+    vi.stubEnv("NEXT_PUBLIC_FOLIO_GUIDES", "false");
+    expect(renderToStaticMarkup(<HowItWorksPage />)).not.toContain('href="/guides"');
   });
 });

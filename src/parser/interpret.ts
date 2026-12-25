@@ -544,7 +544,7 @@ const ISSUER_HINTS: ReadonlyArray<[RegExp, string]> = [
 
 const CERT_LEVEL_RE = /^(?:associate|professional|specialty|speciality|foundational|practitioner|expert|fundamentals|advanced|developer|administrator|architect)$/i;
 
-function splitNameIssuer(text: string): { name: string; issuer: string | null } {
+function splitNameIssuer(text: string, fromPipeList = false): { name: string; issuer: string | null } {
   const parts = splitParts(text);
   // "AWS Certified Developer – Associate" keeps its level suffix as part of the name.
   while (parts.length >= 2 && CERT_LEVEL_RE.test(parts[1] ?? "")) parts.splice(0, 2, `${parts[0]} – ${parts[1]}`);
@@ -553,6 +553,14 @@ function splitNameIssuer(text: string): { name: string; issuer: string | null } 
   const byMatch = /^(.+?)\s+(?:by|from|issued by|—)\s+(.+)$/i.exec(text);
   if (byMatch) return { name: trimDecorations(byMatch[1] ?? ""), issuer: trimDecorations(byMatch[2] ?? "") };
   const paren = /^(.+?)\s*\(([^()]+)\)\s*$/.exec(text);
+  // A spelled-out acronym names the credential, not an issuing organization.
+  if (fromPipeList && paren && /^[A-Z][A-Z0-9+&-]{2,14}$/.test(paren[1]!) &&
+      paren[2]!.split(/\s+/).map(word => word[0]).join("").toUpperCase() === paren[1]) {
+    return { name: text, issuer: null };
+  }
+  // Explicit licensing board with a trailing status (Active, etc.).
+  const board = /^(.+?),\s*([^,]+\b(?:board|department|agency|association|commission|council|authority)\b[^,]*\((?:active|current|inactive|expired)\))$/i.exec(text);
+  if (fromPipeList && board) return { name: trimDecorations(board[1]!), issuer: trimDecorations(board[2]!) };
   // "(CKAD)" is an acronym of the credential itself, not its issuer.
   if (paren && !/^[A-Z0-9+&-]{2,8}$/.test((paren[2] ?? "").trim())) {
     return { name: trimDecorations(paren[1] ?? ""), issuer: trimDecorations(paren[2] ?? "") };
@@ -566,7 +574,16 @@ export function interpretCertifications(section: RawSection): Array<Draft<Certif
   const inlineCredentials = new Set(section.lines.filter(line => /^\s*(?:certifications|credentials)\s*:/i.test(line.raw)).map(line => line.number));
   return sectionItems(section.lines, line => isShortCredentialCode(line.text) || isKnownShortCredentialCode(line.text) || isDecoratedCredentialCode(line.text))
     .filter((item) => item.text.length > 1)
-    .flatMap(item => {
+    .flatMap((item): Array<EntryLine & { fromPipeList?: boolean }> => {
+      // A pipe-delimited list can name several independent credentials.
+      // Require evidence in every piece, so "PMP | PMI | 2024" stays one credential.
+      const pipePieces = item.text.split(/\s*\|\s*/).map(trimDecorations).filter(Boolean);
+      const writtenCredential = (piece: string) => isKnownShortCredentialCode(piece) ||
+        /\b(?:certified|certification|certificates?|licen[cs]e|endorsements?|registration|medical card|MVR|OSHA|NFPA|NATE|EPA)\b/i.test(piece) ||
+        /\((?:RN|LPN|LVN|CNA|EMT)\)/.test(piece);
+      if (!item.links.length && pipePieces.length >= 2 && pipePieces.every(writtenCredential)) {
+        return pipePieces.map(text => ({ ...item, text, fromPipeList: true }));
+      }
       // Split a clearly labelled list of three or more recognizable credentials, not
       // a single credential followed by its issuer, date or verification link.
       const pieces = item.text.split(/\s*,\s*/).map(trimDecorations).filter(Boolean);
@@ -582,7 +599,7 @@ export function interpretCertifications(section: RawSection): Array<Draft<Certif
     .map((item) => {
       const found = findDateRange(item.text);
       const text = trimDecorations(found ? removeDateText(item.text, found) : item.text);
-      const { name, issuer } = splitNameIssuer(removeLinkText(text, item.links) || text);
+      const { name, issuer } = splitNameIssuer(removeLinkText(text, item.links) || text, item.fromPipeList);
       const inferred = issuer ?? ISSUER_HINTS.find(([pattern]) => pattern.test(name))?.[1] ?? null;
       const link = item.links[0];
       return {

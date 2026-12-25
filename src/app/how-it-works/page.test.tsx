@@ -44,7 +44,7 @@ describe("/how-it-works page", () => {
     const visible = html.replace(/<details[\s\S]*?<\/details>/g, "").replace(/<[^>]+>/g, " ").trim().split(/\s+/);
     expect(visible.length).toBeLessThan(200);
 
-    for (const text of ["index.html", "14 calendar days", 'href="/create"', 'href="/privacy"', 'href="/refunds"', 'href="/guides"']) {
+    for (const text of ["index.html", "14 calendar days", 'href="/create"', 'href="/privacy"', 'href="/refunds"', 'href="/guides/host-single-html-portfolio-free"']) {
       expect(html).toContain(text);
     }
     expect(html).toContain("We count steps, such as pressing Buy or Download or adding a first résumé, and the design you pick, but never your résumé text, name or license key.");
@@ -54,9 +54,21 @@ describe("/how-it-works page", () => {
     expect(renderToStaticMarkup(<FolioSalesContent productHost={true} />)).toContain('href="/how-it-works"');
   });
 
+  it("gives the buyer the same short hosting steps and a direct guide link", () => {
+    vi.stubEnv("NEXT_PUBLIC_FOLIO_SITE_EXPORT", "true");
+    vi.stubEnv("NEXT_PUBLIC_FOLIO_GUIDES", "true");
+    const html = renderToStaticMarkup(<HowItWorksPage />);
+    const answer = html.match(/<details[^>]*>[\s\S]*?How do I put it online for free\?[\s\S]*?<\/details>/)?.[0] ?? "";
+    expect(answer).toContain("Use a computer if you can.");
+    expect(answer).toContain("index.html");
+    expect(answer).toMatch(/Sign in to a free host[\s\S]*?before uploading/);
+    expect(answer).toContain("signed-out window");
+    expect(answer).toContain('href="/guides/host-single-html-portfolio-free"');
+  });
+
   it("does not link to the guides where they are switched off", () => {
     vi.stubEnv("NEXT_PUBLIC_FOLIO_SITE_EXPORT", "true");
     vi.stubEnv("NEXT_PUBLIC_FOLIO_GUIDES", "false");
-    expect(renderToStaticMarkup(<HowItWorksPage />)).not.toContain('href="/guides"');
+    expect(renderToStaticMarkup(<HowItWorksPage />)).not.toContain('href="/guides/host-single-html-portfolio-free"');
   });
 });

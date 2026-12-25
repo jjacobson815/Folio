@@ -3,6 +3,8 @@
  * Shown wherever Folio is on sale (NEXT_PUBLIC_FOLIO_SITE_EXPORT === "true").
  */
 
+import { HOSTING_GUIDE_LABEL, HOSTING_GUIDE_PATH, HOSTING_NOTE, HOSTING_STEPS } from "./folio-hosting-help";
+
 export const HOW_IT_WORKS_PATH = "/how-it-works" as const;
 
 export interface HowItWorksStep {
@@ -15,7 +17,7 @@ export interface HowItWorksAnswer {
   readonly question: string;
   readonly text?: string;
   readonly steps?: readonly string[];
-  readonly link?: { readonly href: "/guides" | "/privacy" | "/refunds"; readonly label: string };
+  readonly link?: { readonly href: "/guides" | typeof HOSTING_GUIDE_PATH | "/privacy" | "/refunds"; readonly label: string };
 }
 
 export const HOW_IT_WORKS_CONTENT = {
@@ -35,14 +37,9 @@ export const HOW_IT_WORKS_CONTENT = {
   answers: [
     {
       question: "How do I put it online for free?",
-      steps: [
-        "Make a new folder and copy your downloaded file into it.",
-        "Rename that copy to index.html.",
-        "Drop the folder on a free host, such as Netlify Drop or Cloudflare Pages.",
-        "Open the link they give you and share it.",
-      ],
-      text: "Most hosts ask for a free account and have their own limits and terms. Your own address, like yourname.com, is optional and sold separately.",
-      link: { href: "/guides", label: "See the step-by-step guides" },
+      steps: HOSTING_STEPS,
+      text: HOSTING_NOTE + " Your own address, like yourname.com, is optional and sold separately.",
+      link: { href: HOSTING_GUIDE_PATH, label: HOSTING_GUIDE_LABEL },
     },
     {
       question: "Which files can I use?",

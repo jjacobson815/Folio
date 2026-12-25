@@ -293,7 +293,7 @@ const THEME_EXTRA_CSS: Record<ThemeId, string> = {
 };
 
 const PRINT_CSS = `
-@page { margin: 14mm; }
+@page { margin: 12mm; }
 @media print {
   :root { color-scheme:light; --page:#ffffff; --ink:#111111; --muted:#505050; --accent:#111111; --card:#ffffff; --subtle:#ffffff; --rule:#cccccc; --brand:#ffffff; --brand-fg:#111111; --brand2:#505050; }
   body { background: white !important; color:#111; font-size:10.5pt; }
@@ -325,6 +325,32 @@ const PRINT_CSS = `
   p, li { orphans:3; widows:3; }
   a { color:#111111; }
   body .contact-list li a, body .hero-dossier .hero-links li a { border:0; padding:0; text-decoration:underline; }
+  /* Paper keeps content together without carrying the roomy screen card
+     margins and footer spacing onto nearly empty extra sheets. */
+  body { line-height: 1.35; }
+  body .hero, body .hero-identity { margin:0; padding:0 0 .45rem; }
+  body .hero h1 { margin-block:.25rem; }
+  body .hero .headline { margin:.2rem 0; padding:0; font-size:12pt; }
+  body .hero .lead { margin:.35rem 0; padding:0; font-size:10.5pt; }
+  body .hero .hero-links { margin:.35rem 0; padding:0; gap:.25rem .65rem; }
+  body .hero-stats { margin:.35rem 0; padding:0; }
+  body .hero-stats div { padding:.15rem .3rem; margin-right:.85rem; }
+  body .hero-stats dt { font-size:9.5pt; }
+  body .hero-stats dd { font-size:16pt; }
+  body section { padding-block:.55rem; }
+  body section > h2 { padding:.15rem .25rem; margin-bottom:.35rem; }
+  body .entry, body .project-grid > .entry, body .credentials .entry { padding:.45rem .5rem; margin-bottom:.35rem; }
+  body .exp-row, body .exp-cv { padding:.35rem 0; }
+  body .exp-timeline { padding-left:.65rem; }
+  body .entry .entry-heading, body .entry .entry-content { padding:.25rem .45rem; margin-bottom:.2rem; }
+  body .entry p, body .entry ul { margin:.25rem 0; }
+  body .skill-grid > div { padding:.3rem .5rem; margin:0; }
+  body .skill-grid h3 { padding:.15rem 0; margin:0 0 .2rem; }
+  body .skill-tags { padding:0; margin:.25rem 0; }
+  body .skill-tags li { padding:.1rem .35rem; }
+  body footer { margin-top:.5rem; padding:.45rem .5rem; }
+  body footer > h2 { margin:.25rem 0 .35rem; }
+  body footer .contact-list { margin:.25rem 0 0; gap:.25rem .65rem; }
 }
 `;
 

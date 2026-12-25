@@ -182,7 +182,12 @@ function splitAdministrative(clause: string, adText: string): string[] {
     // describe what the employer provides (e.g. training on SAP and QuickBooks).
     // Require a new affirmative cue before splitting off that direction.
     const affirmativeAfter = /\b(?:required|must|preferred|need(?:ed)?|valid|current|active|minimum|at least)\b/i.test(right);
-    if (left && right && leftAdmin !== rightAdmin && (!leftAdmin || affirmativeAfter) && requirement(leftAdmin ? right : left)) {
+    // A mandatory background check can share its "must" with a second
+    // candidate-facing verb ("must pass a background check and have Excel").
+    // Unlike an offer of training, this is not a bare employer-provided tool.
+    const sharedMandatoryCheck = /^(?:(?:applicants?|candidates?|you)\s+)?must\s+(?:successfully\s+)?pass\s+(?:(?:a|an)\s+)?(?:criminal\s+)?background check$/i.test(left) &&
+      /^(?:also\s+)?(?:have|possess|hold|demonstrate)\s+(?!no\b|not\b)\S/i.test(right);
+    if (left && right && leftAdmin !== rightAdmin && (!leftAdmin || affirmativeAfter || sharedMandatoryCheck) && requirement(leftAdmin ? right : left)) {
       splits.push({left,right,adminLength: (leftAdmin ? left : right).length});
     }
   }

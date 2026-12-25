@@ -645,14 +645,14 @@ export const TERM_CATALOG: readonly TermEntry[] = [
     key: "osha_30",
     label: "OSHA 30",
     category: "certificate",
-    aliases: ["OSHA 30", "OSHA-30", "OSHA 30-Hour"],
+    aliases: ["OSHA 30", "OSHA-30", "OSHA 30-Hour", "30-Hour OSHA", "30 Hour OSHA"],
     relatedKeys: ["osha_10"],
   },
   {
     key: "osha_10",
     label: "OSHA 10",
     category: "certificate",
-    aliases: ["OSHA 10", "OSHA-10", "OSHA 10-Hour"],
+    aliases: ["OSHA 10", "OSHA-10", "OSHA 10-Hour", "10-Hour OSHA", "10 Hour OSHA"],
     relatedKeys: ["osha_30"],
   },
   {

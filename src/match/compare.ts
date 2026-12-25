@@ -16,6 +16,7 @@ import {
 } from "./claims";
 import { extractJobRequirements, UNNAMED_FIELD } from "./extract-ad";
 import { onlyPlainEntries } from "./listed";
+import { qualifySpecificity } from "./specificity";
 import { findTermsInText, matchesBoundaryTerm, TERM_BY_KEY, textMatchesTerm, type TermEntry } from "./synonyms";
 import type {
   CompareOptions,
@@ -509,7 +510,7 @@ function inferEducationLevel(edu: Education): EducationLevel | null {
   if (/\b(?:master|m\.s\.|m\.a\.|mba|msn|m\.ed\.?)(?!\w)|\bmaster['’]?s\b/i.test(degree) || /\b(?:MS|MA|MSc|MEd|MPH|MSW|MPA|MEng|MTech|MFA)\b/.test(degree)) return "master";
   if (/\b(?:bachelor|bsn|b\.s\.n\.?|b\.s\.|b\.a\.)(?!\w)|\bbachelor['’]?s\b/i.test(degree) || /\b(?:BS|BA|BSc|BBA|BFA|BEng|BTech|BEd|BCom)\b/.test(degree)) return "bachelor";
   if (/\b(?:associate|adn|a\.s\.|a\.a\.s\.|a\.a\.)(?!\w)|\bassociate['’]?s\b/i.test(degree) || /\b(?:AAS|AS|AA)\b/.test(degree)) return "associate";
-  if (/\b(?:high\s+school|ged|diploma)\b/i.test([degree, edu.institution, ...edu.details].join(" "))) return "high_school";
+  if (/\b(?:high\s+school|secondary\s+school|ged)\b/i.test([degree, edu.institution, ...edu.details].join(" "))) return "high_school";
   return null;
 }
 
@@ -546,11 +547,19 @@ function matchEducationRequirement(
 
   for (const edu of resume.education) {
     const level = inferEducationLevel(edu);
-    if (!level) continue;
-    const rank = EDUCATION_RANK[level];
     const line = [edu.degree, edu.field ? `in ${edu.field}` : null, edu.institution]
       .filter(Boolean)
       .join(", ");
+    if (!level) {
+      if (requiredLevel === "high_school" && bestStatus === "not mentioned" &&
+          /\bdiploma\b/i.test([edu.degree, edu.field, edu.institution].join(" "))) {
+        bestStatus = "partly shown";
+        evidence.push({ section: "Education", line });
+        note = "A diploma is listed, but high school or GED is not stated.";
+      }
+      continue;
+    }
+    const rank = EDUCATION_RANK[level];
     const combinedLower = `${edu.degree ?? ""} ${edu.field ?? ""} ${edu.degree ? "" : edu.institution} ${edu.field ? "" : edu.details.join("; ")}`
       .replace(SIDE_STUDIES, " ")
       .toLowerCase()
@@ -728,7 +737,7 @@ export function compareResumeToJobAd(
         break;
     }
 
-    match = onlyPlainEntries(match, resume, options.sourceText ?? "", referenceYear);
+    match = qualifySpecificity(onlyPlainEntries(match, resume, options.sourceText ?? "", referenceYear));
     if (match.status === "shown") shown += 1;
     else if (match.status === "partly shown") partlyShown += 1;
     else notMentioned += 1;

@@ -153,7 +153,15 @@ function splitClauses(sentence: string): string[] {
     )
     .map((p) => p.replace(/\.$/, "").trim())
     .filter((p) => p.length > 0);
-  if (parts.length > 0) return parts.flatMap(separatePay);
+  if (parts.length > 0) return parts.flatMap(part => {
+    // A leading exclusion may be followed by an independent positive clause.
+    // Do not split ordinary "preferred but not required" qualification text.
+    const contrast = /^no\s+/i.test(part)
+      ? part.replace(/^(no\s+(?:(?:[^,]+?\s+)?(?:required|needed|necessary)|(?:visa\s+)?sponsorship)),\s+(?=[^,]*(?:\b(?:required|needed|preferred|must|need to|you will)\b))/i, "$1; ")
+          .split(/;\s+|,?\s+(?:but|however|yet)\s+(?=\S)/i)
+      : [part];
+    return contrast.flatMap(separatePay);
+  });
   return [sentence.replace(/\.$/, "").trim()];
 }
 
@@ -162,7 +170,13 @@ const RULED_OUT_PATTERN = /^(?:(?:please|sorry),?\s+)?no\s+(?!less\b|fewer\b|mor
 
 function isNegatedClause(clause: string): boolean {
   if (/\b(?:preferred|desired|helpful|ideal|nice to have|a plus),?\s+(?:but\s+)?not\s+(?:required|necessary|needed)\b/i.test(clause)) return false;
-  return NEGATION_PATTERN.test(clause) || RULED_OUT_PATTERN.test(clause);
+  // Longer exclusions such as "No collections calls or payroll duties" are
+  // still exclusions. Keep numeric bounds and mixed/conditional requirements
+  // outside the fallback; those must be handled by the ordinary extractor.
+  const wholeExclusion = /^no\s+(?!less\b|fewer\b|more\b|later\b)[^.!?]{1,180}$/i.test(clause)
+    && !/\b(?:unless|except|without|must|minimum|at least|but|however|yet|considered|eligible|not only)\b/i.test(clause)
+    && !/\b(?:required|needed|necessary)\b[\s,]+(?:and|plus)\b/i.test(clause);
+  return NEGATION_PATTERN.test(clause) || RULED_OUT_PATTERN.test(clause) || wholeExclusion;
 }
 
 const NUMBER_WORDS: Readonly<Record<string, string>> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10" };
@@ -303,25 +317,25 @@ function extractEducationList(clause: string): EducationMatch[] {
     {
       level: "doctorate",
       display: "Doctorate",
-      regex: /\b(?:ph\.?d\.?|doctorate|doctoral\s+degree|dnp|pharmd|m\.d\.|j\.d\.|ed\.?d\.?)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36}))?/gi,
+      regex: /\b(?:ph\.?d\.?|doctorate|doctoral\s+degree|dnp|pharmd|m\.d\.|j\.d\.|ed\.?d\.?)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,80}))?/gi,
     },
     {
       level: "master",
       display: "Master's degree",
-      regex: /\b(?:master(?:'s|s)?\s+degree|m\.s\.|m\.a\.|mba|msn|m\.ed\.?|master\s+of\s+[A-Za-z\s]{2,28})(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36}))?/gi,
-      caseSensitiveRegex: /\b(?:MS|MA|MSc|MEd|MPH|MSW|MPA|MEng|MTech)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36})|\s+degree\b|\/(?:BS|BA|PhD)\b)/g,
+      regex: /\b(?:master(?:'s|s)?\s+degree|m\.s\.|m\.a\.|mba|msn|m\.ed\.?|master\s+of\s+[A-Za-z\s]{2,28})(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,80}))?/gi,
+      caseSensitiveRegex: /\b(?:MS|MA|MSc|MEd|MPH|MSW|MPA|MEng|MTech)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,80})|\s+degree\b|\/(?:BS|BA|PhD)\b)/g,
     },
     {
       level: "bachelor",
       display: "Bachelor's degree",
-      regex: /\b(?:bachelor(?:'s|s)?\s+degree|bsn|b\.s\.n\.?|b\.s\.|b\.a\.|bachelor\s+of\s+(?:science|arts|nursing|education|business)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36}))?)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36}))?/gi,
-      caseSensitiveRegex: /\b(?:BS|BA|BSc|BBA|BFA|BEng|BTech|BEd|BCom)(?:(?=\s*(?:,|\/|or\b)\s*(?:an?\s+)?(?:MS|MA|MSc|MBA|MEng|MEd)\b)|\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36})|\s+degree\b|\/(?:BA|BS|MS)\b|\s+(?:required|preferred)\b)/g,
+      regex: /\b(?:bachelor(?:'s|s)?\s+degree|bsn|b\.s\.n\.?|b\.s\.|b\.a\.|bachelor\s+of\s+(?:science|arts|nursing|education|business)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,80}))?)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,80}))?/gi,
+      caseSensitiveRegex: /\b(?:BS|BA|BSc|BBA|BFA|BEng|BTech|BEd|BCom)(?:(?=\s*(?:,|\/|or\b)\s*(?:an?\s+)?(?:MS|MA|MSc|MBA|MEng|MEd)\b)|\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,80})|\s+degree\b|\/(?:BA|BS|MS)\b|\s+(?:required|preferred)\b)/g,
     },
     {
       level: "associate",
       display: "Associate degree",
-      regex: /\b(?:associate(?:'s|s)?\s+degree|adn|a\.s\.|a\.a\.s\.|a\.a\.)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36}))?/gi,
-      caseSensitiveRegex: /\b(?:AAS(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36}))?|(?:AS|AA)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,36})|\s+degree\b))/g,
+      regex: /\b(?:associate(?:'s|s)?\s+degree|adn|a\.s\.|a\.a\.s\.|a\.a\.)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,80}))?/gi,
+      caseSensitiveRegex: /\b(?:AAS(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,80}))?|(?:AS|AA)(?:\s+in\s+([A-Za-z][A-Za-z\s&/-]{2,80})|\s+degree\b))/g,
     },
     {
       level: "high_school",
@@ -337,6 +351,12 @@ function extractEducationList(clause: string): EducationMatch[] {
       let m: RegExpExecArray | null;
       while ((m = re.exec(scrubbed)) !== null) {
         let field = (m[1] ?? m[2] ?? "").trim();
+        // The subject can follow the level as an accredited program rather
+        // than "degree in ...". Do not discard it and accept any degree.
+        if (!field) {
+          const program = /^(?:\s+or\s+higher)?\s+from\s+(?:an?\s+)?(?:[A-Z][A-Z0-9-]{1,12}\s*-\s*)?accredited\s+([A-Za-z][A-Za-z\s&/-]{2,70}?)\s+program\b/i.exec(scrubbed.slice(re.lastIndex));
+          if (program) field = program[1]!.trim();
+        }
         if (!field && /\b(?:bsn|b\.s\.n\.?|adn|msn)\b/i.test(m[0])) {
           field = "Nursing";
         }

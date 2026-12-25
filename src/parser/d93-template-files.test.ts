@@ -34,3 +34,26 @@ it("does not extract phone/location from a prose statement containing a referenc
   expect(r.basics.contact.phone).toBeNull();
   expect(r.basics.contact.location).toBeNull();
 });
+
+it("never takes a separated reference's contact details as the owner's footer", () => {
+  const source = "Mara Example\n\nEXPERIENCE\nEngineer | Fictional Studio\n2021 - 2024\n- Built sample tools.\n\nSKILLS\nExcel, QuickBooks\n\nREFERENCES\nLee Sample\n\nlee@folio.example | 202-555-0199 | Dallas, TX";
+  const r = parseResume(source).resume;
+  expect(r.basics.contact.email).toBeNull();
+  expect(r.basics.contact.phone).toBeNull();
+  expect(r.basics.contact.location).toBeNull();
+  expect(r.experience.map(j=>[j.role,j.company])).toEqual([["Engineer","Fictional Studio"]]);
+});
+
+it("does not invent owner contact from a person-like line after skills even without a references heading", () => {
+  const r = parseResume("Mara Example\n\nSKILLS\nExcel, QuickBooks\nLee Sample\n\nlee@folio.example | 202-555-0199 | Dallas, TX").resume;
+  expect(r.basics.contact.email).toBeNull();
+  expect(r.basics.contact.phone).toBeNull();
+  expect(r.basics.contact.location).toBeNull();
+});
+
+it("retains a corroborated separated footer for the owner", () => {
+  const r = parseResume("Mara Example\nmara@example.test\n\nSKILLS\nExcel\n\n202-555-0123 | mara@example.test | Dallas, TX").resume;
+  expect(r.basics.contact.email).toBe("mara@example.test");
+  expect(r.basics.contact.phone?.replace(/\D/g,"")).toBe("2025550123");
+  expect(r.basics.contact.location).toBe("Dallas, TX");
+});

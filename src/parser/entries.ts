@@ -278,7 +278,20 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         active.body.push(toEntryLine(line));
         placement = "body";
       } else if (gap && headerHasDate(active)) {
-        start(line);
+        // Word paragraph spacing can insert a blank between a title with
+        // its right-aligned dates and the employer line. Require the
+        // undated organization to be followed by the entry's bullet body,
+        // and no independent employer evidence on the dated title.
+        const first = active.header.length === 1 ? active.header[0] : undefined;
+        const range = first ? findDateRange(first.text) : null;
+        const title = first && range ? removeDateText(first.text, range) : "";
+        const splitTitleEmployer = mode === "experience" && first && range &&
+          range.index + range.text.length === first.text.length && roleScore(title) > 0 &&
+          !organization.test(title) && !/[,|]|\s(?:at|@)\s|\s[-–—]\s/.test(title) &&
+          (organization.test(text) || /\b(?:office|cent(?:er|re)|studio|labs?)$/i.test(text)) &&
+          !roleScore(text) && !isLocationLike(text) && next?.kind === "bullet";
+        if (splitTitleEmployer) active.header.push(toEntryLine(line));
+        else start(line);
         placement = "header";
       } else if (active.header.length < 4) {
         active.header.push(toEntryLine(line));

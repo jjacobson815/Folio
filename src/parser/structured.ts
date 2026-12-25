@@ -204,8 +204,28 @@ export function parseStructuredText(source: string): StructuredParse {
     }
   }
 
+  // A contact-only footer can follow the final skills list. A separated
+  // line with a complete email, phone and recognizable location is not
+  // a skill; do not infer contact data from reference/prose lines.
+  const footerContact: SourceLine[] = [];
+  const lastSection = outline.sections.at(-1);
+  if (lastSection?.kind === "skills") {
+    const content = lastSection.lines.filter(l => l.kind !== "blank" && l.kind !== "rule");
+    const last = content.at(-1);
+    const previous = content.at(-2);
+    if (last?.kind === "text" && previous && last.number > previous.number + 1 && EMAIL_RE.test(last.text)) {
+      const footer = scanContactLines([last]);
+      const known = scanContactLines([...outline.header, ...byKind("contact").flatMap(contactLines)]).contact;
+      if (!footer.leftovers.length && footer.contact.email && footer.contact.phone && footer.contact.location &&
+          (!known.email || known.email.toLowerCase() === footer.contact.email.toLowerCase())) {
+        footerContact.push(last);
+        lastSection.lines = lastSection.lines.filter(l => l !== last);
+      }
+    }
+  }
+
   const headerSet = new Set(outline.header);
-  const scan = scanContactLines([...outline.header, ...byKind("contact").flatMap(contactLines)], emptyContact());
+  const scan = scanContactLines([...outline.header, ...byKind("contact").flatMap(contactLines), ...footerContact], emptyContact());
   const identity = resolveIdentity(scan, headerSet);
   const contact = scan.contact;
   if (!contact.email) {

@@ -290,7 +290,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         // its own explicit range, not narrative for the preceding job.
         start(line);
         placement = "header";
-      } else if (mode === "experience" && headerHasDate(active) && completeWork(active)) {
+      } else if (mode === "experience" && placement !== "bullet" && headerHasDate(active) && completeWork(active)) {
         const work = completeWork(active)!;
         // A genuine new entry still starts at its own range or a title /
         // employer pair with independent date evidence. A gap on its own is
@@ -307,7 +307,21 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
           roleScore(next.text) > 0 && afterNext?.kind === "bullet";
         const explicitHeader = !sentence && !isProse(text) && roleScore(text) > 0 &&
           (gap || /[,|]|\s(?:at|@)\s/.test(text));
-        if ((!sentence && hasDateRange(text)) || upcomingDatedPair || nextOwnDate || undatedEmployerPair || explicitHeader) {
+        // A separated employer may have an intervening store/location or
+        // short organization description before the role and its own dates.
+        // Require nearby date evidence before any bullet, not a title word.
+        let nearbyNewDate = false;
+        if (gap && !sentence && !isProse(text)) {
+          let seen = 0;
+          for (let cursor = index + 1; cursor < lines.length && seen < 3; cursor++) {
+            const candidate = lines[cursor]!;
+            if (!isContentLine(candidate)) continue;
+            if (candidate.kind === "bullet") break;
+            seen++;
+            if (hasDateRange(candidate.text)) { nearbyNewDate = true; break; }
+          }
+        }
+        if ((!sentence && hasDateRange(text)) || upcomingDatedPair || nextOwnDate || undatedEmployerPair || explicitHeader || nearbyNewDate) {
           start(line);
           placement = "header";
         } else if (placement === "header" && work.acceptsField(text)) {

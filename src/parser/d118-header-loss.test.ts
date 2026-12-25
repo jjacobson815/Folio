@@ -45,3 +45,21 @@ describe("D118 no text dropped after a complete job header", () => {
     expect(parseResume(source).resume.experience[0]).toMatchObject({role:"Cook",company:"City Kitchen",location:"Dayton, OH",employmentType:"Part-time",summary:"Responsible for the front desk."});
   });
 });
+
+describe("ROAD-106 next job boundaries after complete dated work", () => {
+  const first = (bullet: boolean) => "Mara Example\nExperience\nCorner Shop\nCashier\n2020 - 2021\n"+(bullet?"- Served":"Served")+"\n\n";
+  const cases = [
+    ["a", true, "Target\nStore 1123, Dayton, OH\nTeam Member\n2017 - 2018\n- Stocked", ["Target","Store 1123","Dayton","Team Member","Stocked"]],
+    ["b", true, "Blue Harbor\nDeckhand\n2018 - 2019\n- Washed", ["Blue Harbor","Deckhand","Washed"]],
+    ["c", true, "Blue Harbor\nDeckhand\n- Washed", ["Blue Harbor","Deckhand","Washed"]],
+    ["d", true, "GREEN LEAF\nA busy cafe in town\nWaiter, 2018 - 2019\n- Served", ["GREEN LEAF","A busy cafe in town","Waiter","Served"]],
+    ["e", false, "Green Leaf\nA busy cafe in town\nWaiter, 2018 - 2019\n- Served", ["Green Leaf","A busy cafe in town","Waiter","Served"]],
+  ] as const;
+  it.each(cases)("%s preserves the next job as its own entry", (_case, bullet, tail, words) => {
+    const jobs = parseResume(first(bullet) + tail).resume.experience;
+    expect(jobs).toHaveLength(2);
+    expect(jobs[0]).toMatchObject({role:"Cashier",company:"Corner Shop",summary:bullet?null:"Served",highlights:bullet?["Served"]:[]});
+    const entire = JSON.stringify(jobs[1]).toLowerCase();
+    for (const word of words) expect(entire).toContain(word.toLowerCase());
+  });
+});

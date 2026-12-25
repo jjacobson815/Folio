@@ -52,7 +52,7 @@ export function isShortCredentialCode(text: string): boolean {
 
 /** Recognizable credentials are also safe across a blank line inside Certifications. */
 export function isKnownShortCredentialCode(text: string): boolean {
-  return /^(?:BLS|ACLS|PALS|CPR|AED|CPR\/AED|CCRN|RN|LPN|LVN|CNA|EMT|AEMT|NREMT|CMA|CPhT|PMP|CSM|CAPM|CPA|CFA|CCNA|CCNP|CISSP|CKA|CKAD|CDL|OSHA|A\+|N\+|S\+)$/.test(text);
+  return /^(?:BLS|ACLS|PALS|CPR|AED|CPR\/AED|CCRN|RN|LPN|LVN|CNA|EMT|AEMT|NREMT|CMA|CPhT|PMP|CSM|CAPM|CPA|CFA|CCNA|CCNP|CISSP|CKA|CKAD|CDL|CDL [AB]|OSHA|OSHA (?:10|30)|EPA 60[89]|HAZMAT|TWIC|PT|OCS|RDMS|RVT|LSC|NABCEP|FAA A&P|ARRT(?: ?\([A-Z]{1,3}\)){1,3}|A\+|N\+|S\+)$/.test(text);
 }
 
 /** Compact credential typography inside an explicit Certifications section:

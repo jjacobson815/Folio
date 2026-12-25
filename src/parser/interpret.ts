@@ -410,9 +410,9 @@ export function interpretProject(entry: RawEntry): Draft<Project> {
 }
 
 const DEGREE_RE =
-  /(?<![A-Za-z])(?:ph\.?\s?d\.?|doctor(?:ate)?(?:\s+of\s+[a-z]+)?|master(?:'s)?(?:\s+of\s+(?:business\s+)?[a-z]+)?|bachelor(?:'s)?(?:\s+of\s+[a-z]+(?:\s+arts)?)?|associate(?:'s)?(?:\s+(?:of|in)\s+[a-z]+)?|m\.?b\.?a\.?|b\.?\s?sc\.?|m\.?\s?sc\.?|b\.?\s?eng\.?|m\.?\s?eng\.?|b\.?\s?tech\.?|m\.?\s?tech\.?|b\.?\s?[as]\.|m\.?\s?[as]\.|b\.?f\.?a\.?|m\.?f\.?a\.?|b\.?b\.?a\.?|j\.?d\.?|ll\.?[bm]\.?|high school diploma|diploma|certificate|ged|bootcamp|nanodegree)(?![A-Za-z])/i;
+  /(?<![A-Za-z])(?:ph\.?\s?d\.?|doctor(?:ate)?(?:\s+of\s+[a-z]+)?|master(?:'s)?(?:\s+of\s+(?:business\s+)?[a-z]+)?|bachelor(?:'s)?(?:\s+of\s+[a-z]+(?:\s+arts)?)?|associate(?:'s)?(?:\s+(?:of|in)\s+[a-z]+)?|m\.?b\.?a\.?|b\.?\s?sc\.?|m\.?\s?sc\.?|b\.?\s?eng\.?|m\.?\s?eng\.?|b\.?\s?tech\.?|m\.?\s?tech\.?|b\.?\s?[as]\.|m\.?\s?[as]\.|b\.?f\.?a\.?|m\.?f\.?a\.?|b\.?b\.?a\.?|m\.?ed\.|j\.?d\.?|ll\.?[bm]\.?|high school diploma|diploma|certificate|ged|bootcamp|nanodegree)(?![A-Za-z])/i;
 /** Bare abbreviations are matched case-sensitively so words like "be" or "me" never count as degrees. */
-const DEGREE_ABBREVIATION_RE = /(?<![A-Za-z])(?:BS|BA|MS|MA|BE|ME|BSc|MSc|BEng|MEng|MBA|PhD|BFA|MFA|BBA|BSN|ADN|MSN|DNP)(?![A-Za-z])/;
+const DEGREE_ABBREVIATION_RE = /(?<![A-Za-z])(?:BS|BA|MS|MA|BE|ME|BSc|MSc|BEng|MEng|MBA|PhD|BFA|MFA|BBA|BSN|ADN|MSN|DNP|AA|AAS|AAB|DPT|MOT|MSW|BSEd|BM|MLIS)(?![A-Za-z])/;
 
 function isDegree(text: string): boolean {
   return DEGREE_RE.test(text) || DEGREE_ABBREVIATION_RE.test(text);
@@ -422,7 +422,7 @@ function degreeMatch(text: string): RegExpExecArray | null {
   return DEGREE_RE.exec(text) ?? DEGREE_ABBREVIATION_RE.exec(text);
 }
 const INSTITUTION_RE =
-  /\b(universit(?:y|ies|é|ät|at|ad|à|y college)|college|institute|institut|school|academy|polytechnic|conservatory|seminary|bootcamp|école|ecole|hochschule|campus|coursera|udacity|recurse center|general assembly|hack reactor|app academy)\b/i;
+  /\b(universit(?:y|ies|é|ät|at|ad|à|y college)|college|institute|institut|school|academy|polytechnic|conservatory|seminary|bootcamp|école|ecole|hochschule|campus|coursera|udacity|recurse center|general assembly|hack reactor|app academy|(?:career|training|education|technology) cent(?:er|re)|JATC)\b/i;
 const INSTITUTION_ACRONYM_RE = /\b(MIT|UCLA|UCSD|UCSB|UC Berkeley|UC Davis|NYU|CMU|ETH Zürich|ETH Zurich|ETH|EPFL|IIT\s?\w*|KTH|TU \w+|LSE|UBC|NUS|NTU|KAIST|UNSW|UW)\b/;
 const GPA_RE = /\b(?:GPA|grade|cgpa)\s*[:\-]?\s*([0-9]+(?:\.[0-9]+)?(?:\s*\/\s*[0-9]+(?:\.[0-9]+)?)?)/i;
 
@@ -454,6 +454,7 @@ export function interpretEducation(entry: RawEntry): Draft<Education> {
   const details: string[] = [];
 
   const candidates: string[] = [];
+  const explicitDegreeFields = new Set<string>();
   for (const text of texts) {
     for (const part of splitParts(text)) {
       // Peel a trailing "City, ST" / "City, Country" before splitting on commas.
@@ -466,8 +467,17 @@ export function interpretEducation(entry: RawEntry): Draft<Education> {
       const hasDegree = isDegree(part);
       const hasInstitution = looksLikeInstitution(part);
       // "B.S. Computer Science, Stanford University" → split the degree from the institution.
-      if (hasDegree && hasInstitution && part.includes(",")) candidates.push(...part.split(/,\s+/));
-      else candidates.push(part);
+      if (hasDegree && hasInstitution && part.includes(",")) {
+        const columns = part.split(/,\s+/);
+        // A bare degree, a field, and a separately named institution are
+        // explicit columns. "School Counseling" is a field here, not a school.
+        if (columns.length === 3 && degreeMatch(columns[0]!)?.[0] === columns[0] &&
+            looksLikeInstitution(columns[2]!) && !isLocationLike(columns[1]!)) {
+          const qualification = columns.slice(0, 2).join(", ");
+          explicitDegreeFields.add(qualification);
+          candidates.push(qualification, columns[2]!);
+        } else candidates.push(...columns);
+      } else candidates.push(part);
     }
   }
 
@@ -479,7 +489,8 @@ export function interpretEducation(entry: RawEntry): Draft<Education> {
       if (rest) leftovers.push(rest);
       continue;
     }
-    if (!institution && looksLikeInstitution(candidate) && !(isDegree(candidate) && !INSTITUTION_RE.test(candidate))) {
+    const exactCredential = degreeMatch(candidate)?.[0] === candidate || explicitDegreeFields.has(candidate);
+    if (!institution && looksLikeInstitution(candidate) && !exactCredential && !(isDegree(candidate) && !INSTITUTION_RE.test(candidate))) {
       const peeled = peelQualifier(candidate);
       institution = peeled.value;
       location ??= peeled.location;
@@ -794,6 +805,35 @@ export function interpretEntrySection(section: RawSection, mode: "experience" | 
   const entries = explodeBulletEntries(groupEntries(section.lines, mode), mode);
   if (mode === "experience") {
     recoverLinkedInGroups(entries);
+    // An employer on its own line can own a series of indented, column-dated
+    // roles. Require that physical layout, not merely a missing employer.
+    let indentedOwner: { company: string; indent: number } | null = null;
+    const datedRoleColumn = (line: EntryLine | undefined): number | null => {
+      const raw = line?.raw;
+      if (!raw || !line) return null;
+      const match = /^(\s{2,})(\S.*?)\s{3,}(\S.*)$/.exec(raw);
+      if (!match || !findDateRange(match[3]!) || findDateRange(match[2]!) ||
+          /[,|]|\s(?:at|@)\s|\s[-–—]\s/.test(match[2]!)) return null;
+      return match[1]!.length;
+    };
+    for (const [index, entry] of entries.entries()) {
+      const [first, second] = entry.header;
+      const indent = datedRoleColumn(second);
+      const next = entries[index + 1];
+      if (!entry.groupedEmployer && first && second && entry.header.length === 2 &&
+          indent !== null && first.raw !== undefined && first.raw === first.raw.trim() &&
+          !findDateRange(first.text) && !isLocationLike(first.text) &&
+          next?.header.length === 1 && datedRoleColumn(next.header[0]) === indent) {
+        indentedOwner = { company: first.text, indent };
+        entry.groupedEmployer = { company: first.text, location: null, employmentType: "" };
+        entry.header = [second];
+      } else if (!entry.groupedEmployer && indentedOwner && entry.header.length === 1 &&
+          datedRoleColumn(first) === indentedOwner.indent) {
+        entry.groupedEmployer = { company: indentedOwner.company, location: null, employmentType: "" };
+      } else {
+        indentedOwner = null;
+      }
+    }
     // Column-aligned promotions under an explicit uppercase employer/city
     // heading: only inherit for a subsequent single dated role column.
     let owner: EntryLine | null = null;

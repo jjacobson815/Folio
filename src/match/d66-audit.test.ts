@@ -303,6 +303,8 @@ it("preserves all 2662 previously reviewed comparison answers and expands only t
  expect(repaired).toBe(22);
  expect(listed).toBe(209);
  expect(previous).toHaveLength(2662);
- // Captured from 41ceecb, excludes only the two explicitly repaired years lines and 52 missing clauses.
- expect(createHash("sha256").update(JSON.stringify(previous)).digest("hex")).toBe("9b22f7c4ebd7a296d8e8cd0cd88cba5fd3b81f57d4c70903575b9cb8f2a3b6f8");
+ // D71 corrects a swapped High School Diploma/institution on three profiles.
+ // Compared all 2,662 rows against 081540f: exactly 63 evidence strings now put
+ // the degree before its institution; statuses, notes and all other rows are unchanged.
+ expect(createHash("sha256").update(JSON.stringify(previous)).digest("hex")).toBe("c940795bbcb06dab25d34a6de531eff3957d5709e7264a38b2583d0b896abd57");
 }, 30000);

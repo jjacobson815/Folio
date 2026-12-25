@@ -19,13 +19,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version: 24
           cache: npm
       - name: Verify exact candidate product tree
         run: |
-          test "$(git rev-parse HEAD^)" = 694444fd58e2c9aea6dcca3d462a433fd691ec9c
-          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/d82-rehearsal-diagnostic.yml
+          git merge-base --is-ancestor 694444fd58e2c9aea6dcca3d462a433fd691ec9c HEAD
+          test "$(git diff --name-only 694444fd58e2c9aea6dcca3d462a433fd691ec9c HEAD)" = .github/workflows/d82-rehearsal-diagnostic.yml
       - run: npm ci
       - run: node scripts/folio-launch-rehearsal.mjs

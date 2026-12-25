@@ -1,0 +1,36 @@
+name: D116 baseline editor print
+on:
+  push:
+    branches: [dot/d116-return-fixed-retry]
+permissions:
+  contents: read
+jobs:
+  print:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+          cache: npm
+      - name: Assert source parent and tools
+        run: |
+          test "$(git rev-parse HEAD^)" = "81f3bf8235622030284629877d1c3634e11b1367"
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" = "2"
+          google-chrome --version
+          fc-list :lang=ja | head -10 || true
+      - run: npm ci
+      - run: node scripts/d116-editor-print-diagnostic.mjs
+        env:
+          FOLIO_REHEARSAL_BROWSER: /usr/bin/google-chrome
+          NEXT_TELEMETRY_DISABLED: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: D116-return-fixed-60-retry
+          path: d116-print-evidence/
+          retention-days: 7

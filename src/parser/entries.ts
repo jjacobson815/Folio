@@ -1,4 +1,4 @@
-import { classifySectionTitle } from "./sections";
+import { classifySectionTitle, isPortfolioExtraSectionTitle } from "./sections";
 import { isEmployerLocationLike, isLocationLike } from "./contact";
 import { findDateRange, hasAnyDate, hasDateRange, removeDateText } from "./dates";
 import { isContentLine, type SourceLine } from "./lines";
@@ -190,10 +190,13 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
     } else {
       const text = line.text;
       const meta = META_LINE_RE.test(text) || LINK_LINE_RE.test(text) || isUrlOnly(line);
-      const entryLabel = mode === "experience" && !!active && headerHasDate(active) &&
-        line.style !== null && line.text.endsWith(":") && !hasDateRange(text) &&
+      const entryLabel = !!active && headerHasDate(active) && (
+        mode === "experience" && line.style !== null && line.text.endsWith(":") && !hasDateRange(text) &&
         classifySectionTitle(text, { allowKeywords: true })?.kind === "experience" &&
-        !hasDateRange(nextContentLine(lines, index)?.text ?? "");
+        !hasDateRange(nextContentLine(lines, index)?.text ?? "") ||
+        (mode === "experience" || mode === "education") && !gap &&
+        isPortfolioExtraSectionTitle(text)
+      );
       const lastBullet = active?.bullets.at(-1);
       const lastBody = active?.body.at(-1);
       const sentence = /[.!?]$/.test(text) && !hasDateRange(text);

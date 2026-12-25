@@ -115,8 +115,15 @@ export function segment(lines: readonly SourceLine[]): Outline {
     }
 
     if (line.kind === "text") {
-      if (active && (isPublicationSectionTitle(line.text) || isPortfolioExtraSectionTitle(line.text))) {
+      if (active && isPublicationSectionTitle(line.text)) {
         open("other", line.text, line, null);
+        continue;
+      }
+      if (active && isPortfolioExtraSectionTitle(line.text)) {
+        // Plain-text custom labels inside a job or school are not section
+        // boundaries. Require the paragraph break instead of guessing.
+        if (separated) open("other", line.text, line, null);
+        else push(line);
         continue;
       }
       // In a LinkedIn-style sidebar, a separated spoken-language section follows

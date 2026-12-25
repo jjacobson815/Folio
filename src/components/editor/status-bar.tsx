@@ -120,7 +120,8 @@ function ImportErrorBanner({ state }: { state: ImportState }) {
 }
 
 export function StatusBar({ result, importState, importReview, open, onOpenChange, jobEdits, editJobControl, detailsControl }: { result: ParseResult; importState: ImportState; importReview: Diagnostic[]; open: boolean; onOpenChange: (open: boolean) => void; jobEdits: JobEdit[]; editJobControl: EditJobControl; detailsControl?: ReactNode }) {
-  const diagnostics = [...importReview, ...result.diagnostics];
+  const referencesNotice = result.diagnostics.find(diagnostic => diagnostic.code === "references-omitted");
+  const diagnostics = [...importReview, ...result.diagnostics.filter(diagnostic => diagnostic.code !== "references-omitted")];
   const focusLine = usePortfolioStore((state) => state.focusLine);
   const problems = diagnostics.filter((diagnostic) => diagnostic.level !== "info");
   const suggestions = result.completeness.checks.filter((check) => !check.passed);
@@ -133,6 +134,9 @@ export function StatusBar({ result, importState, importReview, open, onOpenChang
       <StorageNotice />
       <UndoBanner />
       <ImportErrorBanner state={importState} />
+      {referencesNotice ? (
+        <p role="status" className="border-b px-3 py-1.5 text-xs text-muted-foreground sm:px-4">{referencesNotice.message}</p>
+      ) : null}
       <button
         type="button"
         onClick={() => onOpenChange(!open)}

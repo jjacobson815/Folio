@@ -17,6 +17,7 @@ import { isKnownShortCredentialCode, tokenize, type SourceLine } from "./lines";
 import { findDateRange } from "./dates";
 import { segment, type RawSection } from "./segment";
 import { SECTION_TITLES } from "./sections";
+import { omitReferenceLines, REFERENCES_OMITTED_MESSAGE } from "./references";
 import { titleCase, wordCount } from "./text";
 import type { Diagnostic, Resume, SkillGroup } from "./types";
 
@@ -114,10 +115,12 @@ export interface StructuredParse {
 /** Parses Markdown or plain-text resumes into the typed schema. */
 export function parseStructuredText(source: string): StructuredParse {
   const diagnostics: Diagnostic[] = [];
-  const lines = tokenize(source);
+  const filtered = omitReferenceLines(tokenize(source));
+  const lines = filtered.lines;
+  if (filtered.first !== null) diagnostics.push({
+    level: "info", code: "references-omitted", message: REFERENCES_OMITTED_MESSAGE, line: filtered.first,
+  });
   const outline = segment(lines);
-  const referenceHeading = lines.find(l => (l.kind === "text" || l.kind === "heading") &&
-    /^(?:(?:professional|personal|employment|work|character)\s+)?(?:references?|referees)(?:\s+available\s+upon\s+request)?\s*:?$/i.test(l.text));
   // A combined, explicitly named education/licenses section often finishes
   // with standalone certificates. Split only a recognized trailing run of
   // at least two after a dated academic qualification; never guess from prose.
@@ -226,7 +229,7 @@ export function parseStructuredText(source: string): StructuredParse {
         const clearSkillsList = !known.email && /[,;|]/.test(previous.text) &&
           content.slice(0, -1).every(l => l.kind !== "heading" &&
             !looksLikeName(l.text, false) && !/^(?:professional |personal )?references?\b/i.test(l.text));
-        if ((!referenceHeading || referenceHeading.number > last.number) && (sameEmail || clearSkillsList)) {
+        if (sameEmail || clearSkillsList) {
           footerContact.push(last);
           lastSection.lines = lastSection.lines.filter(l => l !== last);
         } else {
@@ -243,8 +246,7 @@ export function parseStructuredText(source: string): StructuredParse {
   if (!contact.email) {
     // The legacy whole-document email fallback must not undo the footer
     // ownership guard or take an email from an explicit references block.
-    const eligible = lines.filter(l => l !== rejectedFooter &&
-      (!referenceHeading || l.number < referenceHeading.number));
+    const eligible = lines.filter(l => l !== rejectedFooter);
     const email = EMAIL_RE.exec(eligible.map(l => l.raw).join("\n"));
     if (email) contact.email = email[0];
   }

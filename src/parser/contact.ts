@@ -238,7 +238,8 @@ export function scanContactLines(lines: readonly SourceLine[], seed: ContactInfo
     const tightParts = line.raw.trim().split(/[ \t]{2,}/).map(part => stripInlineMarkdown(part).text);
     const tightContact = tightParts.length >= 2 && tightParts.some(part => EMAIL_RE.exec(part)?.[0] === part) &&
       tightParts.some(part => findPhone(part) === part) &&
-      tightParts.every(part => EMAIL_RE.exec(part)?.[0] === part || findPhone(part) === part || isLocationLike(part));
+      tightParts.every(part => EMAIL_RE.exec(part)?.[0] === part || findPhone(part) === part || isLocationLike(part) ||
+        /^(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[^\s|]+$/i.test(part));
     const rawColumns = tightContact ? tightParts.join(" | ") : contactEvidence && /\S[ \t]{3,}\S/.test(line.raw)
       ? line.raw.trim().split(/[ \t]{3,}/).map(part => stripInlineMarkdown(part).text).join(" | ") : line.text;
     const contactSeparated = contactEvidence

@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useState, type ClipboardEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { addJob, emptyJob } from "@/parser/add-job";
-import { rewriteJob, type JobEdit, type JobFields } from "@/parser/job-edit";
+import { moveJobToExtra, rewriteJob, type JobEdit, type JobFields } from "@/parser/job-edit";
 import { usePortfolioStore } from "@/store/portfolio-store";
 import type { FormatPreference } from "@/parser";
 
@@ -14,7 +14,7 @@ export interface Snapshot {
   documentId: string | null;
 }
 export interface OpenJob extends Snapshot { edit: JobEdit | null; trigger: HTMLElement }
-export interface JobUndo extends Snapshot { after: string }
+export interface JobUndo extends Snapshot { after: string; focusUndo?: boolean }
 
 export type EditJobControl = (index: number) => ReactNode;
 
@@ -52,6 +52,9 @@ export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onC
   const [error, setError] = useState("");
   const [bullets, setBullets] = useState(() => draft.highlights.map((text, id) => ({ id, text })));
   const nextId = useRef(bullets.length);
+  const movedToExtra = useRef(false);
+  const reclassification = useMemo(() => session.edit ? moveJobToExtra(session.source, session.preference, session.edit.index) : null, [session]);
+  const dirty = Boolean(session.edit && JSON.stringify({...draft, highlights:bullets.map(b=>b.text)}) !== JSON.stringify(session.edit.fields));
   function move(index: number, offset: number) {
     setBullets(previous => {
       const next = [...previous];
@@ -88,11 +91,22 @@ export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onC
     }
     onClose();
   }
+  function notAJob() {
+    if (!reclassification?.ok || dirty || !matchesDocument(session)) {
+      setError("The résumé or form changed. Save or close it and open the job again.");
+      return;
+    }
+    const {source, documentId, preference} = session;
+    movedToExtra.current = true;
+    usePortfolioStore.getState().setSource(reclassification.source);
+    onSaved({source, documentId, preference, after:reclassification.source, focusUndo:true});
+    onClose();
+  }
   const present = /^(present|current(?:ly)?|now|today|ongoing|to date|till date|date)$/i.test(draft.end);
   return (
     <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent className="flex max-w-lg max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 print:hidden"
-        onCloseAutoFocus={e => { e.preventDefault(); session.trigger.focus(); }}>
+        onCloseAutoFocus={e => { e.preventDefault(); if (!movedToExtra.current) session.trigger.focus(); }}>
         <div className="shrink-0 space-y-2 p-5">
           <DialogTitle>{session.edit ? "Edit this job" : "Add a job"}</DialogTitle>
           <DialogDescription>Correct the information in your résumé. Other jobs and sections stay the same.</DialogDescription>
@@ -129,9 +143,12 @@ export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onC
             ))}
             <Button variant="outline" type="button" onClick={() => { const id = nextId.current++; setBullets(old => [...old, { id, text: "" }]); }}>Add bullet</Button>
           </fieldset>
+          {session.edit && reclassification && !reclassification.ok ? <p className="text-sm text-muted-foreground">{reclassification.reason}</p> : null}
+          {dirty && reclassification?.ok ? <p className="text-sm text-muted-foreground">Save your field edits before moving the original lines to Additional information.</p> : null}
           {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
           </div>
           <div className="shrink-0 flex flex-wrap justify-end gap-2 border-t bg-popover p-4">
+            {reclassification?.ok ? <Button variant="outline" type="button" disabled={dirty} onClick={notAJob}>This isn&apos;t a job</Button> : null}
             <Button variant="outline" type="button" onClick={onClose}>Cancel</Button>
             <Button variant="brand" type="submit">Save job</Button>
           </div>

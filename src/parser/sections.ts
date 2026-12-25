@@ -59,7 +59,7 @@ const SECTION_ALIASES: Record<KnownSectionKind, { strong: readonly string[]; wea
   education: {
     strong: [
       "education", "academic background", "academics", "education & training", "education and training",
-      "academic history", "training & education", "education & licensure", "education & qualifications", "education & military training", "degrees", "formal education", "education & certifications", "education & credentials",
+      "academic history", "training & education", "education & licensure", "education & licenses", "education & qualifications", "education & military training", "degrees", "formal education", "education & certifications", "education & credentials",
     ],
     weak: ["training", "qualifications"],
   },

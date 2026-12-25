@@ -15,17 +15,6 @@ it.each(manifest)("$file ($layout)", async f => {
   const {resume}=parseResume(source);
   const want={name:f.name,email:f.email,phone:phone(f.phone),location:f.location,jobs:f.jobs.map(({role,company})=>({role,company})),dates:f.jobs.map(({start,end})=>({start,end})),schools:f.education,skills:[...f.skills].sort()};
   const actual={name:resume.basics.name,email:resume.basics.contact.email,phone:phone(resume.basics.contact.phone),location:resume.basics.contact.location,jobs:resume.experience.map(({role,company})=>({role,company})),dates:resume.experience.map(e=>({start:e.period?.start?.year??null,end:e.period?.end?.year??null})),schools:resume.education.map(e=>({institution:e.institution,year:e.period?.end?.year??e.period?.start?.year??null})),skills:resume.skills.flatMap(s=>s.items).sort()};
-  // Known import-layer omission, owned separately: do not manufacture data in
-  // the parser or conceal other regressions. Permit recovery if import improves.
-  if (f.file==="05-header.docx" || f.file==="06-footer.docx"){
-    const missing=f.file==="05-header.docx" ? ["name","email","phone","location"] as const : ["email","phone","location"] as const;
-    for (const key of missing) {
-      if (!source.includes(key==="name"? f.name : key==="email"? f.email : key==="phone"? f.phone : f.location)){
-        expect(actual[key]).toBe(key==="name"?"":null);
-        want[key]=actual[key] as never;
-      }
-    }
-  }
   expect(actual).toEqual(want);
 });
 

@@ -25,7 +25,7 @@ function luminance(color: string) {
 const textOf = (svg: string) => svg.match(/<text[^>]*>([^<]*)<\/text>/)?.[1];
 
 describe.each(THEME_IDS)("D110 %s standalone browser tab icon", (theme: ThemeId) => {
-  it.each(siteAccentsForTheme(theme))("uses $id accent with readable initials", (choice) => {
+  it.each([...siteAccentsForTheme(theme)])("uses $id accent with readable initials", (choice) => {
     const html = renderSite(resumeFor("Mara Vale"), { theme, accent: choice.id });
     const svg = icon(html);
     expect(svg).toContain('fill="' + accentColor(choice.id,theme) + '"');

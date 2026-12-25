@@ -148,7 +148,14 @@ export function segment(lines: readonly SourceLine[]): Outline {
         const wholeHeading = /^(?:(?:clinical|driving|teaching|military & civilian|relevant industry|professional|related|additional|technical|selected)\s+experience|(?:education|training)\s+(?:&|and)\s+(?:education|training|qualifications|licensure|licenses|certifications))$/i.test(headingText);
         const guarded = keyword && wholeHeading && (keyword.kind === "experience" || keyword.kind === "education") &&
           datedEntryFollows(keyword.kind) && active?.kind !== keyword.kind ? keyword : null;
-        const match = exact ?? guarded;
+        // This observed transposition is unambiguous only with actual
+        // nearby work/date evidence; do not fuzzy-match arbitrary headings.
+        const mistypedWork: SectionMatch | null = !exact && !guarded &&
+          /^wrok history$/i.test(headingText) && active?.kind !== "experience" &&
+          datedEntryFollows("experience") && lines.slice(index + 1, index + 5)
+            .some(candidate => candidate.kind === "text" && candidate.text.split(/[|,]/).some(part => roleScore(part.trim()) > 0))
+          ? { kind: "experience", strength: "strong" } : null;
+        const match = exact ?? guarded ?? mistypedWork;
         const acceptable = match && (line.style !== null || match.strength === "strong");
         // Two compact transitions have independent evidence: a degree
         // and a school immediately after work bullets; or a dated school

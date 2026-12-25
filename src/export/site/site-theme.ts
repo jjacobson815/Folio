@@ -309,16 +309,22 @@ const PRINT_CSS = `
   .hero-letterhead .hero-links { justify-content:flex-start; }
   .hero-letterhead, .hero-banner { border:0; }
   .hero-banner .lead, .hero-banner .hero-links, .hero-banner-bar { padding-inline:0; }
-  .exp-ledger, .exp-field, .exp-cv, .skill-column, .skill-chip-card { break-inside:avoid; }
-  footer { break-inside:avoid; }
+  /* Print fragmentation needs normal block flow: inline headings and nested
+     grid/flex or clipped cards can strand a heading on the preceding page. */
+  section > h2, .section-body, .entry-heading, section dl:not(.hero-stats) { display:block; }
+  .entry, .entry-heading, .entry-content, .hero-banner, .project-grid > .entry { overflow:visible; }
+  .entry, .skill-grid > div, section:has(> .section-body > ul:only-child), footer { break-inside:avoid-page; }
+  .entry-heading, .entry-date, .entry-content > h3, .entry-content > .role-line,
+  .entry-content > p:has(+ p), .credentials > h3, #skills dt { break-after:avoid-page; }
   h1 { font-size:32pt !important; text-transform:none !important; }
   h2 { font-size:19pt !important; }
   h3 { font-size:13pt !important; }
   section { display:block; padding-block:1rem; }
-  section > h2 { margin-bottom:.75rem; }
-  h1, h2, h3, dt { break-after:avoid; }
+  section > h2 { margin-bottom:.75rem; break-after:avoid-page; }
+  h1, h2, h3, dt { break-after:avoid-page; }
   p, li { orphans:3; widows:3; }
   a { color:#111111; }
+  body .contact-list li a, body .hero-dossier .hero-links li a { border:0; padding:0; text-decoration:underline; }
 }
 `;
 

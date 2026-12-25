@@ -4,6 +4,7 @@ import { datedRoleColumn, explodeBulletEntries, groupEntries, LINK_LINE_RE, META
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, type SourceLine } from "./lines";
 import { roleScore } from "./roles";
 import type { RawSection } from "./segment";
+import { isPortfolioExtraSectionTitle } from "./sections";
 import { canonicalizeSkill, detectTechnologies, groupByCategory, lookupTech, techRatio } from "./taxonomy";
 import {
   collapseWhitespace,
@@ -764,7 +765,7 @@ export function interpretSummary(section: RawSection): string[] {
 }
 
 export function interpretCustom(section: RawSection): string[] {
-  return sectionItems(section.lines)
+  return sectionItems(section.lines, line => isPortfolioExtraSectionTitle(section.title) && /^\d/.test(line.text) && !!findDateRange(line.text))
     .map((item) => item.text)
     .filter(Boolean);
 }

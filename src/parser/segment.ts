@@ -1,7 +1,9 @@
 import { findDateRange, hasDateRange, hasAnyDate } from "./dates";
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, syntheticLine, type SourceLine } from "./lines";
-import { classifySectionTitle, ENTRY_SECTIONS, isBilingualSectionTitle, isPublicationSectionTitle, isShortCustomSectionTitle, type SectionKind, type SectionMatch } from "./sections";
+import { classifySectionTitle, ENTRY_SECTIONS, isBilingualSectionTitle, isPublicationSectionTitle, isShortCustomSectionTitle, isPortfolioExtraSectionTitle, type SectionKind, type SectionMatch } from "./sections";
 import { smartCase, wordCount } from "./text";
+import { roleScore } from "./roles";
+import { isEmployerLocationLike } from "./contact";
 
 export interface RawSection {
   kind: SectionKind;
@@ -94,6 +96,10 @@ export function segment(lines: readonly SourceLine[]): Outline {
 
     if (line.kind === "heading") {
       const deeper = active?.level != null && line.level > active.level;
+      if (!deeper && active && isPortfolioExtraSectionTitle(line.text)) {
+        open("other", line.text, line, line.level);
+        continue;
+      }
       const match = classifySectionTitle(line.text, { allowKeywords: !deeper });
       if (match && !deeper && !(active && match.kind === active.kind && match.strength === "weak")) {
         open(match.kind, line.text, line, line.level);
@@ -111,6 +117,13 @@ export function segment(lines: readonly SourceLine[]): Outline {
     if (line.kind === "text") {
       if (active && isPublicationSectionTitle(line.text)) {
         open("other", line.text, line, null);
+        continue;
+      }
+      if (active && isPortfolioExtraSectionTitle(line.text)) {
+        // Plain-text custom labels inside a job or school are not section
+        // boundaries. Require the paragraph break instead of guessing.
+        if (separated) open("other", line.text, line, null);
+        else push(line);
         continue;
       }
       // In a LinkedIn-style sidebar, a separated spoken-language section follows
@@ -134,6 +147,24 @@ export function segment(lines: readonly SourceLine[]): Outline {
         if (match && acceptable && opensSection(line, match, active, separated)) {
           open(match.kind, line.text, line, null);
           continue;
+        }
+        // The entry parser should never see a structurally separate custom
+        // heading as an undated employer. Prefer real entry evidence over
+        // typography: roles, organization suffixes, locations and nearby dates
+        // can all belong to an employer or school written in capitals.
+        if (!match && active && (ENTRY_SECTIONS.has(active.kind) || active.kind === "skills") &&
+            separated && (line.style === "caps" || line.style === "colon" || line.style === "bold") &&
+            !hasAnyDate(line.text) && !line.links.length && !isShortCredentialCode(line.text) &&
+            !isKnownShortCredentialCode(line.text) && !isDecoratedCredentialCode(line.text) &&
+            !isEmployerLocationLike(line.text) && !roleScore(line.text) &&
+            !/\b(?:inc|llc|ltd|limited|corp|corporation|company|co|group|hospital|schools?|university|college|institute|logistics|services|systems|solutions|partners|agency|bank|clinic)\.?$/i.test(line.text) &&
+            active.lines.some(isContentLine)) {
+          const next = lines.slice(index + 1).find(isContentLine);
+          if (next && !roleScore(next.text) && !datedEntryFollows(active.kind) &&
+              !classifySectionTitle(next.text) && !hasAnyDate(next.text)) {
+            open("other", line.text, line, null);
+            continue;
+          }
         }
         // Unknown ALL-CAPS heading outside entry context ("VOLUNTEERING") becomes a custom section.
         if (

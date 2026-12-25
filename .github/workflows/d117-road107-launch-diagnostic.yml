@@ -1,0 +1,28 @@
+name: D117 ROAD-107 launch rehearsal
+on:
+  push:
+    branches: [dot/d117-road107-launch-diagnostic]
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+          cache: npm
+      - name: Assert exact reviewed source
+        run: |
+          test "$(git rev-parse HEAD^)" = "b72eaf9b02baea53b8fe5b45df18d167e97aa9b0"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/d117-road107-launch-diagnostic.yml"
+      - run: npm ci
+      - run: node scripts/folio-launch-rehearsal.mjs
+        env:
+          FOLIO_REHEARSAL_BROWSER: /usr/bin/google-chrome
+          NEXT_TELEMETRY_DISABLED: 1

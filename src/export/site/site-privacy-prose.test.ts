@@ -99,7 +99,7 @@ describe("contact details written the way people type them", () => {
 
   it.each([
     "Message me at jane @ example.test", "Reach me at jane@\nexample.test", "Write to jane (at) example (dot) test",
-    "Jane at example dot test", "Email: other.person @ mail.example", "other.person [at] mail [dot] example",
+    "Jane at example dot test", "Email me at mara@example.\ntest", "Write to mara@example .test", "Email: other.person @ mail.example", "other.person [at] mail [dot] example",
   ])("removes the email address from %j", (line) => {
     expect(shown(parsed("jane@example.test", line))).not.toMatch(/example(?!\w)|other\.person/i);
   });
@@ -109,12 +109,20 @@ describe("contact details written the way people type them", () => {
     ["1420 Maple St, Columbus, OH 43215", "Home: 1420 Maple\nStreet, Columbus, OH 43215"],
     ["1420 Maple Street Columbus OH 43215", "Studio at 1420 Maple Street"],
     ["jane@example.test", "Studio at 1420 Maple St."],
+    ["jane@example.test", "Home address: 1420 maple street, Fiction City"],
+    ["jane@example.test", "My address is 1420 maple\nst, fiction city, oh 43215"],
     ["jane@example.test", "Home: 1420 N. Maple\nStreet, Fiction City, OH 43215"],
     ["jane@example.test", "I work from 22 W 45th Street, Apt 4B, Fiction City, OH 43215 most days."],
   ])("with the header %j, removes the address from %j", (header, line) => {
     const resume = parsed(header, line);
-    expect(shown(resume)).not.toMatch(/Maple|45th|43215/);
-    expect(page(resume, { phone: true, email: true, location: true })).toMatch(/Maple|45th/);
+    expect(shown(resume)).not.toMatch(/maple|45th|43215|fiction/i);
+    expect(page(resume, { phone: true, email: true, location: true })).toMatch(/maple|45th/i);
+  });
+
+  it.each(["Mailing address: P.O. Box 412, Fiction City", "Mail to PO Box 412"])("removes the post office box from %j", (line) => {
+    expect(shown(parsed("jane@example.test", line))).not.toMatch(/412|Fiction/);
+    expect(shown(parsed("jane@example.test", "Nurse.", `- ${line}`))).not.toMatch(/412|Fiction/);
+    expect(page(parsed("jane@example.test", line), { phone: true, email: true, location: true })).toContain("412");
   });
 
   it("removes a known street from an employer and from bullets", () => {
@@ -146,6 +154,10 @@ describe("contact details written the way people type them", () => {
     "Cut 30 Day Court backlog cases",
     "Met customers at 3 Park Way stores",
     "In 2019 Main Street Bank promoted me",
+    "Set up the 10 Gigabit way for each IP address: 24 sites",
+    "Managed 412 PO Box rentals at a post office",
+    "Wrote the address book for 30 staff and mail to customers",
+    "Email campaigns at Example.com. Results doubled",
   ])("keeps %j in a job", (line) => {
     const resume = parsed("jane@other.test", "Nurse.", `- ${line}`);
     expect(page(resume).replace(/&#39;/g, "'").replace(/&amp;/g, "&")).toContain(line);

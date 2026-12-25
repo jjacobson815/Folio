@@ -87,6 +87,8 @@ const AT = "(?:\\s*@\\s*|\\s*[\\[(]\\s*at\\s*[\\])]\\s*|\\s+at\\s+)";
 const DOT = "(?:\\s*\\.\\s*|\\s*[\\[(]\\s*dot\\s*[\\])]\\s*|\\s+dot\\s+)";
 /** "Engineer @ Example.com" is a job, so an address with spaces counts only after words that ask for a message. */
 const CUED_EMAIL = /(?<!\p{L})((?:e-?mail|message|write|reach|contact)(?:[ \t:,-]+(?:me|us|to|at|via|by|on|address|is)(?!\p{L})){0,4}[ \t:,-]+)[A-Z0-9._%+-]+(?:\s*@\s+|\s+@\s*)[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}/giu;
+/** The same, broken at a dot: "Email me at mara@example.", then "test". A capital after the gap starts a new sentence. */
+const BROKEN_EMAIL = /(?<!\p{L})((?:[Ee]-?mail|[Mm]essage|[Ww]rite|[Rr]each|[Cc]ontact)(?:[ \t:,-]+(?:me|us|to|at|via|by|on|address|is)(?!\p{L})){0,4}[ \t:,-]+)[A-Za-z0-9._%+-]+\s*@\s*[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*(?:\s+\.\s*|\.\s+)[a-z0-9-]+(?:\.[a-z]{2,})*(?![\p{L}\p{N}])/gu;
 /** "jane (at) example (dot) com" is never anything but an email address. */
 const SPELLED_EMAIL = /(?<![A-Z0-9._%+-])[A-Z0-9._%+-]+\s*[[(]\s*at\s*[\])]\s*[A-Z0-9-]+(?:(?:\s*[[(]\s*dot\s*[\])]\s*|\.)[A-Z0-9-]+)+/gi;
 
@@ -103,6 +105,24 @@ const STREET_ADDRESS = new RegExp(
   "(?:,?\\s+(?:Apt|Apartment|Unit|Suite|Ste)\\.?\\s*#?\\w+)?" +
   "(?:,\\s*\\p{Lu}[\\p{L}.' -]*,\\s*[A-Z]{2}(?:\\s+\\d{5}(?:-\\d{4})?)?(?![\\p{L}\\p{N}])" +
   "|,?\\s+\\p{Lu}[\\p{L}.' -]*,?\\s+[A-Z]{2},?\\s+\\d{5}(?:-\\d{4})?(?!\\d))?", "gu");
+
+const CITY = "(?:,\\s*\\p{L}[\\p{L}.'-]*(?:[ \\t]+\\p{L}[\\p{L}.'-]*){0,2}(?:,\\s*\\p{L}{2}(?!\\p{L})(?:\\s+\\d{5}(?:-\\d{4})?)?)?)?";
+/** After "home address" and the like, an address counts in any spelling, and so does a post office box. */
+const CUED_ADDRESS = new RegExp(
+  "(?<!\\p{L})(?:(?:home|mailing|postal|residential|street|permanent|current|personal|my)\\s+address|address(?=\\s*:)|mail(?:\\s+me)?\\s+(?:to|at)|(?:I\\s+)?live\\s+at)" +
+  "(?:\\s+is|\\s*[:,-])?\\s*((?:P\\.?\\s*O\\.?\\s*Box\\s+\\d+|\\d{1,6}[A-Z]?\\s+(?:[\\p{L}\\p{N}'.-]+\\s+){1,4}?(?:" + STREET_ENDINGS + ")(?![\\p{L}\\p{N}])\\.?" +
+  "(?:,?\\s+(?:Apt|Apartment|Unit|Suite|Ste)\\.?\\s*#?\\w+)?)" + CITY + ")", "giu");
+
+/** Every address that follows such words anywhere in the résumé. */
+function cuedAddresses(resume: Resume): string[] {
+  const found: string[] = [];
+  JSON.stringify(resume, (_, value: unknown) => {
+    const lines = Array.isArray(value) && value.every(item => typeof item === "string") ? value.join("\n") : value;
+    if (typeof lines === "string") for (const match of lines.replace(INVISIBLE, "").matchAll(CUED_ADDRESS)) found.push(match[1]!);
+    return value;
+  });
+  return found;
+}
 
 /** A headline is often the contact line, so removing a number can leave its separators behind. */
 function tidyHeadline(value: string): string {
@@ -151,7 +171,7 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
   // The street alone gives the address away too: "Studio at 1420 Maple Street".
   // An address the contact line missed is looked for in the lines about the person, never in their jobs.
   const personal = [resume.basics.name, resume.basics.headline, resume.basics.availability, resume.basics.summary.join("\n")];
-  const found = privacy.location ? [] : [contactLine, ...personal].flatMap(value => value?.replace(INVISIBLE, "").match(STREET_ADDRESS) ?? []);
+  const found = privacy.location ? [] : [contactLine, ...personal].flatMap(value => value?.replace(INVISIBLE, "").match(STREET_ADDRESS) ?? []).concat(privacy.location ? [] : cuedAddresses(resume));
   const streets = [...new Set([contactLine, ...found].map(value => value.split(/\s*[,;|•·]\s*/)[0]!.trim()))]
     .filter(value => /^(?:\d+\S*\s+\S*\p{L}|p\.?\s*o\.?\s*box\s+\d)/iu.test(value));
   /** Specific enough to go from names, links and labels as well. */
@@ -190,6 +210,7 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
   function removeVisible(value: string): string {
     let result = value;
     if (!privacy.email) result = result.replace(/\bmailto:[^\s<>"']+/gi, "").replace(EMAIL, "").replace(SPELLED_EMAIL, lineBreaks)
+      .replace(BROKEN_EMAIL, (match: string, cue: string) => cue + lineBreaks(match.slice(cue.length)))
       .replace(CUED_EMAIL, (match: string, cue: string) => cue + lineBreaks(match.slice(cue.length)));
     if (!privacy.phone) result = result.replace(/\btel:[^\s<>"']+/gi, "");
     // Known values go first so that a recognized number is removed whole.

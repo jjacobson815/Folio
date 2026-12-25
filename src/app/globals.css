@@ -385,3 +385,177 @@
     print-color-adjust: exact;
   }
 }
+
+/* The free editor Print action prints the live preview, not the standalone
+   website. Keep these paper rules local to that preview. */
+@media print {
+  @page folio-editor {
+    margin: 12mm;
+  }
+  html:has(section[aria-label="Portfolio preview"]),
+  body:has(section[aria-label="Portfolio preview"]) {
+    background: white !important;
+  }
+  body:has(section[aria-label="Portfolio preview"]) {
+    page: folio-editor;
+  }
+  section[aria-label="Portfolio preview"],
+  section[aria-label="Portfolio preview"] > div,
+  section[aria-label="Portfolio preview"] > div > div,
+  section[aria-label="Portfolio preview"] > div > div > div {
+    background: white !important;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme] {
+    color-scheme: light;
+    min-height: 0;
+    overflow: visible;
+    background: white;
+    color: #111;
+    font-size: 10.5pt;
+    line-height: 1.35;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme] *,
+  section[aria-label="Portfolio preview"] article[data-theme] *::before,
+  section[aria-label="Portfolio preview"] article[data-theme] *::after {
+    color: #111 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    border-color: #ccc !important;
+    backdrop-filter: none !important;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme] > [aria-hidden="true"] {
+    display: none;
+  }
+  /* Experience highlights use CSS-drawn marks. Clearing decorative card
+     backgrounds must not clear the dash, square, dot or timeline rule. */
+  section[aria-label="Portfolio preview"] #pf-experience ul li[class*="before:bg"]::before {
+    background: #111 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme="glass"] #pf-experience ol[class*="before:bg"]::before {
+    background: #777 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* Glass has a separate section-number line above the real heading. Keep
+     the heading group together and attached to its following content. */
+  section[aria-label="Portfolio preview"] article[data-theme="glass"] main > section[aria-labelledby] > div:first-child {
+    display: block;
+    break-inside: avoid-page;
+    break-after: avoid-page;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme="glass"] main > section[aria-labelledby] > div:first-child > span {
+    display: block;
+    break-after: avoid-page;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme] main {
+    max-width: none;
+    padding: 0;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme] main > section {
+    padding-block: .55rem;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme] main > section > div {
+    margin-block: .35rem;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme] h1 {
+    margin-block: .25rem;
+    font-size: 32pt !important;
+    line-height: 1.1;
+    text-transform: none;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme] h2 {
+    font-size: 19pt !important;
+    line-height: 1.2;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme] h3 {
+    font-size: 13pt !important;
+    line-height: 1.25;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme] :is(h1, h2, h3, dt) {
+    break-after: avoid-page;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme] :is(p, li) {
+    orphans: 3;
+    widows: 3;
+  }
+  section[aria-label="Portfolio preview"] #pf-top :is([class~="grid"], [class~="pf-surface"]) {
+    display: block;
+    padding: .25rem;
+  }
+  section[aria-label="Portfolio preview"] #pf-top :is(p, [class~="p-6"], [class~="p-5"]) {
+    margin-block: .25rem;
+    padding: .15rem;
+  }
+  section[aria-label="Portfolio preview"] #pf-top dl {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-block: .35rem;
+  }
+  section[aria-label="Portfolio preview"] #pf-top dl > div {
+    display: block;
+    padding: .15rem .3rem;
+  }
+  section[aria-label="Portfolio preview"] #pf-top dt {
+    font-size: 9pt;
+  }
+  section[aria-label="Portfolio preview"] #pf-top dd {
+    font-size: 16pt;
+  }
+  section[aria-label="Portfolio preview"] #pf-experience :is([class~="grid"], [class~="flex"]) {
+    display: block;
+  }
+  section[aria-label="Portfolio preview"] #pf-experience :is(article, li, [class~="pf-surface"]) {
+    break-inside: avoid-page;
+    overflow: visible;
+  }
+  section[aria-label="Portfolio preview"] #pf-experience :is([class~="pf-surface"], [class~="p-5"], [class~="p-6"]) {
+    padding: .35rem;
+  }
+  section[aria-label="Portfolio preview"] #pf-experience :is(p, ul) {
+    margin-block: .25rem;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme="classic"] #pf-experience ol > li {
+    margin-block: .25rem !important;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme="classic"] #pf-experience ol > li > div:first-child {
+    display: flex;
+    padding-bottom: .25rem;
+  }
+  section[aria-label="Portfolio preview"] article[data-theme="brutalist"] #pf-experience article > header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    padding: .2rem .35rem;
+  }
+  section[aria-label="Portfolio preview"] #pf-experience :is([class~="gap-7"], [class~="gap-6"], [class~="space-y-6"]) {
+    gap: .35rem;
+  }
+  section[aria-label="Portfolio preview"] #pf-contact {
+    padding-block: .45rem;
+    break-inside: avoid-page;
+  }
+  section[aria-label="Portfolio preview"] #pf-contact div {
+    margin-block: .25rem;
+  }
+  section[aria-label="Portfolio preview"] #pf-contact > div {
+    padding: .35rem;
+  }
+  section[aria-label="Portfolio preview"] #pf-contact div:empty {
+    display: none;
+  }
+  section[aria-label="Portfolio preview"] #pf-contact :is(h2, a) {
+    margin-block: .25rem;
+    padding: 0;
+  }
+  section[aria-label="Portfolio preview"] #pf-contact a {
+    height: auto;
+    border: 0;
+    text-decoration: underline;
+  }
+}

@@ -194,7 +194,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         mode === "experience" && line.style !== null && line.text.endsWith(":") && !hasDateRange(text) &&
         classifySectionTitle(text, { allowKeywords: true })?.kind === "experience" &&
         !hasDateRange(nextContentLine(lines, index)?.text ?? "") ||
-        (mode === "experience" || mode === "education") && !gap &&
+        mode === "experience" && !gap &&
         isPortfolioExtraSectionTitle(text)
       );
       const lastBullet = active?.bullets.at(-1);

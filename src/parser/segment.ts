@@ -122,7 +122,13 @@ export function segment(lines: readonly SourceLine[]): Outline {
       if (active && isPortfolioExtraSectionTitle(line.text)) {
         // Plain-text custom labels inside a job or school are not section
         // boundaries. Require the paragraph break instead of guessing.
-        if (separated) open("other", line.text, line, null);
+        // After an explicit skills list, a known standalone non-skill
+        // heading is a boundary even when paste has removed the paragraph gap.
+        const next = lines.slice(index + 1).find(isContentLine);
+        const afterSkillsList = active.kind === "skills" && active.lines.some(isContentLine) &&
+          next !== undefined && (next.kind === "text" || next.kind === "bullet") &&
+          !classifySectionTitle(next.text) && !isPortfolioExtraSectionTitle(next.text);
+        if (separated || afterSkillsList) open("other", line.text, line, null);
         else push(line);
         continue;
       }
@@ -144,7 +150,22 @@ export function segment(lines: readonly SourceLine[]): Outline {
           datedEntryFollows(keyword.kind) && active?.kind !== keyword.kind ? keyword : null;
         const match = exact ?? guarded;
         const acceptable = match && (line.style !== null || match.strength === "strong");
-        if (match && acceptable && opensSection(line, match, active, separated)) {
+        // Two compact transitions have independent evidence: a degree
+        // and a school immediately after work bullets; or a dated school
+        // followed by a literal Skills title and a list. Do not relax the
+        // general in-entry heading rule (e.g. Activities).
+        const nearby = lines.slice(index + 1, index + 4).filter(isContentLine);
+        const educationEvidence = nearby.map(candidate => candidate.text).join(" ");
+        const afterWorkEducation = !separated && active?.kind === "experience" &&
+          active.lines.at(-1)?.kind === "bullet" && /^education$/i.test(headingText) &&
+          /\b(?:university|college|school|institute)\b/i.test(educationEvidence) &&
+          /(?:\b(?:bachelor|master|doctorate|diploma|associate)\b|\b[BM]\.?[AS]\.?\b|\bPh\.?D\b)/i.test(educationEvidence) &&
+          nearby.some(candidate => hasAnyDate(candidate.text));
+        const nextSkill = nearby[0];
+        const afterEducationSkills = !separated && active?.kind === "education" &&
+          /^skills$/i.test(headingText) && active.lines.some(candidate => hasAnyDate(candidate.text)) &&
+          !!nextSkill && (nextSkill.kind === "bullet" || /[,;|•·]/.test(nextSkill.text));
+        if (match && acceptable && (opensSection(line, match, active, separated) || afterWorkEducation || afterEducationSkills)) {
           open(match.kind, line.text, line, null);
           continue;
         }

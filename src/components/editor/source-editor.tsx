@@ -4,6 +4,7 @@ import { FileUp } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { cn } from "@/lib/utils";
 import { usePortfolioStore } from "@/store/portfolio-store";
+import { openStartExample, StartChoices } from "./start-choices";
 
 const MIRRORED_PROPERTIES = [
   "font-family",
@@ -47,13 +48,49 @@ function revealLine(textarea: HTMLTextAreaElement, lineNumber: number, cursor: "
   textarea.scrollTo({ top: Math.max(0, offset - textarea.clientHeight / 3), behavior: reduce ? "auto" : "smooth" });
 }
 
-export function SourceEditor({ onImport, onPasteSource, onEditSource }: { onImport: (file: File) => void; onPasteSource?: (source: string) => void; onEditSource?: (before: string, after: string) => void }) {
+/** Fields and dialogs handle their own paste; anywhere else on the page, a paste is the visitor's résumé. */
+const HANDLES_OWN_PASTE = "input, textarea, select, [contenteditable], [role=dialog], [role=alertdialog]";
+
+export function SourceEditor({ onImport, isImporting = false, onPasteSource, onEditSource }: { onImport: (file: File) => void; isImporting?: boolean; onPasteSource?: (source: string) => void; onEditSource?: (before: string, after: string) => void }) {
   const source = usePortfolioStore((state) => state.source);
   const setSource = usePortfolioStore((state) => state.setSource);
   const focusRequest = usePortfolioStore((state) => state.focusRequest);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const dragDepth = useRef(0);
   const [dragging, setDragging] = useState(false);
+  // Someone using the empty text box keeps it; otherwise an empty résumé shows the starting choices.
+  const [writing, setWriting] = useState(false);
+  const choosing = !source.trim() && !writing;
+
+  useEffect(
+    () =>
+      usePortfolioStore.subscribe((next, previous) => {
+        // Clearing, loading or switching (anything but typing) ends the visit to the text box.
+        if (next.activeDocumentId !== previous.activeDocumentId || (next.source !== previous.source && !next.previewTyping)) setWriting(false);
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    if (!choosing) return;
+    const onPagePaste = (event: ClipboardEvent) => {
+      if (event.defaultPrevented || (event.target instanceof Element && event.target.closest(HANDLES_OWN_PASTE))) return;
+      const pasted = event.clipboardData?.getData("text/plain").replace(/\r\n?/g, "\n");
+      if (!pasted?.trim()) return;
+      event.preventDefault();
+      onPasteSource?.(pasted);
+      setSource(pasted);
+      textareaRef.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener("paste", onPagePaste);
+    return () => document.removeEventListener("paste", onPagePaste);
+  }, [choosing, onPasteSource, setSource]);
+
+  function showExample() {
+    openStartExample();
+    // The pressed button is gone: carry keyboard and screen reader users to the finished website.
+    requestAnimationFrame(() => document.getElementById("website-preview")?.focus({ preventScroll: true }));
+  }
 
   useEffect(() => {
     if (!focusRequest || !textareaRef.current) return;
@@ -98,6 +135,13 @@ export function SourceEditor({ onImport, onPasteSource, onEditSource }: { onImpo
         id="resume-source"
         ref={textareaRef}
         value={source}
+        // Covered by the choices, so not a Tab stop; focusing it any other way uncovers it.
+        tabIndex={choosing ? -1 : undefined}
+        onFocus={() => setWriting(true)}
+        onBlur={(event) => {
+          // Leaving the browser (to copy the résumé) also blurs, but keeps this the page's active element.
+          if (document.activeElement !== event.currentTarget) setWriting(false);
+        }}
         onPaste={(event) => {
           const pasted = event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
           if (!pasted.trim()) return;
@@ -105,6 +149,7 @@ export function SourceEditor({ onImport, onPasteSource, onEditSource }: { onImpo
           onPasteSource?.(field.value.slice(0, field.selectionStart) + pasted + field.value.slice(field.selectionEnd));
         }}
         onChange={(event) => {
+          setWriting(true);
           onEditSource?.(source, event.target.value);
           setSource(event.target.value, true);
         }}
@@ -115,6 +160,14 @@ export function SourceEditor({ onImport, onPasteSource, onEditSource }: { onImpo
         placeholder={"Paste your résumé here, or press Import to open a PDF or Word file.\n\nYour website appears in the preview as you go. You can fix anything that came out wrong."}
         className="absolute inset-0 size-full resize-none bg-transparent px-4 py-4 font-mono text-base leading-6 text-foreground outline-none scrollbar-thin placeholder:text-muted-foreground/70 selection:bg-brand/25 sm:px-5 sm:text-[13px]"
       />
+      {choosing ? (
+        <StartChoices
+          onPaste={() => textareaRef.current?.focus({ preventScroll: true })}
+          onChooseFile={() => document.getElementById("resume-file")?.click()}
+          onExample={showExample}
+          isImporting={isImporting}
+        />
+      ) : null}
       <div
         aria-hidden={!dragging}
         className={cn(

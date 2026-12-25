@@ -12,7 +12,7 @@ import { usePortfolioStore } from "@/store/portfolio-store";
 import type { JobEdit } from "@/parser/job-edit";
 import type { EditJobControl } from "@/components/workspace/job-editor";
 import type { ParseResult } from "@/parser";
-import { importResumeFile, INITIAL_IMPORT_STATE } from "@/store/import-action";
+import { importIntoEditor, INITIAL_IMPORT_STATE } from "@/store/import-action";
 import { EditorToolbar } from "./editor-toolbar";
 import { SourceEditor } from "./source-editor";
 import { StatusBar } from "./status-bar";
@@ -24,7 +24,7 @@ export function reviewPaste(paste: Pick<PasteReview, "documentId" | "source"> | 
 
 export function EditorPanel({ result, parsedSource, isStale, jobEdits, editJobControl, detailsControl }: { result: ParseResult; parsedSource: string; isStale: boolean; jobEdits: JobEdit[]; editJobControl: EditJobControl; detailsControl?: ReactNode }) {
   // React 19 action state: async file reads report pending/success/error without hand-rolled loading flags.
-  const [importState, dispatchImport, isImporting] = useActionState(importResumeFile, INITIAL_IMPORT_STATE);
+  const [importState, dispatchImport, isImporting] = useActionState(importIntoEditor, INITIAL_IMPORT_STATE);
   const importFile = useCallback((file: File) => startTransition(() => dispatchImport(file)), [dispatchImport]);
 
   const [reportOpen, setReportOpen] = useState(false);
@@ -50,7 +50,7 @@ export function EditorPanel({ result, parsedSource, isStale, jobEdits, editJobCo
   function replaceExampleWithOwn() {
     clearSource();
     requestAnimationFrame(() => {
-      document.getElementById("resume-source")?.focus({ preventScroll: true });
+      document.getElementById("start-first-choice")?.focus({ preventScroll: true });
     });
   }
 
@@ -92,7 +92,7 @@ export function EditorPanel({ result, parsedSource, isStale, jobEdits, editJobCo
           </button>
         </div>
       ) : null}
-      <SourceEditor onImport={importFile}
+      <SourceEditor onImport={importFile} isImporting={isImporting}
         onPasteSource={next => setPasteReview(old => ({ documentId: activeDocumentId, source: next, at: Date.now(), nonce: (old?.nonce ?? 0) + 1 }))}
         onEditSource={(before, after) => setPasteReview(old => old?.documentId === activeDocumentId && old.source === before ? (after.trim() ? { ...old, source: after } : null) : old)} />
       <StatusBar result={result} importState={importState} importReview={review} open={reportOpen} onOpenChange={setReportOpen} jobEdits={jobEdits} editJobControl={editJobControl} detailsControl={detailsControl} />

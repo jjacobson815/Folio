@@ -226,8 +226,10 @@ async function restoreDocuments(repository: DocumentRepository, legacy: LegacyWo
     const active = await loadFirst(repository, candidates);
     if (active) return { active, saved: active, documents, importedLegacy: false, recovered: false };
   }
-  // First run in this browser: carry over the résumé the localStorage build kept, else start from the sample.
-  const first = createDocumentRecord({ source: legacy?.source ?? DEFAULT_SAMPLE, formatPreference: legacy?.formatPreference }, env.now());
+  // First run in this browser: carry over the résumé the localStorage build kept, else start empty so the editor
+  // can ask where the résumé is. Listed documents that can't be opened aren't a first run; those keep the sample.
+  const fallback = documents.length ? DEFAULT_SAMPLE : "";
+  const first = createDocumentRecord({ source: legacy?.source ?? fallback, formatPreference: legacy?.formatPreference }, env.now());
   await repository.put(first);
   await repository.setActiveId(first.id);
   return {

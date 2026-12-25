@@ -249,7 +249,13 @@ async function main() {
   assert.equal(interceptedCheckout, 1, "Exactly one simulated checkout");
   await click("Array.from(document.querySelectorAll('a')).find(a=>a.textContent==='Open Folio editor')");
   await visible("location.pathname==='/create' && Boolean(document.querySelector('textarea'))", "editor returned from checkout");
-  await fill("textarea", fixture);
+  // A first visit starts empty and asks where the résumé is; the buyer chooses to paste it.
+  await visible("Array.from(document.querySelectorAll('h3')).some(h=>h.textContent==='Where is your résumé?')", "first-visit question");
+  assert.equal(await evaluate("document.querySelector('#resume-source').value"), "", "First visit starts empty");
+  await click("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.includes('Paste my résumé'))");
+  assert.equal(await evaluate("document.activeElement.id"), "resume-source", "Paste my résumé opens the text box");
+  await visible("!document.querySelector('#start-heading')", "choices closed for the text box");
+  await fill("#resume-source", fixture);
   await visible("document.querySelector('article[data-theme]')?.textContent.includes('Rowan Example')", "fictional preview");
   console.log("PASS product sales page, synthetic checkout and editor");
   const exportButton = "Array.from(document.querySelectorAll('button')).find(b=>['Export','Saved'].includes(b.textContent.trim()))";

@@ -1,0 +1,36 @@
+name: D116 baseline editor print
+on:
+  push:
+    branches: [dot/d116-baseline-print-diagnostic]
+permissions:
+  contents: read
+jobs:
+  print:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+          cache: npm
+      - name: Assert source parent and tools
+        run: |
+          test "$(git rev-parse HEAD^)" = "11f7b024711d7bc30a055730c793b886d567eff6"
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" = "2"
+          command -v pdftotext
+          google-chrome --version
+      - run: npm ci
+      - run: node scripts/d116-editor-print-diagnostic.mjs
+        env:
+          FOLIO_REHEARSAL_BROWSER: /usr/bin/google-chrome
+          NEXT_TELEMETRY_DISABLED: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: D116-editor-print-baseline
+          path: d116-print-evidence/
+          retention-days: 7

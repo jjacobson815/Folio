@@ -1,0 +1,74 @@
+name: D80 local synthetic cross-browser matrix (never merge)
+on:
+  push:
+    branches: [dot/d80-browser-diagnostic]
+permissions:
+  contents: read
+concurrency:
+  group: d80-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CI: 'true'
+  NEXT_TELEMETRY_DISABLED: '1'
+  VERCEL: '0'
+  VERCEL_ENV: ''
+  DATABASE_URL: ''
+  DATABASE_URL_UNPOOLED: ''
+  FOLIO_PAYHIP_PRODUCT_SECRET: ''
+  NEXT_PUBLIC_FOLIO_SITE_EXPORT: 'true'
+  NEXT_PUBLIC_FOLIO_GUIDES: 'true'
+  NEXT_PUBLIC_FOLIO_HOST: '127.0.0.1'
+  NEXT_PUBLIC_FOLIO_CHECKOUT_URL: 'https://checkout.example.invalid/buy'
+  NEXT_PUBLIC_FOLIO_SUPPORT_EMAIL: ''
+jobs:
+  matrix:
+    name: Synthetic D80 ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install isolated browser test tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/d80-pw" --no-package-lock playwright@1.66.1
+          "$RUNNER_TEMP/d80-pw/node_modules/.bin/playwright" install --with-deps "${{ matrix.engine }}"
+      - name: Build production assets for loopback
+        run: node node_modules/next/dist/bin/next build
+      - name: Run actual local browser matrix
+        shell: bash
+        run: |
+          set -eu
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3480 >"$RUNNER_TEMP/d80-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; tail -20 "$RUNNER_TEMP/d80-server.log"' EXIT
+          for i in $(seq 1 50); do curl -fsS http://127.0.0.1:3480/create >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3480/create >/dev/null
+          status=$(curl -sS -o "$RUNNER_TEMP/d80-real-provider.json" -w '%{http_code}' -H 'Content-Type: application/json' -d '{"licenseKey":"D80-SYNTHETIC-VALID"}' http://127.0.0.1:3480/api/folio/license)
+          test "$status" = 503
+          node -e 'const r=require(process.argv[1]); if(r.valid!==false||r.reason!=="unavailable") process.exit(1)' "$RUNNER_TEMP/d80-real-provider.json"
+          export PLAYWRIGHT_JS="$RUNNER_TEMP/d80-pw/node_modules/playwright" D80_ORIGIN=http://127.0.0.1:3480 D80_OUTPUT="$RUNNER_TEMP/d80-out"
+          node diagnostics/d80-browser-matrix.cjs "${{ matrix.engine }}"
+  rehearsal:
+    name: Unmodified synthetic launch rehearsal
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/folio-launch-rehearsal.mjs

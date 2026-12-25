@@ -1,0 +1,35 @@
+name: D117 job-open baseline timing
+on:
+  push:
+    branches: [dot/d117-job-open-baseline-diagnostic]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+          cache: npm
+      - name: Assert exact source parent
+        run: |
+          test "$(git rev-parse HEAD^)" = "74650a32972ea83c9e5016e85864ba797f0eb828"
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" = "3"
+          google-chrome --version
+      - run: npm ci
+      - run: node scripts/d117-job-open-diagnostic.mjs
+        env:
+          FOLIO_REHEARSAL_BROWSER: /usr/bin/google-chrome
+          NEXT_TELEMETRY_DISABLED: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: D117-job-open-baseline
+          path: d117-perf-evidence/
+          retention-days: 7

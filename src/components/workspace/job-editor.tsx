@@ -53,7 +53,13 @@ export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onC
   const [bullets, setBullets] = useState(() => draft.highlights.map((text, id) => ({ id, text })));
   const nextId = useRef(bullets.length);
   const movedToExtra = useRef(false);
-  const reclassification = useMemo(() => session.edit ? moveJobToExtra(session.source, session.preference, session.edit.index) : null, [session]);
+  const reclassification = useMemo(() => {
+    if (!session.edit) return null;
+    const start = performance.now();
+    const result = moveJobToExtra(session.source, session.preference, session.edit.index);
+    performance.measure("d117-reclassification", { start, end: performance.now() });
+    return result;
+  }, [session]);
   const dirty = Boolean(session.edit && JSON.stringify({...draft, highlights:bullets.map(b=>b.text)}) !== JSON.stringify(session.edit.fields));
   function move(index: number, offset: number) {
     setBullets(previous => {

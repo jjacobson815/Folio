@@ -247,7 +247,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       } else if (mode === "experience" && !gap && placement === "body" && lastBody &&
           isPortfolioExtraSectionTitle(lastBody.text) && !hasAnyDate(text) &&
           /^[A-Z][a-z]+(?:ed|ing)\b/.test(text) && nextDatedHeader &&
-          /[,|]/.test(next!.text) && (roleScore(next!.text.split(/[,|]/, 1)[0]!) > 0 || /^(?:waiter|waitress)\s*[,|]/i.test(next!.text))) {
+          /[,|]/.test(next!.text) && roleScore(next!.text.split(/[,|]/, 1)[0]!) > 0) {
         // Keep an ambiguous activity description with its label, rather than
         // using it as the title of a following complete, dated job header.
         active.body.push(toEntryLine(line));

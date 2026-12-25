@@ -34,6 +34,9 @@ const DUTIES_HEADING =
 const PREFERRED_HEADING =
   /^(?:preferred(?:\s+qualifications|\s+skills|\s+experience)?|nice to have|bonus(?:\s+points)?|desired(?:\s+qualifications|\s+skills)?|a plus|not required but helpful)\s*:?$/i;
 
+const COMBINED_HEADING =
+  /^(?:(?:requirements|qualifications)\s*(?:&|and)\s*(?:responsibilities|duties)|(?:responsibilities|duties)\s*(?:&|and)\s*(?:requirements|qualifications))\s*:?$/i;
+
 const REQUIREMENTS_HEADING =
   /^(?:requirements|qualifications|minimum qualifications|basic qualifications|required(?:\s+qualifications|\s+skills|\s+experience)?|what you(?:'ll)? bring|what we(?:'re| are) looking for|must[- ]have(?:s)?|skills(?:\s*(?:&|and)\s*(?:qualifications|experience|requirements))?|licenses?\s*(?:&|and)\s*certifications?|certifications?|education(?:\s*(?:&|and)\s*experience)?)\s*:?$/i;
 
@@ -42,6 +45,10 @@ const INLINE_BENEFITS_PATTERN =
 
 const INLINE_BOILERPLATE_PATTERN =
   /\b(?:equal opportunity employer|without regard to race|drug[- ]free workplace|e[- ]verify|reasonable accommodation|background check|all qualified applicants|protected veteran|gender identity|sexual orientation|we are proud to be an equal|dot\s+drug\s+screen)\b/i;
+
+// A request to send an application is not a résumé qualification, even after a requirements heading.
+const APPLICATION_INSTRUCTION_PATTERN =
+  /^(?:apply\s+with|submit|send|upload)\s+(?:(?:a|an|your|the)\s+)?(?:résumé|resume|cv|cover\s+letter)(?=\s|[.,;:]|$)/i;
 
 const INLINE_COMPENSATION_PATTERN =
   /(?:\$\s*\d[\d,]*(?:\.\d{2})?\s*(?:[-–—to]+\s*\$?\s*\d[\d,]*(?:\.\d{2})?)?\s*(?:\/\s*(?:hr|hour|wk|week|mo|month|yr|year)|per\s+(?:hour|week|month|year))?|\b(?:pay|salary|base salary|wage|compensation)\s*(?:is|starts\s+at|:)\s*\$?\d)/i;
@@ -99,7 +106,7 @@ function detectHeading(line: string): AdSection | null {
   if (BOILERPLATE_HEADING.test(stripped)) return "boilerplate";
   if (DUTIES_HEADING.test(stripped)) return "duties";
   if (PREFERRED_HEADING.test(stripped)) return "preferred";
-  if (REQUIREMENTS_HEADING.test(stripped)) return "requirements";
+  if (REQUIREMENTS_HEADING.test(stripped) || COMBINED_HEADING.test(stripped)) return "requirements";
   return null;
 }
 
@@ -195,6 +202,9 @@ const PLAIN_EXPERIENCE =
 const FIELD_AFTER_EXPERIENCE =
   /\b(\d{1,2})\s*(?:\+|(?:to|-|–)\s*\d{1,2})?\s*years?\b[^,;.()]{0,40}?\bexperience(?:\s+(?:required|preferred|minimum))?\s+(?:(?:working|operating|serving|employed)(?:\s+(?:in|within|with|as|at|on|for|under|around|across))?|in|within|with|as|at|on|for|under|around|across|(?=(?!(?:including|preferring|being|pertaining|relating|according)\b)[a-z]{2,}ing\b))(?:\s+|(?<=\s))(?:(?:an?|the)\s+)?([A-Za-z][A-Za-z0-9.+#/&\s-]{1,60}?)(?=\s*(?:,|;|\.(?:\s|$)|\(|$|(?:is\s+)?(?:required|preferred|minimum)\b))/i;
 
+/** When a field is already named, retain a second qualifier only for the people served. */
+const PEOPLE_SERVED = /\b(?:patients?|children|students?|residents?|adults?|clients?\s+with)\b/i;
+
 /** "the nursing field" asks for nursing; "a similar field" keeps its words, since they name no field. */
 function plainField(text: string): string {
   const field = text.trim().replace(/^(?:an?|the)\s+/i, "");
@@ -215,9 +225,9 @@ function extractYears(original: string): YearsMatch | null {
     /\b(?:at\s+least|minimum\s+(?:of\s+)?|min\.?\s+)?(\d{1,2})\s*(?:\+|(?:to|-|–)\s*\d{1,2})?\s*years?(?:\s+of)?(?:\s+(?:recent|relevant|direct|hands[- ]on|professional|prior|related))?\s+([A-Za-z][A-Za-z0-9.+#/\s-]{1,42}?)\s+experience\b/i,
     // e.g. "2 years experience required in steel fabrication", "3 years experience required with AWS",
     // "2+ years of experience", "2 years experience required"
-    /\b(?:at\s+least|minimum\s+(?:of\s+)?|min\.?\s+)?(\d{1,2})\s*(?:\+|(?:to|-|–)\s*\d{1,2})?\s*years?(?:\s+of)?\s+experience(?:\s+(?:required|preferred|minimum))?(?:\s+(?:in|with|operating|as(?:\s+an?)?)\s+([A-Za-z][A-Za-z0-9.+#/\s-]{1,42}?))?(?=\s*(?:,|;|\.|\(|$|required\b|preferred\b|minimum\b))/i,
+    /\b(?:at\s+least|minimum\s+(?:of\s+)?|min\.?\s+)?(\d{1,2})\s*(?:\+|(?:to|-|–)\s*\d{1,2})?\s*years?(?:\s+of)?\s+experience(?:\s+(?:required|preferred|minimum))?(?:\s+(?:in|with|operating|as(?:\s+an?)?)\s+([A-Za-z][A-Za-z0-9.+#/\s-]{1,42}?))?(?=\s*(?:,|;|\.|\(|$|(?:is\s+)?(?:required|preferred|minimum)\b))/i,
     // e.g. "2 years on a line", "3 years as a dispatcher"
-    /\b(\d{1,2})\s*\+?\s*years?\s+(?:on|in|as|with)\s+(?:an?\s+|the\s+)?([A-Za-z][A-Za-z0-9.+#/\s-]{1,42}?)(?=\s*(?:,|;|\.|\(|$|\band\b|\bor\b|required\b|preferred\b))/i,
+    /\b(\d{1,2})\s*\+?\s*years?\s+(?:on|in|as|with)\s+(?:an?\s+|the\s+)?([A-Za-z][A-Za-z0-9.+#/\s-]{1,42}?)(?=\s*(?:,|;|\.|\(|$|\band\b|\bor\b|(?:is\s+)?(?:required|preferred)\b))/i,
     // e.g. "2+ years B2B sales"
     /\b(\d{1,2})\s*\+?\s*years?\s+(?:of\s+)?(?!old\b|or\b|and\b|in\b|on\b|as\b|with\b|of\b|contract\b|warranty\b|required\b|preferred\b|minimum\b|experience\b)([A-Za-z][A-Za-z0-9&/\s-]{2,40})$/i,
     // A bare "5+ years"
@@ -234,7 +244,7 @@ function extractYears(original: string): YearsMatch | null {
       : null;
 
   let general: YearsMatch | null = null;
-  for (const pat of patterns) {
+  for (const [patternIndex, pat] of patterns.entries()) {
     const m = pat.exec(clause);
     if (!m) continue;
     const rawNum = m[1];
@@ -249,6 +259,18 @@ function extractYears(original: string): YearsMatch | null {
       .trim();
     subject = PLAIN_EXPERIENCE.test(subject) ? "" : plainField(subject);
     if (named && /\bexperience\b/i.test(subject)) return named;
+    // Named work before "experience" is the years requirement. Location, circumstances, records,
+    // and tools after it are not separate years subjects. Keep only a specific population served
+    // (for example clinical experience with pediatric patients), never expand a generic role.
+    if (named?.subject && subject && patternIndex === 0 &&
+        named.subject.split(/\s+or\s+|\//i).every((part) => PEOPLE_SERVED.test(part))) {
+      const combined = subject.toLowerCase() === named.subject.toLowerCase()
+        ? named.subject
+        : subject.split(/\s+or\s+|\//i).flatMap((prefix) =>
+          named.subject!.split(/\s+or\s+|\//i).map((suffix) => `${prefix.trim()} and ${suffix.trim()}`),
+        ).join(" or ");
+      return { years, subject: combined, label: `${years}+ years of experience: ${combined}` };
+    }
     if (subject) return { years, subject, label: `${years}+ years of ${subject} experience` };
     // "3 years of experience in nursing": a later pattern may still find what the experience has to be in.
     general ??= { years, label: `${years}+ years of experience` };
@@ -489,7 +511,7 @@ export function extractJobRequirements(adText: string): ExtractedAd {
       for (const clause of clauses) {
         if (!clause) continue;
 
-        if (INLINE_BOILERPLATE_PATTERN.test(clause)) {
+        if (INLINE_BOILERPLATE_PATTERN.test(clause) || APPLICATION_INSTRUCTION_PATTERN.test(clause)) {
           ignoredLines.push({ line: clause, reason: "boilerplate" });
           continue;
         }

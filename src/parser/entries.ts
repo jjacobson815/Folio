@@ -110,7 +110,9 @@ function appendText(target: EntryLine, line: SourceLine) {
  * 4. A second date range inside a header means a new entry ("Engineer, Beta (2018–2020)").
  * 5. Otherwise short lines extend the header (company line, role line, date line), prose goes to the body.
  */
-export function groupEntries(lines: readonly SourceLine[], mode?: "experience" | "projects" | "education"): RawEntry[] {
+type CompleteWorkHeader = { acceptsField: (text: string) => boolean };
+export function groupEntries(lines: readonly SourceLine[], mode?: "experience" | "projects" | "education",
+  inspectWorkHeader?: (entry: RawEntry) => CompleteWorkHeader | null): RawEntry[] {
   const entries: RawEntry[] = [];
   let current: RawEntry | null = null;
   let currentHeadingLevel: number | null = null;
@@ -155,6 +157,19 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
   };
   const hasContent = (entry: RawEntry) => entry.body.length > 0 || entry.bullets.length > 0;
   const headerHasDate = (entry: RawEntry) => entry.header.some((header) => hasAnyDate(header.text));
+  // Only re-evaluate when the actual header changes. The interpreter, rather
+  // than a second list of title/prose shapes, confirms which fields it has.
+  let checkedEntry: RawEntry | null = null;
+  let checkedLength = -1;
+  let checkedWork: CompleteWorkHeader | null = null;
+  function completeWork(entry: RawEntry): CompleteWorkHeader | null {
+    if (entry !== checkedEntry || entry.header.length !== checkedLength) {
+      checkedEntry = entry;
+      checkedLength = entry.header.length;
+      checkedWork = inspectWorkHeader?.(entry) ?? null;
+    }
+    return checkedWork;
+  }
   /** Where the previous content line was placed; continuation lines follow it there. */
   let placement: "header" | "body" | "meta" | "bullet" | null = null;
 
@@ -275,13 +290,50 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         // its own explicit range, not narrative for the preceding job.
         start(line);
         placement = "header";
-      } else if (mode === "experience" && (placement === "header" || placement === "body") &&
-          active.header.some(header => hasDateRange(header.text)) && sentence &&
-          (actionStart.test(text) || /^(?:I|We)\s+[a-z]/.test(text)) && /\s[a-z]/.test(text) && wordCount(text) >= 2) {
-        // A short action sentence after an explicit job period is narrative.
-        // Length alone must not put it in the title/employer fields or lose it.
-        active.body.push(toEntryLine(line));
-        placement = "body";
+      } else if (mode === "experience" && placement !== "bullet" && headerHasDate(active) && completeWork(active)) {
+        const work = completeWork(active)!;
+        // A genuine new entry still starts at its own range or a title /
+        // employer pair with independent date evidence. A gap on its own is
+        // not proof that a short description is another job.
+        const afterNext = next ? nextContentLine(lines, lines.indexOf(next)) : null;
+        const upcomingDatedPair = !sentence && next?.kind === "text" &&
+          afterNext?.kind === "text" && hasDateRange(afterNext.text) &&
+          !hasDateRange(next.text) && (roleScore(text) > 0 || roleScore(next.text) > 0);
+        const nextRange = nextDatedHeader ? findDateRange(next!.text) : null;
+        const nextOwnDate = nextRange && !sentence &&
+          (!wholeHeaderEmployer(next!.text) && (roleScore(text) > 0 || organization.test(text) ||
+            !removeDateText(next!.text, nextRange).trim()));
+        const undatedEmployerPair = gap && line.style === "caps" && next?.kind === "text" &&
+          roleScore(next.text) > 0 && afterNext?.kind === "bullet";
+        const explicitHeader = !sentence && !isProse(text) && roleScore(text) > 0 &&
+          (gap || /[,|]|\s(?:at|@)\s/.test(text));
+        // A separated employer may have an intervening store/location or
+        // short organization description before the role and its own dates.
+        // Require nearby date evidence before any bullet, not a title word.
+        let nearbyNewDate = false;
+        if (gap && !sentence && !isProse(text)) {
+          let seen = 0;
+          for (let cursor = index + 1; cursor < lines.length && seen < 3; cursor++) {
+            const candidate = lines[cursor]!;
+            if (!isContentLine(candidate)) continue;
+            if (candidate.kind === "bullet") break;
+            seen++;
+            if (hasDateRange(candidate.text)) { nearbyNewDate = true; break; }
+          }
+        }
+        if ((!sentence && hasDateRange(text)) || upcomingDatedPair || nextOwnDate || undatedEmployerPair || explicitHeader || nearbyNewDate) {
+          start(line);
+          placement = "header";
+        } else if (placement === "header" && work.acceptsField(text)) {
+          active.header.push(toEntryLine(line));
+          placement = "header";
+        } else {
+          // The title, employer and date range are already accounted for.
+          // Retain every remaining line as description, regardless of length,
+          // punctuation or whether it begins with a verb.
+          active.body.push(toEntryLine(line));
+          placement = "body";
+        }
       } else if (hasContent(active)) {
         if ((isProse(text) || (sentence && placement !== "bullet")) && !hasDateRange(text)) {
           active.body.push(toEntryLine(line));

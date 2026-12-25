@@ -272,6 +272,14 @@ export function parseStructuredText(source: string): StructuredParse {
           line: entry.line,
         });
       }
+      if (entry.titleEmployerUnsure) {
+        diagnostics.push({
+          level: "info",
+          code: "job-title-employer-unsure",
+          message: `Title and employer were a close call for ${describeEntry(parsed.role, parsed.company)}.`,
+          line: entry.line,
+        });
+      }
       return parsed;
     }),
   );

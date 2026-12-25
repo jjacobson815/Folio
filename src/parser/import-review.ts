@@ -83,6 +83,12 @@ export function reviewImportedResume(result: ParseResult, source: string): Diagn
     }
   });
 
+  for (const { code, line } of result.diagnostics) {
+    if (code === "job-title-employer-unsure") {
+      warn("import-review-title", "Check this job: Folio wasn't sure which part is the job title and which is the employer.", line ?? firstLine);
+    }
+  }
+
   const skillLines = skillSections.flatMap(section => section.lines);
   for (const group of result.resume.skills) {
     for (const skill of group.items) {

@@ -1,7 +1,9 @@
 import { isEmployerLocationLike, isLocationLike, US_STATE_NAMES } from "./contact";
 import { findDateRange, removeDateText, type DateMatch } from "./dates";
 import { datedRoleColumn, explodeBulletEntries, groupEntries, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
+import { decideJobPatterns, readHeaderSlots, type JobHeader } from "./job-pattern";
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, type SourceLine } from "./lines";
+import { COMPANY_HINTS, companyScore, employmentTypeOf, looksLikeOrganization, peelQualifier, splitParts } from "./organizations";
 import { hasRoleEnding, isWholeKnownRole, roleScore } from "./roles";
 import type { RawSection } from "./segment";
 import { isPortfolioExtraSectionTitle } from "./sections";
@@ -36,43 +38,8 @@ import type {
 
 type Draft<T> = Omit<T, "id">;
 
-const PART_SEPARATOR = /\s+[|•·∙‧]\s+|\s+[—–]\s+|\s+-{1,2}\s+|\s{3,}|\s*\|\s*/;
-
-const COMPANY_HINTS =
-  /\b(inc|llc|ltd|limited|corp|corporation|co|company|gmbh|ag|plc|pty|labs?|technologies|systems|solutions|software|studios?|group|holdings|ventures|capital|agency|consulting|bank|hospital|health|media|games|networks?|foundation|university|college|institute|ai|hq)\b\.?|\.(?:com|io|ai|dev|co)\b/i;
-
-const EMPLOYMENT_TYPES: ReadonlyArray<[RegExp, EmploymentType]> = [
-  [/^full[\s-]?time$/i, "Full-time"],
-  [/^part[\s-]?time$/i, "Part-time"],
-  [/^(?:contract|contractor|contract role)$/i, "Contract"],
-  [/^(?:freelance|freelancer|self[\s-]employed)$/i, "Freelance"],
-  [/^(?:internship|summer internship|co-?op)$/i, "Internship"],
-];
-
-function companyScore(text: string): number {
-  return (COMPANY_HINTS.test(text) ? 2 : 0) + (isAllCaps(text) && text.length > 2 ? 1 : 0);
-}
-
-// Only positive organization evidence permits an otherwise ambiguous split.
-// Keep the role intact when the second fragment could merely be a specialty.
-const ORGANIZATION_ENDING = /\b(?:inc|llc|ltd|limited|corp|corporation|co|company|gmbh|plc|pty|group|hospital|schools?|university|college|institute|foundation|logistics|services|systems|solutions|technologies|studios?|interactive|healthcare IT|payments|credit union|bank|clinic|dental|plumbing|express|couriers|partners|agency|robotics|foods|diner|cent(?:er|re))\.?$/i;
-function looksLikeOrganization(text: string): boolean {
-  const value = peelQualifier(text).value;
-  return wordCount(value) >= 2 && ORGANIZATION_ENDING.test(value);
-}
-
 /** "Employer, City, ST" or "Employer, City, State name". */
 const EMPLOYER_CITY_REGION = /^(.+?),\s*([^,]+,\s*([^,]+))$/;
-
-function employmentTypeOf(text: string): EmploymentType | null {
-  const trimmed = text.trim();
-  for (const [pattern, type] of EMPLOYMENT_TYPES) if (pattern.test(trimmed)) return type;
-  return null;
-}
-
-export function splitParts(text: string): string[] {
-  return text.split(PART_SEPARATOR).map(trimDecorations).filter(Boolean);
-}
 
 function allLinks(entry: RawEntry): InlineLink[] {
   return [...entry.header, ...entry.body, ...entry.bullets].flatMap((line) => line.links);
@@ -146,17 +113,6 @@ function explicitTechnologies(lines: readonly EntryLine[]): string[] {
   return uniqueBy(techs, (tech) => tech.toLowerCase());
 }
 
-/** Splits "Acme Corp (Remote)" into the organisation and a trailing location / employment-type qualifier. */
-function peelQualifier(part: string): { value: string; location: string | null; type: EmploymentType | null } {
-  const match = /^(.*?)\s*\(([^()]+)\)\s*$/.exec(part);
-  if (!match) return { value: part, location: null, type: null };
-  const inner = (match[2] ?? "").trim();
-  const type = employmentTypeOf(inner);
-  if (type) return { value: (match[1] ?? "").trim(), location: null, type };
-  if (isLocationLike(inner)) return { value: (match[1] ?? "").trim(), location: inner, type: null };
-  return { value: part, location: null, type: null };
-}
-
 /** Prefer a unique whole recognized title over loose matches inside employers.
  * A second plausible compound title remains ambiguous: preserve old scoring.
  */
@@ -217,30 +173,31 @@ function assignRoleAndCompany(parts: string[], datedComma: boolean): { role: str
   return { role: parts[0] ?? "", company: parts[1] ?? "", unused: parts.slice(2) };
 }
 
-export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
-  const { period, texts } = extractPeriod(entry.header, true);
+/** One header line's parts. Specializations stay inside pipe-delimited titles, but a
+ * location, or an employer beside a title, after a dash on either side is separated. */
+function headerParts(text: string): string[] {
+  const pipeParts = text.includes("|") ? text.split(/\s*\|\s*/).map(trimDecorations).filter(Boolean) : null;
+  if (!pipeParts || pipeParts.length < 2) return splitParts(text);
+  return pipeParts.flatMap(value => {
+    const dash = /^(.*?)\s+[-–—]\s+(.+)$/.exec(value);
+    return dash && (isLocationLike(dash[2] ?? "") ||
+      (roleScore(dash[1]!) > 0 && looksLikeOrganization(dash[2]!)) ||
+      (looksLikeOrganization(dash[1]!) && roleScore(dash[2]!) > 0))
+      ? [dash[1]!, dash[2]!] : [value];
+  });
+}
+
+/** Everything a job's header lines say, before its body and bullets are added. */
+export type JobReading = Pick<WorkExperience, "role" | "company" | "location" | "employmentType" | "period"> & { unused: string[] };
+
+/** Reads one job's header on its own. `applyJobPatterns` then checks it against the rest of the section. */
+function readJobHeader(entry: RawEntry, period: DateRange | null,
+  headers: readonly (readonly string[])[]): JobReading {
   let role = "";
   let company = entry.groupedEmployer?.company ?? "";
   let location: string | null = entry.groupedEmployer?.location ?? null;
   let employmentType: EmploymentType | null = entry.groupedEmployer ? employmentTypeOf(entry.groupedEmployer.employmentType) : null;
-  const parts: string[] = [];
-
-  for (const text of texts) {
-    // Keep specializations inside pipe-delimited titles, while still separating
-    // a location after a dash on either side. Otherwise split as before.
-    const pipeParts = text.includes("|") ? text.split(/\s*\|\s*/).map(trimDecorations).filter(Boolean) : null;
-    const experienceParts = pipeParts && pipeParts.length >= 2
-      ? pipeParts.flatMap(value => {
-        const dash = /^(.*?)\s+[-–—]\s+(.+)$/.exec(value);
-        return dash && (isLocationLike(dash[2] ?? "") ||
-          (roleScore(dash[1]!) > 0 && looksLikeOrganization(dash[2]!)) ||
-          (looksLikeOrganization(dash[1]!) && roleScore(dash[2]!) > 0))
-          ? [dash[1]!, dash[2]!] : [value];
-      }) : splitParts(text);
-    for (const part of experienceParts) {
-      parts.push(part);
-    }
-  }
+  const parts = headers.flat();
 
   // A common résumé header writes organization, city, region, then title;
   // pipe layouts sometimes place organization on its own side of the pipe.
@@ -341,7 +298,8 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
 
   let unusedHeader: string[] = [];
   if (!role && !company) {
-    const datedComma = entry.header.some(line => {
+    // Only a header with one part left can be "Title, Employer" with its date alongside.
+    const datedComma = remaining.length === 1 && entry.header.some(line => {
       const found = findDateRange(line.text);
       if (!found) return false;
       const withoutDate = trimDecorations(removeDateText(line.text, found));
@@ -364,21 +322,27 @@ export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
   // Once title, employer, date and other metadata have been assigned, keep
   // unassigned source text as narrative instead of silently discarding it.
   unusedHeader = unusedHeader.filter(part => part !== role && part !== company);
+  return { role: trimDecorations(role), company: trimDecorations(company), location, employmentType, period, unused: unusedHeader };
+}
 
+function readHeaderOnly(entry: RawEntry): { reading: JobReading; parts: string[][] } {
+  const extracted = extractPeriod(entry.header, true);
+  const parts = extracted.texts.map(headerParts);
+  return { reading: readJobHeader(entry, extracted.period, parts), parts };
+}
+
+export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
+  const { unused, ...header } = entry.reading ?? readHeaderOnly(entry).reading;
   const narrative = entry.body.filter((line) => !META_LINE_RE.test(line.text) && !LINK_LINE_RE.test(line.text));
   const highlights = entry.bullets.filter((line) => !META_LINE_RE.test(line.text)).map((line) => line.text);
   const explicit = explicitTechnologies([...entry.body, ...entry.bullets]);
-  const narrativeText = [...unusedHeader, ...narrative.map(line => line.text)];
+  const narrativeText = [...unused, ...narrative.map(line => line.text)];
   const summary = narrativeText.length ? toParagraphs(narrativeText).join(" ") : null;
   const technologies = explicit.length ? explicit : detectTechnologies([summary ?? "", ...highlights].join("\n"), 8);
   const headerLink = entry.header.flatMap((line) => line.links).find((link) => !/^mailto:/i.test(link.url));
 
   return {
-    role: trimDecorations(role),
-    company: trimDecorations(company),
-    location,
-    employmentType,
-    period,
+    ...header,
     url: headerLink ? normalizeUrl(headerLink.url) : null,
     summary,
     highlights,
@@ -872,7 +836,7 @@ function recoverLinkedInGroups(entries: RawEntry[]): void {
 
 export function interpretEntrySection(section: RawSection, mode: "experience" | "projects" | "education"): RawEntry[] {
   const inspectWorkHeader = mode === "experience" ? (entry: RawEntry) => {
-    const job = interpretExperience({ ...entry, body: [], bullets: [] });
+    const job = readHeaderOnly(entry).reading;
     if (!job.role || !job.company || !job.period?.start || !job.period.end) return null;
     return { acceptsField: (text: string) => splitParts(text).some(part =>
       (!job.location && isLocationLike(part)) || (!job.employmentType && employmentTypeOf(part) !== null)) };
@@ -911,12 +875,30 @@ export function interpretEntrySection(section: RawSection, mode: "experience" | 
           entry.header.slice(1).some(l => /\S[ \t]{3,}\S/.test(l.raw ?? "") && findDateRange(l.text))) {
         owner = first!;
       } else if (owner && first && entry.header.length === 1 && /\S[ \t]{3,}\S/.test(first.raw ?? "") &&
-          findDateRange(first.text) && !interpretExperience(entry).company) {
+          findDateRange(first.text) && !readHeaderOnly(entry).reading.company) {
         entry.header.unshift(owner);
       } else owner = null;
     }
+    applyJobPatterns(entries);
   }
   return entries;
+}
+
+/** Reads the title/employer order from all of a section's jobs together. */
+function applyJobPatterns(entries: readonly RawEntry[]): void {
+  const jobs = entries.map((entry): JobHeader & { reading: JobReading } => {
+    const { reading, parts } = readHeaderOnly(entry);
+    // A shared employer heading already settles which part is which.
+    return { reading, current: reading, header: entry.groupedEmployer ? null : readHeaderSlots(parts) };
+  });
+  decideJobPatterns(jobs).forEach(({ arrangement, unsure }, index) => {
+    const entry = entries[index]!;
+    const { reading } = jobs[index]!;
+    // Kept on the entry, so every later reader of this job sees the section's answer.
+    entry.reading = arrangement
+      ? { ...reading, ...arrangement, location: arrangement.location ?? reading.location } : reading;
+    if (unsure) entry.titleEmployerUnsure = true;
+  });
 }
 
 export function contactLines(section: RawSection): SourceLine[] {

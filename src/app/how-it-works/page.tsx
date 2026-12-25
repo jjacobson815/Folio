@@ -47,7 +47,7 @@ function Step({ step, number }: { step: HowItWorksStep; number: number }) {
           <p className="mt-1 text-base text-muted-foreground">{step.text}</p>
         </div>
       </div>
-      <div className="flex aspect-[3/2] flex-col border-t bg-muted">
+      <div className="flex aspect-[3/2] min-h-0 flex-col overflow-hidden border-t bg-muted">
         {step.id === "online" && (
           <div aria-hidden="true" className="flex items-center gap-1.5 border-b px-4 py-2">
             <span className="size-2.5 rounded-full bg-border" />
@@ -67,7 +67,7 @@ function Step({ step, number }: { step: HowItWorksStep; number: number }) {
           alt={alt}
           loading={number > 2 ? "lazy" : undefined}
           decoding="async"
-          className="block h-0 min-h-0 w-full flex-1 object-cover object-top"
+          className="block min-h-0 w-full shrink grow basis-0 object-cover object-top"
         />
       </div>
     </li>

@@ -68,7 +68,7 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
         <section className="border-t py-12" aria-labelledby="hosting-title">
           <h2 id="hosting-title" className="text-2xl font-semibold tracking-tight">Put your own file to work</h2>
           <ol className="mt-5 grid gap-4 sm:grid-cols-3">
-            {["Paste your résumé and check the preview.", "Download the standalone website file.", "Open it locally or upload it to a static host."].map((step, i) => <li key={step} className="flex items-start gap-3 rounded-xl border p-4"><span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold">{i + 1}</span><span className="text-sm leading-relaxed">{step}</span></li>)}
+            {["Paste text or import a Word or PDF file. A scan or photo won't work. Check the preview.", "Download the standalone website file.", "Open it locally or upload it to a static host."].map((step, i) => <li key={step} className="flex items-start gap-3 rounded-xl border p-4"><span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold">{i + 1}</span><span className="text-sm leading-relaxed">{step}</span></li>)}
           </ol>
           <p className="mt-4 text-sm text-muted-foreground">Folio does not supply hosting or a domain. Your chosen provider may charge separately.</p>
         </section>
@@ -76,6 +76,7 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
           <div className="rounded-2xl border bg-card p-6 sm:p-9">
             <h2 id="price-title" className="text-2xl font-semibold tracking-tight">One purchase. Your website file.</h2>
             <p className="mt-5 text-5xl font-semibold tracking-tight">$19<span className="ml-2 text-base font-normal text-muted-foreground">one time</span></p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground"><Link href="/refunds" prefetch={false} className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Full refund within 14 calendar days, even after you download.</Link></p>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Preview before paying. You are buying the standalone file, not hosting, an update service or a promise of a job.</p>
             <div className="mt-6 flex flex-wrap gap-3">
               {checkout && <Button asChild className="h-auto min-h-11 px-5 py-3"><a href={checkout} rel="noreferrer" data-folio-funnel="buy">Buy the website download</a></Button>}

@@ -292,7 +292,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
           ) : (
             <form onSubmit={verifyAndDownload} className="flex min-h-0 flex-1 flex-col overflow-hidden">
               <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
-                <div className="grid min-w-0 gap-1.5">
+                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
                   <label htmlFor="folio-license-key" className="text-sm font-medium">License key</label>
                   <div className="flex gap-2">
                     <input id="folio-license-key" aria-describedby="folio-license-message" ref={licenseInput} type={showLicense ? "text" : "password"} autoComplete="off" spellCheck={false} maxLength={100} value={licenseKey}
@@ -307,7 +307,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
                   <input type="checkbox" checked={rememberLicense} onChange={event => setRememberLicense(event.target.checked)} disabled={licenseBusy} />
                   Remember the verified key on this browser only
                 </label>
-                {CHECKOUT_HREF && <p className="text-sm text-muted-foreground">Haven&apos;t purchased yet? <a href={CHECKOUT_HREF} rel="noreferrer" onClick={() => recordFolioEvent(FOLIO_EVENTS.buyPressed)} className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Buy the website download</a></p>}
+                {CHECKOUT_HREF && <p className="text-sm text-muted-foreground">Haven&apos;t purchased yet? <a href={CHECKOUT_HREF} rel="noreferrer" onClick={() => recordFolioEvent(FOLIO_EVENTS.buyPressed)} className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Buy the website download</a> <span className="whitespace-nowrap">($19 once, 14-day refund)</span></p>}
                 <PurchaseRecoveryHelp />
                 <fieldset disabled={licenseBusy} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-md border p-3">
                   <legend className="px-1 text-sm font-medium">What to include in the website</legend>

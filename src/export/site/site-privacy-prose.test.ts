@@ -99,7 +99,7 @@ describe("contact details written the way people type them", () => {
 
   it.each([
     "Message me at jane @ example.test", "Reach me at jane@\nexample.test", "Write to jane (at) example (dot) test",
-    "Jane at example dot test", "Email me at mara@example.\ntest", "Write to mara@example .test", "Email: other.person @ mail.example", "other.person [at] mail [dot] example",
+    "Jane at example dot test", "Email me at mara@example.\ntest", "EMAIL: mara@example.\ntest", "Email: mara@example.\nTEST", "E-MAIL ME AT mara@example .test", "Write to mara@example .test", "Email: other.person @ mail.example", "other.person [at] mail [dot] example",
   ])("removes the email address from %j", (line) => {
     expect(shown(parsed("jane@example.test", line))).not.toMatch(/example(?!\w)|other\.person/i);
   });

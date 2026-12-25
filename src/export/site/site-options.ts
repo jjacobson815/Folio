@@ -87,8 +87,18 @@ const AT = "(?:\\s*@\\s*|\\s*[\\[(]\\s*at\\s*[\\])]\\s*|\\s+at\\s+)";
 const DOT = "(?:\\s*\\.\\s*|\\s*[\\[(]\\s*dot\\s*[\\])]\\s*|\\s+dot\\s+)";
 /** "Engineer @ Example.com" is a job, so an address with spaces counts only after words that ask for a message. */
 const CUED_EMAIL = /(?<!\p{L})((?:e-?mail|message|write|reach|contact)(?:[ \t:,-]+(?:me|us|to|at|via|by|on|address|is)(?!\p{L})){0,4}[ \t:,-]+)[A-Z0-9._%+-]+(?:\s*@\s+|\s+@\s*)[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}/giu;
-/** The same, broken at a dot: "Email me at mara@example.", then "test". A capital after the gap starts a new sentence. */
-const BROKEN_EMAIL = /(?<!\p{L})((?:[Ee]-?mail|[Mm]essage|[Ww]rite|[Rr]each|[Cc]ontact)(?:[ \t:,-]+(?:me|us|to|at|via|by|on|address|is)(?!\p{L})){0,4}[ \t:,-]+)[A-Za-z0-9._%+-]+\s*@\s*[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*(?:\s+\.\s*|\.\s+)[a-z0-9-]+(?:\.[a-z]{2,})*(?![\p{L}\p{N}])/gu;
+/** Letters in either case, for a pattern whose ending has to tell capitals apart. */
+const anyCase = (words: string) => words.replace(/[a-z]/g, letter => `[${letter.toUpperCase()}${letter}]`);
+const DOMAIN_ENDINGS = "com|org|net|edu|gov|info|biz|dev|app|test|example|io|co|me|us|uk|ca|au|nz|ie|in|de|fr|eu";
+/**
+ * The same, broken at a dot: "EMAIL: mara@example.", then "test". A capital after the gap starts a new
+ * sentence, unless a common domain ending is all that its line holds.
+ */
+const BROKEN_EMAIL = new RegExp(
+  "(?<!\\p{L})((?:" + anyCase("e") + "-?" + anyCase("mail") + "|" + anyCase("message|write|reach|contact") + ")" +
+  "(?:[ \\t:,-]+(?:" + anyCase("me|us|to|at|via|by|on|address|is") + ")(?!\\p{L})){0,4}[ \\t:,-]+)" +
+  "[A-Za-z0-9._%+-]+\\s*@\\s*[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*(?:\\s+\\.\\s*|\\.\\s+)" +
+  "(?:[a-z0-9-]+(?:\\.[a-z]{2,})*(?![\\p{L}\\p{N}])|(?:" + anyCase(DOMAIN_ENDINGS) + ")(?=[ \\t]*(?:[\\r\\n]|$)))", "gu");
 /** "jane (at) example (dot) com" is never anything but an email address. */
 const SPELLED_EMAIL = /(?<![A-Z0-9._%+-])[A-Z0-9._%+-]+\s*[[(]\s*at\s*[\])]\s*[A-Z0-9-]+(?:(?:\s*[[(]\s*dot\s*[\])]\s*|\.)[A-Z0-9-]+)+/gi;
 

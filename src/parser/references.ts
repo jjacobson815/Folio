@@ -1,14 +1,28 @@
 import { tokenize, type SourceLine } from "./lines";
+import { normalizeSource } from "./text";
 import { classifySectionTitle, isPublicationSectionTitle, isShortCustomSectionTitle, normalizeHeading } from "./sections";
 
 export const REFERENCES_OMITTED_MESSAGE = "References were left out of the portfolio and comparison. Your original text is unchanged.";
 
+const REFERENCE_LABEL = /^(?:(?:professional|personal|employment|work|character)\s+)?(?:references?|referees)$/i;
+const REFERENCE_REQUEST = /^(?:(?:professional|personal|employment|work|character)\s+)?(?:references?|referees)\s+(?:available|furnished|provided)\s+(?:upon|on)\s+request$/i;
+
 export function isReferenceHeading(title: string): boolean {
-  return /^(?:(?:professional|personal|employment|work|character)\s+)?(?:references?|referees)(?:\s+available\s+upon\s+request)?$/i.test(normalizeHeading(title));
+  const normalized = normalizeHeading(title);
+  // A conventional reference label followed by inline details is itself a
+  // reference section, not a job or a contact row.
+  const colon = normalized.indexOf(":");
+  return REFERENCE_LABEL.test(normalized) || REFERENCE_REQUEST.test(normalized) ||
+    (colon >= 0 && REFERENCE_LABEL.test(normalized.slice(0, colon).trim()));
 }
 
-function resumesSections(line: SourceLine): boolean {
+function resumesSections(line: SourceLine, referenceLevel: number | null, separated: boolean): boolean {
   if (line.kind !== "text" && line.kind !== "heading") return false;
+  if (line.kind === "heading" && referenceLevel !== null) {
+    // Nested headings belong to the reference; a sibling or parent heading
+    // always ends it, even if the owner uses an unfamiliar section name.
+    return line.level <= referenceLevel;
+  }
   const title = line.text;
   const match = classifySectionTitle(title);
   // Reference entries often carry a contact label, which is not a new
@@ -19,7 +33,9 @@ function resumesSections(line: SourceLine): boolean {
   if (isPublicationSectionTitle(title) || isShortCustomSectionTitle(title)) return true;
   const inline = /^([^:]{2,40}):\s+\S/.exec(title);
   const inlineMatch = inline ? classifySectionTitle(inline[1]!) : null;
-  return inlineMatch?.strength === "strong" && inlineMatch.kind !== "contact";
+  // Inline entry labels ("Experience: knows me ...") are reference details.
+  // Keep the established separated, explicit inline skills section idiom.
+  return separated && inlineMatch?.strength === "strong" && inlineMatch.kind === "skills";
 }
 
 /** Remove reference sections before segmenting or reading any contact data.
@@ -27,15 +43,27 @@ function resumesSections(line: SourceLine): boolean {
 export function omitReferenceLines(lines: readonly SourceLine[]): { lines: SourceLine[]; first: number | null } {
   const kept: SourceLine[] = [];
   let inReferences = false;
+  let referenceLevel: number | null = null;
   let first: number | null = null;
+  let previous: SourceLine | null = null;
   for (const line of lines) {
+    const separated = previous === null || previous.kind === "blank" || previous.kind === "rule";
+    previous = line;
     if ((line.kind === "heading" || line.kind === "text") && isReferenceHeading(line.text)) {
-      if (!inReferences) kept.push({...line,raw:"",text:"",kind:"blank",style:null,level:0,links:[]});
+      if (!inReferences) {
+        kept.push({...line,raw:"",text:"",kind:"blank",style:null,level:0,links:[]});
+        referenceLevel = line.kind === "heading" ? line.level : null;
+      } else if (line.kind === "heading" && referenceLevel !== null) {
+        referenceLevel = Math.min(referenceLevel, line.level);
+      }
       inReferences = true;
       first ??= line.number;
       continue;
     }
-    if (inReferences && resumesSections(line)) inReferences = false;
+    if (inReferences && resumesSections(line, referenceLevel, separated)) {
+      inReferences = false;
+      referenceLevel = null;
+    }
     if (!inReferences) kept.push(line);
   }
   return {lines:kept,first};
@@ -63,6 +91,6 @@ export function omitJsonReferenceFields(value: unknown): {value: unknown; omitte
 }
 
 export function omitReferenceText(source: string): string {
-  const filtered = omitReferenceLines(tokenize(source.replace(/\r\n?/g,"\n")));
+  const filtered = omitReferenceLines(tokenize(normalizeSource(source)));
   return filtered.first === null ? source : filtered.lines.map(l=>l.raw).join("\n");
 }

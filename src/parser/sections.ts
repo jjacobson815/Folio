@@ -162,7 +162,7 @@ export function isPublicationSectionTitle(title: string): boolean {
 
 /** Familiar short custom section titles, which must not be mistaken for a credential code. */
 export function isShortCustomSectionTitle(title: string): boolean {
-  return /^(?:clubs|other|goals|events|hobbies|interests|service|volunteer(?:ing)?|affiliations|memberships|activities|references|community)$/.test(normalizeHeading(title));
+  return /^(?:clubs|other|goals|events|hobbies|interests|service|volunteer(?:ing| experience| work)?|military service|additional information|professional memberships|affiliations|memberships|availability|activities|references|community(?: involvement)?)$/.test(normalizeHeading(title));
 }
 
 export const SECTION_TITLES: Record<KnownSectionKind, string> = {

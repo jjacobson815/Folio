@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { parseResume, type ParseResult } from "@/parser";
 import { usePortfolioStore } from "./portfolio-store";
 import { bootWorkspace } from "./workspace";
@@ -13,17 +13,45 @@ export interface ResumeDocument {
   isStale: boolean;
 }
 
+// A short trailing window lets the browser present the urgent text input
+// before a long parse/render competes for the main thread. The latest source
+// is published once after a burst; the editor store changes immediately.
+export const PREVIEW_SETTLE_MS = 200;
+export function schedulePreviewSource(source: string, publish: (source: string) => void): () => void {
+  const timer = setTimeout(() => publish(source), PREVIEW_SETTLE_MS);
+  return () => clearTimeout(timer);
+}
+
 /**
  * Derives the typed resume from the raw editor text.
  *
- * `source` updates at urgent priority (the textarea stays perfectly responsive), while `useDeferredValue`
- * hands the parse + portfolio render to a background, interruptible render. `useMemo` keyed on the deferred
- * value means the urgent render reuses the previous ParseResult by reference, so memoised preview trees bail out.
+ * `source` updates at urgent priority. A short trailing settle window gives
+ * input a paint opportunity; `useDeferredValue` then hands the parse and
+ * portfolio render to a background, interruptible render. The prior result
+ * remains visible and explicitly stale until the latest parse catches up.
  */
 export function useResumeDocument(): ResumeDocument {
   const source = usePortfolioStore((state) => state.source);
   const preference = usePortfolioStore((state) => state.formatPreference);
-  const deferredSource = useDeferredValue(source);
+  const typing = usePortfolioStore((state) => state.previewTyping);
+  const [settledSource, setSettledSource] = useState(source);
+  // Subscribe before the next user interaction. The callback cancels any
+  // pending draft on document/programmatic changes or an explicit preview
+  // switch; no synchronous setState in an effect and no obsolete timer.
+  useLayoutEffect(() => {
+    let cancel: (() => void) | undefined;
+    const unsubscribe = usePortfolioStore.subscribe((next, previous) => {
+      if (next.source === previous.source && next.previewTyping === previous.previewTyping) return;
+      cancel?.();
+      cancel = undefined;
+      if (next.previewTyping) cancel = schedulePreviewSource(next.source, setSettledSource);
+      else setSettledSource(next.source);
+    });
+    return () => { cancel?.(); unsubscribe(); };
+  }, []);
+  // Structured edits, imports, format changes, document switches and an
+  // explicit tap on Preview do not wait for the typing window.
+  const deferredSource = useDeferredValue(typing ? settledSource : source);
   const deferredPreference = useDeferredValue(preference);
   const result = useMemo(() => parseResume(deferredSource, deferredPreference), [deferredSource, deferredPreference]);
   return { result, parsedSource: deferredSource, isStale: deferredSource !== source || deferredPreference !== preference };

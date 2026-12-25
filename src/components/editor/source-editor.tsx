@@ -106,7 +106,7 @@ export function SourceEditor({ onImport, onPasteSource, onEditSource }: { onImpo
         }}
         onChange={(event) => {
           onEditSource?.(source, event.target.value);
-          setSource(event.target.value);
+          setSource(event.target.value, true);
         }}
         spellCheck={false}
         autoCapitalize="off"

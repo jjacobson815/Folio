@@ -43,6 +43,8 @@ export interface PortfolioState {
   activeDocumentId: string | null;
   /** Content of the open document: the only document state. The parsed résumé is derived from it. */
   source: string;
+  /** Transient, never persisted. Only direct textarea edits settle before parsing. */
+  previewTyping: boolean;
   formatPreference: FormatPreference;
   /** Optional job ad text kept on this device with the active copy; null when none was saved. */
   savedJobAdText: string | null;
@@ -56,7 +58,7 @@ export interface PortfolioState {
 }
 
 export interface PortfolioActions {
-  setSource: (source: string) => void;
+  setSource: (source: string, typing?: boolean) => void;
   replaceSource: (source: string, label: string) => void;
   loadSample: (id: SampleId) => void;
   clearSource: () => void;
@@ -82,6 +84,7 @@ export const INITIAL_STATE: PortfolioState = {
   documents: [],
   activeDocumentId: null,
   source: "",
+  previewTyping: false,
   formatPreference: "auto",
   savedJobAdText: null,
   ...DEFAULT_PREFERENCES,
@@ -97,7 +100,7 @@ export const INITIAL_STATE: PortfolioState = {
 export const usePortfolioStore = create<PortfolioStore>()((set, get) => ({
   ...INITIAL_STATE,
 
-  setSource: (source) => set({ source }),
+  setSource: (source, typing = false) => set({ source, previewTyping: typing }),
   replaceSource: (source, label) => {
     const { source: previous, formatPreference, activeDocumentId, undo } = get();
     // With nothing worth restoring (an empty editor, or the same text again), keep the earlier snapshot rather
@@ -106,7 +109,7 @@ export const usePortfolioStore = create<PortfolioStore>()((set, get) => ({
       previous.trim() && previous !== source
         ? { documentId: activeDocumentId, source: previous, after: source, formatPreference, label, at: Date.now() }
         : undo && { ...undo, after: source, label, at: Date.now() };
-    set({ source, formatPreference: "auto", undo: snapshot });
+    set({ source, previewTyping: false, formatPreference: "auto", undo: snapshot });
   },
   loadSample: (id) => {
     const sample = getSample(id);
@@ -118,16 +121,16 @@ export const usePortfolioStore = create<PortfolioStore>()((set, get) => ({
     if (!undo) return;
     // A snapshot belongs to the document it was taken in; never restore it into a different one.
     if (undo.documentId !== activeDocumentId) return set({ undo: null });
-    set({ source: undo.source, formatPreference: undo.formatPreference, undo: null });
+    set({ source: undo.source, previewTyping: false, formatPreference: undo.formatPreference, undo: null });
   },
   dismissUndo: () => set({ undo: null }),
-  setFormatPreference: (formatPreference) => set({ formatPreference }),
+  setFormatPreference: (formatPreference) => set({ formatPreference, previewTyping: false }),
   setSavedJobAdText: (savedJobAdText) =>
     set({ savedJobAdText: savedJobAdText && savedJobAdText.trim().length > 0 ? savedJobAdText : null }),
   setTheme: (theme) => set({ theme }),
   setDevice: (device) => set({ device }),
   setSplitRatio: (ratio) => set({ splitRatio: clampSplitRatio(ratio) }),
-  setMobilePane: (mobilePane) => set({ mobilePane }),
+  setMobilePane: (mobilePane) => set(mobilePane === "preview" ? { mobilePane, previewTyping: false } : { mobilePane }),
   focusLine: (line, cursor = "select") => set({ focusRequest: { line, cursor, nonce: Date.now() }, mobilePane: "editor" }),
   syncDocumentName: (name, parsedSource) =>
     set((state) => {

@@ -140,3 +140,42 @@ export function rewriteJob(source: string, preference: FormatPreference, index: 
   if (!equal(expected, after.resume)) return fail("This edit would also change other résumé information. Nothing was saved.");
   return { ok: true, source: candidate };
 }
+
+/** Move only the existing, parser-owned physical lines. Reparse the whole
+ * candidate and refuse when a heading inside the block would reinterpret
+ * another section or the owner contact. No raw text is rewritten or guessed. */
+export function moveJobToExtra(source: string, preference: FormatPreference, index: number): JobEditResult {
+  const fail = (reason: string): JobEditResult => ({ ok: false, reason });
+  const before = parseResume(source, preference);
+  const edit = findJobEdits(source, before).find(e => e.index === index);
+  if (!edit) return fail("Folio couldn't find the exact lines for this job. Edit the original résumé text instead.");
+  const parts = lineParts(source);
+  const block = parts.slice(edit.firstLine - 1, edit.lastLine).join("");
+  if (!block.trim()) return fail("There are no exact lines to move.");
+  const remainder = parts.slice(0, edit.firstLine - 1).concat(parts.slice(edit.lastLine)).join("");
+  const eol = parts[edit.firstLine - 1]?.match(/(?:\r\n|\r|\n)$/)?.[0] ?? source.match(/\r\n|\r|\n/)?.[0] ?? "\n";
+  const blockText = tokenize(normalizeSource(block)).filter(isContentLine).map(l => l.text).join(" ").replace(/\s+/g, " ").trim();
+  const expected = structuredClone(before.resume);
+  expected.experience.splice(index, 1);
+  expected.experience = expected.experience.map((job, i) => ({ ...job, id: "experience-" + i }));
+  const inferredHeadline = before.diagnostics.some(d => d.code === "headline-fallback");
+  const inferredSkills = before.resume.skills.every(s => s.inferred);
+  // A known custom heading works in both formats; a top-level Markdown
+  // heading keeps the original subordinate Markdown job heading inside it.
+  const headings = before.format === "markdown" ? ["# Additional information", "Additional information"] : ["Additional information", "# Additional information"];
+  for (const heading of headings) {
+    const candidate = remainder + (remainder ? eol + eol : "") + heading + eol + block;
+    const after = parseResume(candidate, preference);
+    const extra = after.resume.extras.at(-1);
+    if (after.resume.extras.length !== before.resume.extras.length + 1 || !extra ||
+        extra.title.toLowerCase() !== "additional information" ||
+        extra.items.join(" ").replace(/\s+/g, " ").trim() !== blockText) continue;
+    const wanted = structuredClone(expected);
+    wanted.extras.push(extra);
+    if (inferredHeadline && (after.diagnostics.some(d => d.code === "headline-fallback") || !after.resume.basics.headline))
+      wanted.basics.headline = after.resume.basics.headline;
+    if (inferredSkills && after.resume.skills.every(s => s.inferred)) wanted.skills = after.resume.skills;
+    if (equal(wanted, after.resume)) return { ok: true, source: candidate };
+  }
+  return fail("Folio couldn't move these exact lines without changing other résumé information. Edit the original text instead. Nothing was saved.");
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { canEditDetails, detailsFields } from "@/parser/details-edit";
 import { DetailsEditor, type OpenDetails } from "./details-editor";
 import { findJobEdits } from "@/parser/job-edit";
@@ -36,7 +36,15 @@ function HydratedWorkspace() {
   const [undo, setUndo] = useState<JobUndo | null>(null);
   const [confirmedUndoSource, setConfirmedUndoSource] = useState<string | null>(null);
   const undoMode = structuredUndoMode(undo, activeDocumentId, preference, parsedSource, isStale, confirmedUndoSource);
-  const saveUndo = (snapshot: JobUndo) => { setUndo(snapshot); setConfirmedUndoSource(null); };
+  const undoButton = useRef<HTMLButtonElement>(null);
+  const focusUndo = useRef(false);
+  const saveUndo = (snapshot: JobUndo) => { focusUndo.current = Boolean(snapshot.focusUndo); setUndo(snapshot); setConfirmedUndoSource(null); };
+  useEffect(() => {
+    if (focusUndo.current && undoMode !== "hidden" && undoButton.current) {
+      focusUndo.current = false;
+      undoButton.current.focus();
+    }
+  }, [undoMode, undo]);
   const restoreStructuredUndo = () => {
     if (!undo || isStale || !matchesDocument(undo, parsedSource)) return;
     if (parsedSource !== undo.after && confirmedUndoSource !== parsedSource) {
@@ -50,7 +58,8 @@ function HydratedWorkspace() {
   const edits = useMemo(() => findJobEdits(parsedSource, result), [parsedSource, result]);
   const editControl = useCallback((index: number) => {
     const edit = edits.find(job => job.index === index);
-    if (!edit || isStale) return null;
+    if (isStale) return null;
+    if (!edit) return <span className="mt-2 block text-xs opacity-80 print:hidden">Edit the original résumé text to correct this entry; its exact lines could not be located safely.</span>;
     return <button type="button" className="mt-2 inline-flex rounded-md border border-current px-2 py-1 text-xs font-semibold underline-offset-2 hover:underline focus-visible:outline-2 print:hidden"
       aria-label={`Edit this job: ${edit.fields.role || edit.fields.company || "Job " + (index + 1)}`}
       onClick={event => {
@@ -86,7 +95,7 @@ function HydratedWorkspace() {
             <span>{undoMode === "confirm" ? "Restore the text before this edit? This also replaces later text edits." : "Résumé updated."}</span>
             <div className="flex flex-wrap gap-3">
               {undoMode === "confirm" ? <button className="font-semibold underline underline-offset-2 focus-visible:outline-2" type="button" onClick={() => setConfirmedUndoSource(null)}>Keep editing</button> : null}
-              <button className="font-semibold underline underline-offset-2 focus-visible:outline-2" type="button" onClick={restoreStructuredUndo}>
+              <button ref={undoButton} className="font-semibold underline underline-offset-2 focus-visible:outline-2" type="button" onClick={restoreStructuredUndo}>
                 {undoMode === "confirm" ? "Restore original text" : "Undo this change"}
               </button>
             </div>

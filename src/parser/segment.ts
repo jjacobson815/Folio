@@ -156,8 +156,15 @@ export function segment(lines: readonly SourceLine[]): Outline {
         // general in-entry heading rule (e.g. Activities).
         const nearby = lines.slice(index + 1, index + 4).filter(isContentLine);
         const educationEvidence = nearby.map(candidate => candidate.text).join(" ");
+        const lastWork = active?.kind === "experience" ? active.lines.at(-1) : undefined;
+        // A complete sentence after an explicit job period gives the same
+        // boundary evidence as a bullet; a bare company/title does not.
+        const afterDatedSentence = lastWork?.kind === "text" &&
+          /[.!?]$/.test(lastWork.text) && /\s[a-z]/.test(lastWork.text) &&
+          !hasDateRange(lastWork.text) &&
+          active?.lines.some(candidate => hasDateRange(candidate.text));
         const afterWorkEducation = !separated && active?.kind === "experience" &&
-          active.lines.at(-1)?.kind === "bullet" && /^education$/i.test(headingText) &&
+          (lastWork?.kind === "bullet" || afterDatedSentence) && /^education$/i.test(headingText) &&
           /\b(?:university|college|school|institute)\b/i.test(educationEvidence) &&
           /(?:\b(?:bachelor|master|doctorate|diploma|associate)\b|\b[BM]\.?[AS]\.?\b|\bPh\.?D\b)/i.test(educationEvidence) &&
           nearby.some(candidate => hasAnyDate(candidate.text));

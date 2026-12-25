@@ -202,7 +202,8 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       const sentence = /[.!?]$/.test(text) && !hasDateRange(text);
       // Glyphless Word/PDF bullets: after a dated header, recognize runs
       // of action sentences. Indented lowercase lines remain continuations.
-      const action = (value: string) => /^(?:Led|Built|Ran|Wrote|Made|Grew|Drove|Oversaw|Taught|Kept|Took|Won|[A-Z][a-z]+(?:ed|ing))\b/.test(value)
+      const actionStart = /^(?:Led|Built|Ran|Wrote|Made|Grew|Drove|Oversaw|Taught|Kept|Took|Won|[A-Z][a-z]+(?:ed|ing))\b/;
+      const action = (value: string) => actionStart.test(value)
         && wordCount(value) >= 6 && !hasDateRange(value);
       const anotherAction = () => {
         for (let i = index + 1; i < lines.length && i <= index + 3; i++) {
@@ -274,6 +275,13 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         // its own explicit range, not narrative for the preceding job.
         start(line);
         placement = "header";
+      } else if (mode === "experience" && (placement === "header" || placement === "body") &&
+          active.header.some(header => hasDateRange(header.text)) && sentence &&
+          (actionStart.test(text) || /^(?:I|We)\s+[a-z]/.test(text)) && /\s[a-z]/.test(text) && wordCount(text) >= 2) {
+        // A short action sentence after an explicit job period is narrative.
+        // Length alone must not put it in the title/employer fields or lose it.
+        active.body.push(toEntryLine(line));
+        placement = "body";
       } else if (hasContent(active)) {
         if ((isProse(text) || (sentence && placement !== "bullet")) && !hasDateRange(text)) {
           active.body.push(toEntryLine(line));

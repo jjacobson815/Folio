@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { parseResume, type ParseResult } from "@/parser";
 import { usePortfolioStore } from "./portfolio-store";
 import { bootWorkspace } from "./workspace";
@@ -35,14 +35,20 @@ export function useResumeDocument(): ResumeDocument {
   const preference = usePortfolioStore((state) => state.formatPreference);
   const typing = usePortfolioStore((state) => state.previewTyping);
   const [settledSource, setSettledSource] = useState(source);
-  useEffect(() => {
-    if (source === settledSource) return;
-    if (!typing) {
-      setSettledSource(source);
-      return;
-    }
-    return schedulePreviewSource(source, setSettledSource);
-  }, [source, settledSource, typing]);
+  // Subscribe before the next user interaction. The callback cancels any
+  // pending draft on document/programmatic changes or an explicit preview
+  // switch; no synchronous setState in an effect and no obsolete timer.
+  useLayoutEffect(() => {
+    let cancel: (() => void) | undefined;
+    const unsubscribe = usePortfolioStore.subscribe((next, previous) => {
+      if (next.source === previous.source && next.previewTyping === previous.previewTyping) return;
+      cancel?.();
+      cancel = undefined;
+      if (next.previewTyping) cancel = schedulePreviewSource(next.source, setSettledSource);
+      else setSettledSource(next.source);
+    });
+    return () => { cancel?.(); unsubscribe(); };
+  }, []);
   // Structured edits, imports, format changes, document switches and an
   // explicit tap on Preview do not wait for the typing window.
   const deferredSource = useDeferredValue(typing ? settledSource : source);

@@ -30,10 +30,14 @@ describe("Folio gated sales page", () => {
   });
   it("renders the actual standalone example from its fictional résumé", () => {
     const html = sampleWebsite();
-    expect(SAMPLE_RESUME).toContain("Mara Vale");
-    expect(html).toContain("Mara Vale");
-    expect(html).toContain("Northline Dispatch");
-    expect(html).toContain("Replay Ledger");
+    for (const text of ["Tilda Fernlow", "Event Coordinator", "Maplewick Market Hall", "Brambleford Town Events", "Run weekend markets", "Floor plans", "Winter Lantern Market"]) {
+      expect(SAMPLE_RESUME).toContain(text);
+      expect(html).toContain(text);
+    }
+    expect(html).toContain("<title>Tilda Fernlow | Sample portfolio</title>");
+    expect(html).toMatch(/\d+\+/);
+    // The engineer keeps a place in the design gallery only.
+    expect(html).not.toMatch(/Mara Vale|Engineer/);
     const icons = html.match(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,[^"]+">/g);
     expect(icons).toHaveLength(1);
     expect(html.replace(icons![0]!, "")).not.toMatch(/<script\b|<link\b[^>]*href=/i);

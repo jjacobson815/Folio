@@ -68,7 +68,7 @@ function DeviceSwitcher() {
  * Memoised so the urgent (keystroke) render skips it: `result` is the previous deferred parse by reference and
  * `isStale` only flips at the start/end of a burst. The heavy <PortfolioView> below is memoised separately.
  */
-export const PreviewPanel = memo(function PreviewPanel({ result, isStale, pending = null, reviewLine, editJobControl, detailsControl, addControl }: { result: ParseResult; isStale: boolean; pending?: PendingText; reviewLine?: ReactNode; editJobControl?: EditJobControl; detailsControl?: ReactNode; addControl?: ReactNode }) {
+export const PreviewPanel = memo(function PreviewPanel({ result, isStale, pending = null, reviewLine, downloadBar, editJobControl, detailsControl, addControl }: { result: ParseResult; isStale: boolean; pending?: PendingText; reviewLine?: ReactNode; downloadBar?: ReactNode; editJobControl?: EditJobControl; detailsControl?: ReactNode; addControl?: ReactNode }) {
   const theme = usePortfolioStore((state) => state.theme);
   const device = usePortfolioStore((state) => state.device);
 
@@ -114,6 +114,8 @@ export const PreviewPanel = memo(function PreviewPanel({ result, isStale, pendin
           </div>
         </div>
       </div>
+      {/* Nothing to download until a website is showing. */}
+      {result.isEmpty || pending ? null : downloadBar}
     </section>
   );
 });

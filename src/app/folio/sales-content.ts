@@ -41,27 +41,33 @@ export function salesMetadata(productHost: string | null): Metadata {
 }
 
 // Invented launch example. Both panels use this single source.
-export const SAMPLE_RESUME = `Mara Vale
-Backend Engineer
+export const SAMPLE_RESUME = `Tilda Fernlow
+Event Coordinator
 
 SUMMARY
-Builds reliable services and tools that make deployments easier to recover.
+Plans friendly local events that start on time and run smoothly.
+Brings vendors, volunteers and neighbors together.
 
 EXPERIENCE
-Backend Engineer | Northline Dispatch | 2022 – Present
-- Designed repeatable batch imports and recovery checks.
-- Built queue monitoring and clear deployment runbooks.
+Event Coordinator | Maplewick Market Hall | March 2022 – Present
+- Run weekend markets with 40 food and craft stalls.
+- Book vendors, plan the layout and keep to the budget.
+- Lead a team of 12 volunteers.
+
+Events Assistant | Brambleford Town Events | June 2019 – February 2022
+- Set up rooms, signs and supplies for community events.
+- Answered questions from guests and vendors.
 
 SKILLS
-C#, .NET, PostgreSQL, Git
+Vendor booking, Event schedules, Budgets, Volunteer teams, Floor plans, Customer service
 
 PROJECTS
-Replay Ledger
-A sample replay tool for resumable data imports.`;
+Winter Lantern Market
+A two-day seasonal market with 60 stalls, live music and a craft table for children.`;
 
 export function sampleWebsite(): string {
   const sample = parseResume(SAMPLE_RESUME);
-  return renderSite(sample.resume, { documentTitle: "Mara Vale | Sample portfolio", stats: sample.stats });
+  return renderSite(sample.resume, { documentTitle: "Tilda Fernlow | Sample portfolio", stats: sample.stats });
 }
 
 /**

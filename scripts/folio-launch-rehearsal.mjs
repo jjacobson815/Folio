@@ -278,6 +278,16 @@ async function main() {
   const rejectedDir = path.join(artifacts, "rejected");
   await mkdir(rejectedDir);
   await call("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: rejectedDir });
+  // The button under the preview opens the same dialog without the menu, with both ways forward showing.
+  const previewDownload = "Array.from(document.querySelectorAll('#website-preview button')).find(b=>b.textContent.trim()==='Download website · $19 once')";
+  await click(previewDownload);
+  await visible("Boolean(document.querySelector('#folio-license-key'))", "dialog from the preview button");
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('[role=dialog] h3')).map(h=>h.textContent)"), ["New here? Buy for $19 once", "Already bought? Enter your key"]);
+  assert.equal(await evaluate("Array.from(document.querySelectorAll('[role=dialog] a')).find(a=>a.textContent==='Buy the website download').href"), checkout);
+  await call("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await call("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await visible("!document.querySelector('[role=dialog]') && document.activeElement===" + previewDownload, "focus back on the preview button");
+  console.log("PASS preview button opens the download dialog");
   await openExport("minimal");
   for (const [kind, errorText] of [["invalid", "not recognized"], ["disabled", "disabled or refunded"]]) {
     await submit(kind);

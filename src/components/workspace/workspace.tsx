@@ -18,6 +18,8 @@ import { PreviewPanel } from "@/components/preview/preview-panel";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { usePortfolioStore } from "@/store/portfolio-store";
 import { useResumeDocument, useWorkspaceReady } from "@/store/use-resume-document";
+import { DownloadWebsiteBar } from "./download-website-bar";
+import type { WebsiteDownloadHandle } from "./export-menu";
 import { SplitView } from "./split-view";
 import { TopBar } from "./top-bar";
 import { WorkspaceSkeleton } from "./workspace-skeleton";
@@ -31,6 +33,8 @@ function HydratedWorkspace() {
   }, []);
   // One parse per deferred source value; both panes receive the same immutable ParseResult.
   const { result, parsedSource, isStale, pending, nameIsStale } = useResumeDocument();
+  const websiteDownload = useRef<WebsiteDownloadHandle>(null);
+  const downloadBar = useMemo(() => <DownloadWebsiteBar onOpen={trigger => websiteDownload.current?.open(trigger)} />, []);
   const review = useImportReview({ result, parsedSource, isStale });
   const typing = usePortfolioStore((state) => state.previewTyping);
   // Someone typing their first words keeps the preview's opening screen until there is something to show.
@@ -100,7 +104,7 @@ function HydratedWorkspace() {
   return (
     <TooltipProvider delayDuration={350} skipDelayDuration={150}>
       <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
-        <TopBar result={result} />
+        <TopBar result={result} websiteDownload={websiteDownload} />
         {JOB_AD_MATCH_ENABLED ? <JobAdMatchPanel result={result} /> : null}
         {undoMode !== "hidden" ? (
           <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-brand/10 px-4 py-2 text-sm print:hidden">
@@ -113,7 +117,7 @@ function HydratedWorkspace() {
             </div>
           </div>
         ) : null}
-        <SplitView editor={<EditorPanel result={result} review={review} pending={pending} nameIsStale={nameIsStale} jobEdits={edits} editJobControl={editControl} detailsControl={detailsControl} />} preview={<PreviewPanel result={result} isStale={isStale} pending={previewPending} reviewLine={reviewLine} editJobControl={editControl} detailsControl={detailsControl} addControl={addControl} />} />
+        <SplitView editor={<EditorPanel result={result} review={review} pending={pending} nameIsStale={nameIsStale} jobEdits={edits} editJobControl={editControl} detailsControl={detailsControl} />} preview={<PreviewPanel result={result} isStale={isStale} pending={previewPending} reviewLine={reviewLine} downloadBar={downloadBar} editJobControl={editControl} detailsControl={detailsControl} addControl={addControl} />} />
         {openDetails ? <DetailsEditor session={openDetails} onClose={() => setOpenDetails(null)} onSaved={saveUndo} /> : null}
         {openJob ? <JobEditor session={openJob} onClose={() => setOpenJob(null)} onSaved={saveUndo} /> : null}
       </div>

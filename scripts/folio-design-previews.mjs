@@ -1,5 +1,6 @@
 // Regenerate screenshots of the real standalone website designs.
 // Run from repo root: CHROME_PATH=/path/to/chrome node scripts/folio-design-previews.mjs
+// Add picture names to remake only those, for example: two-pages-events two-pages-service
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -17,8 +18,19 @@ const browser = spawn(chrome, [
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 let ws;
 try {
-  const bundle = await build({ entryPoints: ["src/app/folio/design-examples.ts"], bundle: true, write: false, platform: "node", format: "esm" });
-  const { DESIGN_EXAMPLES, designExampleHtml } = await import("data:text/javascript;base64," + Buffer.from(bundle.outputFiles[0].text).toString("base64"));
+  const load = async entry => {
+    const bundle = await build({ entryPoints: [entry], bundle: true, write: false, platform: "node", format: "esm" });
+    return import("data:text/javascript;base64," + Buffer.from(bundle.outputFiles[0].text).toString("base64"));
+  };
+  const { DESIGN_EXAMPLES, designExampleHtml } = await load("src/app/folio/design-examples.ts");
+  const { PAGE_COPIES, pageCopyHtml } = await load("src/app/folio/two-pages-examples.ts");
+  const pictures = [
+    ...Object.entries(DESIGN_EXAMPLES).map(([theme, { name }]) => ({ file: theme, theme, name, html: designExampleHtml(theme), width: 1000, height: 700, deviceScaleFactor: 1 })),
+    ...Object.entries(PAGE_COPIES).map(([copy, { theme }]) => ({ file: "two-pages-" + copy, theme, name: "Tilda Fernlow", html: pageCopyHtml(copy), width: 640, height: 876, deviceScaleFactor: 2 })),
+  ];
+  const only = process.argv.slice(2);
+  const unknown = only.filter(file => !pictures.some(picture => picture.file === file));
+  if (unknown.length) throw Error("Unknown picture: " + unknown.join(", "));
   let port;
   for (let i = 0; i < 100; i++) {
     try { port = (await readFile(path.join(profile, "DevToolsActivePort"), "utf8")).split(/\r?\n/)[0]; break; } catch { await sleep(100); }
@@ -50,24 +62,24 @@ try {
   await call("Page.enable");
   await call("Network.enable");
   await call("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
-  await call("Emulation.setDeviceMetricsOverride", { width: 1000, height: 700, deviceScaleFactor: 1, mobile: false });
   await mkdir(output, { recursive: true });
-  for (const [theme, example] of Object.entries(DESIGN_EXAMPLES)) {
-    const html = designExampleHtml(theme);
+  for (const { file, theme, name, html, width, height, deviceScaleFactor } of pictures) {
+    if (only.length && !only.includes(file)) continue;
     if (/<script\b|@font-face|@import/i.test(html)) throw Error("Unexpected script or remote stylesheet in export");
+    await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile: false });
     await call("Page.navigate", { url: "data:text/html;base64," + Buffer.from(html).toString("base64") });
     let ready = false;
     for (let i = 0; i < 100; i++) {
-      const result = await call("Runtime.evaluate", { expression: "document.readyState === 'complete' && document.querySelector('h1')?.textContent === " + JSON.stringify(example.name) + " && document.documentElement.dataset.theme === " + JSON.stringify(theme), returnByValue: true });
+      const result = await call("Runtime.evaluate", { expression: "document.readyState === 'complete' && document.querySelector('h1')?.textContent === " + JSON.stringify(name) + " && document.documentElement.dataset.theme === " + JSON.stringify(theme), returnByValue: true });
       if (result.result.value) { ready = true; break; }
       await sleep(50);
     }
-    if (!ready) throw Error("Unexpected preview: " + theme);
+    if (!ready) throw Error("Unexpected preview: " + file);
     await call("Runtime.evaluate", { expression: "document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))", awaitPromise: true });
     const shot = await call("Page.captureScreenshot", { format: "webp", quality: 82, fromSurface: true });
     const bytes = Buffer.from(shot.data, "base64");
-    await writeFile(path.join(output, theme + ".webp"), bytes);
-    console.log(theme, example.name, bytes.length + " bytes");
+    await writeFile(path.join(output, file + ".webp"), bytes);
+    console.log(file, name, bytes.length + " bytes");
   }
 } finally {
   ws?.close();

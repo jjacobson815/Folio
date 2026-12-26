@@ -786,7 +786,7 @@ const LEVEL_SUFFIX_RE =
 
 /**
  * Canonicalises and de-duplicates skill groups. Uncategorised lists of six or more skills are auto-grouped
- * with the taxonomy; shorter ones become a single "Core Stack" group.
+ * with the taxonomy; shorter ones become a single "Skills" group.
  */
 export function finalizeSkillGroups(groups: ReadonlyArray<{ category: string | null; items: string[] }>, preserveExplicit = false): Array<Draft<SkillGroup>> {
   // Preserve explicitly named versions of game engines/protocols and the
@@ -821,7 +821,7 @@ export function finalizeSkillGroups(groups: ReadonlyArray<{ category: string | n
   for (const group of cleaned) {
     if (group.category) addGroup(group.category, group.items);
     else if (group.items.length >= 6) for (const bucket of groupByCategory(group.items)) addGroup(bucket.category, bucket.items);
-    else addGroup("Core Stack", group.items);
+    else addGroup("Skills", group.items);
   }
   return result;
 }

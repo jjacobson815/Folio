@@ -2,6 +2,7 @@ import { EMAIL_RE, emptyContact, scanContactLines, isLocationLike, type ContactS
 import { isProse } from "./entries";
 import {
   contactLines,
+  isCredentialEntry,
   interpretAwards,
   interpretCertifications,
   interpretCustom,
@@ -293,10 +294,11 @@ export function parseStructuredText(source: string): StructuredParse {
   const education = educationSections.flatMap(section => {
     const combined = /\beducation\s*&\s*(?:certifications|qualifications)\b/i.test(section.title);
     return interpretEntrySection(section, "education").flatMap(entry => {
-      // Preserve explicitly labelled professional credentials from a combined
-      // section without falsely representing them as academic institutions.
+      // Preserve professional credentials listed beside schools without
+      // falsely representing them as academic institutions.
       const first = entry.header[0]?.text ?? "";
-      if (combined && (/^Member(?:ship)? of\b/i.test(first) || /\bCertified(?:\s*\(|\s*$)/i.test(first))) {
+      if (combined && (/^Member(?:ship)? of\b/i.test(first) || /\bCertified(?:\s*\(|\s*$)/i.test(first)) ||
+          isCredentialEntry(entry, section.title)) {
         const numbers = new Set([...entry.header, ...entry.body, ...entry.bullets].map(line => line.line));
         educationCredentials.push({ ...section, kind: "certifications", lines: section.lines.filter(line => numbers.has(line.number)) });
         return [];

@@ -1,0 +1,14 @@
+Victor Hernandez
+victor.hernandez@example.com | 937-555-0181 | Troy, OH
+
+Summary
+Precision CNC machinist and Navy veteran experienced with Haas mills and +/-0.001" tolerances.
+
+Experience
+CNC Machine Operator	Miami Valley Precision	04/2021 to Present
+- Run 3-axis Haas VF-2 vertical mills, change carbide inserts, and verify parts with micrometers- Edit basic G-code offsets and log SPC measurements every 25 parts
+Machinist's Mate	U.S. Navy	06/2016 to 06/2020
+- Maintained auxiliary steam pumps, purifiers, and valves aboard USS Bainbridge- Performed lathe and drill-press fabrications in the ship's machine shop
+
+Skills
+Haas CNC, G-code offsets, micrometers, calipers, blueprint GD&T

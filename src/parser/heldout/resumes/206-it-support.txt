@@ -1,0 +1,15 @@
+Owen Fitzgerald
+owen.fitzgerald@example.com | 513-555-0131 | Loveland, OH
+
+Hands-on IT support specialist focused on fast desktop troubleshooting and Windows 11 rollouts.
+
+06/2022 to Present: IT Support Specialist, Tri-State Logistics
+- Resolve 25+ daily ServiceNow tickets covering Active Directory password resets, VPN drops,
+  and thermal label printer jams across three warehouses
+- Image new Dell laptops with Intune and onboard remote staff
+
+08/2020 to 05/2022: Computer Repair Tech, Micro Center
+- Replaced laptop screens, cloned failing SSDs, and ran hardware diagnostics for walk-in customers
+
+CompTIA A+ Certified
+University of Cincinnati Clermont, Associate of Applied Business in IT, 2020

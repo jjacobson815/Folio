@@ -2,6 +2,7 @@ import { EMAIL_RE, findPhone } from "./contact";
 import { hasAnyDate, hasDateRange } from "./dates";
 import { hasHeadingShape, inferHeading, saysItsKind } from "./headings";
 import { looksLikeInstitution } from "./interpret";
+import { namesSpokenLanguage } from "./languages";
 import { isContentLine, readLines, type SourceLine } from "./lines";
 import { looksLikeOrganization } from "./organizations";
 import { roleScore } from "./roles";
@@ -19,6 +20,8 @@ export const REFERENCES_OMITTED_MESSAGE = "References were left out of the portf
  */
 
 const QUALIFIERS = ["professional", "personal", "employment", "work", "character", "business", "job", "career", "additional", "academic"];
+/** "Available on request." under a heading that already says what is. */
+const OFFER = /^(?:(?:gladly|are|will be)\s+)?(?:available|furnished|provided|supplied|given)\s+(?:up)?on\s+request[.!]?$/i;
 const LEAD_IN = /^(?:my|the|other|list|of|&)$/;
 const OFFERED = ["available", "furnished", "provided", "supplied", "given", "gladly", "upon"];
 /** Words a letter or two away that mean something else; a job can be titled "Referee". */
@@ -124,7 +127,7 @@ function opensReferences(lines: readonly SourceLine[], index: number, separated:
   return !saysItsKind(line.text) && listsReferees(contentBelow(lines, index, 40));
 }
 
-function resumesSections(lines: readonly SourceLine[], index: number, referenceLevel: number | null, separated: boolean): boolean {
+function resumesSections(lines: readonly SourceLine[], index: number, referenceLevel: number | null, separated: boolean, onlyOffered: boolean): boolean {
   const line = lines[index]!;
   if (line.kind !== "text" && line.kind !== "heading") return false;
   if (line.kind === "heading" && referenceLevel !== null) {
@@ -140,6 +143,8 @@ function resumesSections(lines: readonly SourceLine[], index: number, referenceL
     return match.kind !== "contact" || line.kind === "heading";
   }
   if (isPublicationSectionTitle(title) || isShortCustomSectionTitle(title)) return true;
+  // Nobody is named yet: "Available on request." and then "Licenses", with nobody below that either.
+  if (onlyOffered && match && match.kind !== "contact" && !contentBelow(lines, index, 6).some(l => hasContactDetails(l.text) || namesPerson(l.text) && !namesSpokenLanguage(l.text))) return true;
   // "Wrok Histroy" or "Jobs I have had" over a complete entry, but not a label among referees' details.
   if (separated && saysItsKind(title) && !contentBelow(lines, index, 6).some(l => hasContactDetails(l.text))) {
     const kind = inferHeading(lines, index, { active: "other", separated, previous: null, skillsKnown: () => false, headlineSeen: true });
@@ -161,6 +166,8 @@ export function omitReferenceLines(lines: readonly SourceLine[]): { lines: Sourc
   let first: number | null = null;
   let previous: SourceLine | null = null;
   let sectionSeen = false;
+  /** Whether the open reference section only says that there are some. */
+  let onlyOffered = false;
   for (const [index, line] of lines.entries()) {
     const separated = previous === null || previous.kind === "blank" || previous.kind === "rule";
     previous = line;
@@ -171,14 +178,17 @@ export function omitReferenceLines(lines: readonly SourceLine[]): { lines: Sourc
       } else if (line.kind === "heading" && referenceLevel !== null) {
         referenceLevel = Math.min(referenceLevel, line.level);
       }
+      onlyOffered = !inReferences || onlyOffered;
+      if (inlineLabel(line.text)) onlyOffered = false;
       inReferences = true;
       first ??= line.number;
       continue;
     }
-    if (inReferences && resumesSections(lines, index, referenceLevel, separated)) {
+    if (inReferences && resumesSections(lines, index, referenceLevel, separated, onlyOffered)) {
       inReferences = false;
       referenceLevel = null;
     }
+    if (inReferences && isContentLine(line) && !OFFER.test(line.text)) onlyOffered = false;
     if (!inReferences) {
       kept.push(line);
       sectionSeen ||= isContentLine(line) && isSectionTitle(line);

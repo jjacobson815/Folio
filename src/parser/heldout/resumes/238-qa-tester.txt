@@ -1,0 +1,19 @@
+Ethan Lindqvist
+ethan.lindqvist@example.com | 513-555-0190 | Hyde Park, OH
+
+Summary
+Detail-oriented QA tester specializing in manual regression suites, API checks, and Cypress automation.
+
+Experience
+Riverfront Health Tech | QA Software Tester | Cincinnati, OH | 03/2023 to Present
+- Execute release regression plans across Chrome, Safari, and iOS mobile browsers, filing
+  reproducible Jira bug tickets with network HAR logs and screenshots
+- Maintain 65 automated Cypress checkout and login tests in GitHub Actions CI
+Kroger Digital | Junior QA Analyst | Blue Ash, OH | 06/2021 to 02/2023
+- Tested grocery pickup slot booking and coupon stacking edge cases in Postman and SQL
+
+Education
+University of Cincinnati, B.S. in Information Technology, 2021
+
+Skills
+Cypress, Postman, SQL, Jira, Chrome DevTools, Git

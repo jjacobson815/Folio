@@ -167,6 +167,11 @@ export function parseStructuredText(source: string): StructuredParse {
     level: "info", code: "side-column-items", line: asides[0]!.number,
     message: `${asides.length === 1 ? `“${asides[0]!.text}” was` : `“${asides[0]!.text}” and ${asides.length - 1} more were`} between the lines of a job, so Folio moved ${asides.length === 1 ? "it" : "them"} out of the job and into your skills.`,
   });
+  const moved = lines.filter(line => line.aside === "heading");
+  if (moved.length) diagnostics.push({
+    level: "info", code: "side-column-items", line: moved[0]!.number,
+    message: `${moved.length === 1 ? `“${moved[0]!.text}” was` : `“${moved[0]!.text}” and ${moved.length - 1} more headings were`} mixed in with other lines, so Folio read ${moved.length === 1 ? "it as a section of its own" : "them as sections of their own"}.`,
+  });
   // A combined, explicitly named education/licenses section often finishes
   // with standalone certificates. Split only a recognized trailing run of
   // at least two after a dated academic qualification; never guess from prose.
@@ -315,7 +320,10 @@ export function parseStructuredText(source: string): StructuredParse {
     interpretEntrySection(section, "experience").map((entry) => {
       const parsed = interpretExperience(entry);
       // "Skills" as somebody's employer: another column was pasted in between the lines of this job.
-      const mixed = [parsed.role, parsed.company].some(name => classifySectionTitle(name)?.strength === "strong");
+      const mixed = [parsed.role, parsed.company].some(name => {
+        const match = classifySectionTitle(name);
+        return match?.strength === "strong" || match?.kind === "languages" || match?.kind === "certifications";
+      });
       if (!parsed.role && (parsed.company || parsed.summary) && !entry.titleEmployerUnsure) {
         // The import review reports a missing employer; nothing else reports a missing title.
         diagnostics.push({

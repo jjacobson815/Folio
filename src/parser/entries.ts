@@ -4,6 +4,7 @@ import { columnText, findDateRange, hasAnyDate, hasDateRange, removeDateText, sp
 import { isDegree, looksLikeInstitution, type JobReading } from "./interpret";
 import { namesJob } from "./job-pattern";
 import { isContentLine, type SourceLine } from "./lines";
+import { splitParts } from "./organizations";
 import { roleScore } from "./roles";
 import { extractBareUrls, wordCount, type InlineLink } from "./text";
 
@@ -86,6 +87,14 @@ function sameLineUndated(above: string, text: string): boolean {
   return /^\p{Lu}/u.test(last) && namesJob(first, last);
 }
 
+/** What a header line is made of, in order: "L|D" for "Salem, OR | 2019 - 2021", "at" for "Usher at Orpheum Hall". */
+function lineShape(text: string): string {
+  const dates = findDateRange(text);
+  const parts = dates ? splitParts(removeDateText(text, dates).replace(/^[\s,|(–—-]+|[\s,|(–—-]+$/g, "")) : splitParts(text);
+  const shape = parts.map(part => isLocationLike(part) ? "L" : /\s(?:at|@)\s/.test(part) ? "at" : /,\s/.test(part) ? "list" : "X").join("|");
+  return dates ? (dates.index === 0 ? "D|" + shape : shape + "|D") : shape;
+}
+
 function isUrlOnly(line: SourceLine): boolean {
   if (!line.links.length) return false;
   let remainder = line.text;
@@ -133,6 +142,13 @@ function wholeHeaderEmployer(text: string): string | null {
   if (!match || !roleScore(match[1]!)) return null;
   const dates = findDateRange(match[2]!);
   return (dates ? removeDateText(match[2]!, dates) : match[2]!).replace(/[\s,|(–—-]+$/, "");
+}
+
+/** Whether the line is a name with its date range set apart from it in a column on the right. */
+export function datedColumn(line: Pick<EntryLine, "raw" | "text">): boolean {
+  const match = /^\s*(\p{Lu}.*?)(?: {3,}|\t+)(\S.*)$/u.exec(line.raw ?? "");
+  const dates = match && hasDateRange(match[2]!) && !hasAnyDate(match[1]!) && !isProse(match[1]!) ? findDateRange(match[2]!) : null;
+  return dates !== null && dates.text.length >= match![2]!.replace(/^\(|\)?\s*$/g, "").length;
 }
 
 /** Physical columns for an indented role followed by its own date range. */
@@ -257,6 +273,14 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
     return true;
   };
 
+  /** The same for a header of two lines whose words settle nothing: "Usher at Orpheum Hall" over "Salem, OR | 2019 - 2021", twice. */
+  const repeatsShape = (from: number): boolean => {
+    const above = (current as RawEntry | null)?.header, pair = lines.slice(from, from + 2);
+    return mode === "experience" && above?.length === 2 && pair.length === 2 && pair.every(other => other.kind === "text" && wordCount(other.text) <= 10) &&
+      !hasAnyDate(pair[0]!.text) && hasDateRange(pair[1]!.text) && /^\p{Lu}/u.test(pair[0]!.text) && !describesWork(pair[0]!.text) && !readsAsSentence(pair[0]!.text) &&
+      /at|list|\|/.test(lineShape(pair[0]!.text)) && /L/.test(lineShape(pair[1]!.text)) && pair.every((other, i) => lineShape(other.text) === lineShape(above[i]!.text));
+  };
+
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
     if (!line) continue;
@@ -339,7 +363,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       const sameOwnerRole = mode === "experience" && !!active && roleColumn !== null &&
         roleColumn === ownerColumn(active) && dates !== null && /^[A-Z]/.test(text) &&
         roleScore(removeDateText(text, dates)) > 0 && !isProse(removeDateText(text, dates));
-      const wrapped = !sameOwnerRole && !gap && (placement === "bullet" || placement === "body") &&
+      const wrapped = !sameOwnerRole && !(mode === "experience" && datedColumn(line)) && !gap && (placement === "bullet" || placement === "body") &&
         (/^[a-z(&%$]/.test(text) && !(text.startsWith("(") && opensDated(text, line)) || line.indent > entryIndent);
       // "Baker at Hill Bakery | 2016 - 2019" is a whole header, so an undated line flush below a bullet
       // and above it can only be that bullet's wrapped text, unless it is the same employer's own line.
@@ -437,7 +461,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
             if (hasDateRange(candidate.text)) { nearbyNewDate = true; break; }
           }
         }
-        if ((!sentence && opensDated(text, line)) || repeatsStack(index) || undatedLine || upcomingDatedPair || nextOwnDate || undatedEmployerPair || undatedStack || explicitHeader || nearbyNewDate) {
+        if ((!sentence && opensDated(text, line)) || repeatsStack(index) || repeatsShape(index) || undatedLine || upcomingDatedPair || nextOwnDate || undatedEmployerPair || undatedStack || explicitHeader || nearbyNewDate) {
           start(line);
           if ((undatedStack || undatedLine) && !nextOwnDate && !upcomingDatedPair && !nearbyNewDate) {
             undatedJob = current;
@@ -462,7 +486,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
           start(line);
           placement = "header";
         }
-      } else if (hasAnyDate(text) && headerHasDate(active)) {
+      } else if (hasAnyDate(text) && headerHasDate(active) || repeatsShape(index)) {
         start(line);
         placement = "header";
       } else if (isProse(text) || mode === "experience" && headerHasDate(active) && readsAsSentence(text)) {

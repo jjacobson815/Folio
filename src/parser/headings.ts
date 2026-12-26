@@ -253,16 +253,25 @@ export function isJobAtSchool(line: SourceLine): boolean {
 /** Papers that a course or a school can lead to, and words that only a card or licence needs. */
 const PAPER = /\b(?:cards?|licen[cs]e[ds]?|permits?|certified|endorsements?|handler|cpr|first aid|osha|renew(?:ed|al|s)?|expir(?:es|ed|y|ing)|valid|exp\.)(?!\w)|#|\bno\.\s*\d/i;
 
+const STUDIED = /\b(?:course|program(?:me)?|class|training|workshop|apprenticeship|diploma|certificate)$|^(?:certificate|diploma)\s+(?:in|of)\s/i;
+/** "Level 2" or "Year Three": how far somebody came in a programme that is named beside it. */
+const STAGE = /^(?:level|year|stage|phase|part)\s+(?:\d|[IVX]+$|one$|two$|three$|four$|five$)/i;
+
+/** "Orleans BOCES", "Locksmithing Certificate", or "Cascade Farriers Guild Apprenticeship", "Level 2". */
+export function isProviderAndCourse([provider = "", course = "", ...more]: readonly string[]): boolean {
+  if (more.length || wordCount(provider) < 2 || !/^\p{Lu}/u.test(provider) || roleScore(provider) || /\bcertific/i.test(provider)) return false;
+  if (STAGE.test(course)) return /\b(?:apprenticeship|program(?:me)?)$/i.test(provider);
+  return !STUDIED.test(provider.replace(/\s(?:training|workshop)$/i, "")) && wordCount(course) >= 2 && STUDIED.test(course) && !isKnownShortCredentialCode(course.split(/\s/)[0]!);
+}
+
 /**
  * "Orleans BOCES - Locksmithing Certificate, 2015": a provider, then what was studied there, and one year. The
  * order matters: "CPR Certificate - Red Cross" is a paper and who issued it.
  */
 export function namesCourse(text: string): boolean {
   if (!hasAnyDate(text) || hasDateRange(text) || PAPER.test(text) || isProse(text)) return false;
-  const [provider = "", course = "", ...more] = removeDateText(text, findDateRange(text)!).split(/\s*\|\s*|\s+[-–—]\s+/).map(part => part.replace(/[\s,(]+$/, "")).filter(Boolean);
-  const studied = /\b(?:course|program(?:me)?|class|training|workshop|apprenticeship|diploma|certificate)$|^(?:certificate|diploma)\s+(?:in|of)\s/i;
-  return !more.length && wordCount(provider) >= 2 && /^\p{Lu}/u.test(provider) && !roleScore(provider) && !studied.test(provider.replace(/\s(?:training|workshop)$/i, "")) && !/\bcertific/i.test(provider) &&
-    wordCount(course) >= 2 && studied.test(course) && !isKnownShortCredentialCode(course.split(/\s/)[0]!);
+  const parts = (divider: RegExp) => removeDateText(text, findDateRange(text)!).split(divider).map(part => part.replace(/[\s,(]+$/, "")).filter(Boolean);
+  return isProviderAndCourse(parts(/\s*\|\s*|\s+[-–—]\s+/)) || isProviderAndCourse(parts(/\s*\|\s*|\s+[-–—]\s+|,\s+/));
 }
 
 const CREDENTIAL_LINE = /\b(?:licen[cs]e[ds]?|certificates?|certifications?|certified|permits?|endorsements?|(?:handler|operator|id|medical|training)['’]?s? card)\b/i;

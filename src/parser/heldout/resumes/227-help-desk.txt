@@ -1,0 +1,13 @@
+Trevor Callahan | Certifications
+trevor.callahan@example.com | CompTIA Security+
+937-555-0169 | Beavercreek, OH | Skills
+Windows 11, Microsoft 365, Active Directory, PowerShell, Jira
+
+Summary
+Air Force veteran and Tier 2 help desk technician supporting 600+ Windows and Microsoft 365 endpoints.
+
+Experience
+Help Desk Technician	Wright-Patt Federal Credit Union	02/2023 to Present
+- Troubleshoot Microsoft 365, Teams phones, and branch teller workstations via Jira Service Management- Write PowerShell scripts to automate new-hire group memberships and mailbox setup
+Client Systems Technician	U.S. Air Force	08/2018 to 08/2022
+- Maintained classified and unclassified workstations and network printers for a 300-person squadron- Applied monthly DISA STIG security patches and tracked hardware assets

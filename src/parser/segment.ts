@@ -1,9 +1,10 @@
 import { findDateRange, hasDateRange, hasAnyDate, removeDateText } from "./dates";
-import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, syntheticLine, type SourceLine } from "./lines";
+import { isContentLine, leavesJob, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, syntheticLine, type SourceLine } from "./lines";
+import { sideKind } from "./side-sections";
 import { classifySectionTitle, ENTRY_SECTIONS, isBilingualSectionTitle, isPublicationSectionTitle, isShortCustomSectionTitle, isPortfolioExtraSectionTitle, SECTION_TITLES, type SectionKind, type SectionMatch } from "./sections";
 import { listsSpokenLanguages, namesSpokenLanguage, statesLanguages } from "./languages";
 import { splitList } from "./text";
-import { contentAgrees, describesJob, ENTRY_LABEL, isJobAtSchool, namesDegree, hasHeadingShape, inferHeading, isLicenseTitle, kindOfLabel, kindOfLooseLine, listsItems, namedParts } from "./headings";
+import { contentAgrees, describesJob, ENTRY_LABEL, isJobAtSchool, namesDegree, hasHeadingShape, inferHeading, isLicenseTitle, kindOfLabel, kindOfLooseLine, listsItems, namedParts, namesCourse } from "./headings";
 import { isDegree, looksLikeInstitution } from "./interpret";
 import { namesJob } from "./job-pattern";
 import { describesWork, isProse, readsAsSentence } from "./entries";
@@ -84,9 +85,11 @@ function entryFollows(lines: readonly SourceLine[], index: number): boolean {
  * "Skills: React, Go" one-liners, while keeping entry-level labels ("Tools: …") inside their entry.
  */
 export function segment(lines: readonly SourceLine[]): Outline {
-  const asides = lines.filter(line => line.aside === "skill");
-  if (!asides.length) return settleJobs(outlineOf(lines));
-  const outline = settleJobs(outlineOf(lines.filter(line => line.aside !== "skill")));
+  const taken = lines.filter(leavesJob);
+  if (!taken.length) return settleJobs(outlineOf(lines));
+  const outline = settleJobs(outlineOf(lines.filter(line => !leavesJob(line))));
+  addSideSections(outline, taken.filter(line => line.aside !== "skill"));
+  const asides = taken.filter(line => line.aside === "skill");
   // Side-column items found inside the jobs go to the section they fell out of.
   for (const kind of ["skills", "languages"] as const) {
     const items = asides.filter(line => statesLanguages(line.text) === (kind === "languages"));
@@ -96,6 +99,24 @@ export function segment(lines: readonly SourceLine[]): Outline {
     else outline.sections.push({ kind, title: SECTION_TITLES[kind], lines: items, level: null, line: items[0]!.number });
   }
   return outline;
+}
+
+/** Sections of a side column that stood between or beside the lines of the main text, each a heading and its items. */
+function addSideSections(outline: Outline, lines: readonly SourceLine[]): void {
+  let section: RawSection | undefined;
+  for (const line of lines) {
+    if (line.aside !== "heading") {
+      section?.lines.push(line);
+      continue;
+    }
+    const named = sideKind(line.text, true)!, below = lines.slice(lines.indexOf(line) + 1);
+    const end = below.findIndex(item => item.aside === "heading"), own = end < 0 ? below : below.slice(0, end);
+    // "Training" can head schooling or cards.
+    const kind = named === "education" && isLicenseTitle(line.text) && !own.some(item => looksLikeInstitution(item.text) || namesDegree(item.text) || namesCourse(item.text)) ? "certifications" : named;
+    section = outline.sections.find(other => other.kind === kind);
+    if (section) section.lines = [...section.lines, blankFor(line)];
+    else outline.sections.push(section = { kind, title: cleanTitle(line.text), lines: [], level: null, line: line.number });
+  }
 }
 
 /** A line that holds nothing but the only email address, or the only phone number, of the whole text. */

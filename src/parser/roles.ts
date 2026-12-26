@@ -16,6 +16,11 @@ export function isWholeKnownRole(text: string): boolean {
   return ORDINARY_TITLE.test(value) || (value.match(ROLE_WORDS) ?? []).some(word => word.length === value.length);
 }
 
+/** Whether the last word names somebody by what they do: a known role, or an ending that English gives such words. */
+export function endsLikeTitle(text: string): boolean {
+  return hasRoleEnding(text) || /\p{L}{2,}(?:er|or|ist|ian|man|woman|person|hand|clerk|attendant|agent|aide|tech|trainee|representative)$/iu.test(text.trim());
+}
+
 /** A longer phrase ending in a recognized role word may itself be a title. */
 export function hasRoleEnding(text: string): boolean {
   const value = text.trim();

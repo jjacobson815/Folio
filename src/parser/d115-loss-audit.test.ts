@@ -70,7 +70,7 @@ describe("D115 file-backed synthetic résumé loss audit", () => {
     const rows = [];
     const unreadable = [];
     for (const path of paths) {
-      const file = relative(process.cwd(), path);
+      const file = relative(process.cwd(), path).replace(/\\/g, "/");
       let source: string;
       try {
         const bytes = readFileSync(path);

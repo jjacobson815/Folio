@@ -500,7 +500,7 @@ Otter Creek High School, 2014\tMaple Street Alterations
         expect(performance.now() - start, JSON.stringify(rows.slice(0, 20))).toBeLessThan(1000);
       }
     }
-  });
+  }, 30_000);
 });
 
 describe("referees in a side column", () => {

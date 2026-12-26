@@ -57,6 +57,8 @@ export function reviewImportedResume(result: ParseResult, source: string): Diagn
     warn("import-review-name", "Check your name: Folio couldn't find it in the résumé.", firstLine);
   }
 
+  // An unsure job gets one item: it already asks to check the title and employer.
+  const unsureLines = new Set(result.diagnostics.filter(d => d.code === "job-title-employer-unsure").map(d => d.line));
   let previousJobLine = 0;
   const jobAnchor = (index: number, role: string, company: string): number => {
     if (rawJobs[index]) return rawJobs[index]!.line;
@@ -72,7 +74,7 @@ export function reviewImportedResume(result: ParseResult, source: string): Diagn
     const nearby = result.format === "json" ? [...lines].sort((a, b) => Math.abs(a.number - anchor) - Math.abs(b.number - anchor)) : [];
     const fieldLine = (value: string) => entry?.header.find(header => normalized(header.text).includes(normalized(value)))?.line ?? findLine(value, nearby) ?? anchor;
     const label = "Job " + (index + 1);
-    if (!job.company.trim()) warn("import-review-employer", label + " has no employer. Check the job heading.", anchor);
+    if (!job.company.trim() && !unsureLines.has(anchor)) warn("import-review-employer", label + " has no employer. Check the job heading.", anchor);
     if (!job.period?.start?.year && !job.period?.end?.year && !job.period?.end?.isPresent) {
       warn("import-review-dates", label + " has no dates. Check when it started and ended.", anchor);
     }

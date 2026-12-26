@@ -1,3 +1,7 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { StatusBar } from "@/components/editor/status-bar";
+import { INITIAL_IMPORT_STATE } from "@/store/import-action";
 import { describe, expect, it } from "vitest";
 import { SAMPLES } from "@/lib/samples";
 import { parseResume } from "./index";
@@ -59,4 +63,21 @@ describe("non-blocking uploaded résumé review", () => {
     expect(review("")).toEqual([]);
   });
   it.each(SAMPLES)("preserves the built-in $id sample", sample => expect(review(sample.source)).toEqual([]));
+});
+
+describe("an unsure job is one line in the editor's report", () => {
+  const text = "Tamsin Vale\ntamsin@example.test\n\nEXPERIENCE\nDirector for Operations, 2015 - 2019\n- Ran the night shift.";
+  const result = parseResume(text);
+  const report = (importReview: ReturnType<typeof reviewImportedResume>) => renderToStaticMarkup(createElement(StatusBar, {
+    result, importState: INITIAL_IMPORT_STATE, importReview, open: true, onOpenChange: () => {}, jobEdits: [], editJobControl: () => null }));
+
+  it("reviews the job once", () => {
+    expect(reviewImportedResume(result, text).map(w => [w.code, w.line])).toEqual([["import-review-title", 5]]);
+  });
+  it("replaces the parser's note after an import, and keeps it otherwise", () => {
+    const imported = report(reviewImportedResume(result, text));
+    expect(imported.match(/L5</g)).toHaveLength(1);
+    expect(imported).toContain("Check this job");
+    expect(report([])).toContain("close call");
+  });
 });

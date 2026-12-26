@@ -1,13 +1,14 @@
 "use client";
 
 import { Check, ClipboardCopy, Download, FileDown, FileText, Printer } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ClipboardEvent, type FocusEvent, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useId, useImperativeHandle, useRef, useState, type ClipboardEvent, type FocusEvent, type FormEvent, type Ref } from "react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { hostingGuideHref } from "@/lib/folio-hosting-help";
 import { checkoutHref } from "@/lib/folio-checkout";
 import { FOLIO_EVENTS, recordFolioEvent } from "@/lib/folio-funnel";
 import { LICENSE_STORAGE_KEY, verifyWebsiteLicense } from "@/lib/folio-license-client";
+import { savedLicenseChanged } from "@/lib/folio-saved-license";
 import { licenseFailureMessage, normalizedLicenseKey } from "@/lib/folio-license-contract";
 import { KEY_PASTE_HELP, WEBSITE_DOWNLOAD_DESCRIPTION, WEBSITE_SAVE_FAILED, WEBSITE_SAVE_REQUESTED, pastedLicenseKey, requestWebsiteSave, type PreparedWebsite } from "@/lib/folio-purchase-recovery";
 import { PurchaseRecoveryHelp, PurchaseSupport } from "./folio-purchase-help";
@@ -17,7 +18,7 @@ import { renderSite } from "@/export/site/render-site";
 import { DEFAULT_SITE_PRIVACY, accentColor, defaultSiteAccent, siteAccentsForTheme, sitePrivacyFilter, type SiteAccent, type SitePrivacy } from "@/export/site/site-options";
 import { THEMES, THEME_IDS, isThemeId, type ThemeId } from "@/lib/themes";
 import { downloadText } from "@/lib/download";
-import { slugify } from "@/lib/utils";
+import { cn, slugify } from "@/lib/utils";
 import { toJsonResume, type ParseResult, type SourceFormat } from "@/parser";
 import { documentLabel } from "@/storage/documents";
 import { usePortfolioStore } from "@/store/portfolio-store";
@@ -44,13 +45,18 @@ function serialize(result: ParseResult): string {
 function revealFocusedDialogControl(event: FocusEvent<HTMLDivElement>) {
   const target = event.target;
   if (target instanceof HTMLElement && target !== event.currentTarget) {
-    // The first license field has its label above it. Restore that context as well.
-    if (target.id === "folio-license-key") event.currentTarget.scrollTop = 0;
-    else target.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // The license field has its label above it and its message below. Restore that context as well.
+    const shown = target.id === "folio-license-key" ? target.closest("[data-license-field]") ?? target : target;
+    shown.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 }
 
-export function ExportMenu({ result }: { result: ParseResult }) {
+/** Opens the website download from outside the menu; focus returns to `trigger` when the dialog closes. */
+export interface WebsiteDownloadHandle {
+  open: (trigger: HTMLElement) => void;
+}
+
+export function ExportMenu({ result, websiteDownload }: { result: ParseResult; websiteDownload?: Ref<WebsiteDownloadHandle> }) {
   const jsonWarningId = useId();
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [licenseOpen, setLicenseOpen] = useState(false);
@@ -69,6 +75,8 @@ export function ExportMenu({ result }: { result: ParseResult }) {
   const licenseRequest = useRef<AbortController | null>(null);
   const licenseInput = useRef<HTMLInputElement>(null);
   const exportTrigger = useRef<HTMLButtonElement>(null);
+  const dialogContent = useRef<HTMLDivElement>(null);
+  const dialogTrigger = useRef<HTMLElement | null>(null);
 
   useEffect(() => () => licenseRequest.current?.abort(), []);
 
@@ -102,8 +110,9 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     setFeedback("downloaded");
   };
 
-  const openWebsiteLicense = () => {
-    if (!SITE_EXPORT_ENABLED || licenseOpen) return;
+  const openWebsiteLicense = (trigger: HTMLElement | null) => {
+    if (!SITE_EXPORT_ENABLED || licenseOpen || result.isEmpty) return;
+    dialogTrigger.current = trigger;
     let stored = "";
     try { stored = localStorage.getItem(LICENSE_STORAGE_KEY) ?? ""; } catch { /* storage can be disabled */ }
     setLicenseKey(stored);
@@ -121,6 +130,8 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     setLicenseOpen(true);
     recordFolioEvent(FOLIO_EVENTS.unlockOpened, theme);
   };
+
+  useImperativeHandle(websiteDownload, () => ({ open: openWebsiteLicense }));
 
   function changeSiteTheme(value: string) {
     if (!isThemeId(value)) return;
@@ -145,6 +156,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
   const forgetLicense = () => {
     let removed = false;
     try { localStorage.removeItem(LICENSE_STORAGE_KEY); removed = true; } catch { /* storage can be disabled */ }
+    savedLicenseChanged();
     setLicenseKey("");
     setPasteRejected(false);
     setRememberLicense(false);
@@ -199,6 +211,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
       } catch {
         storageWarning.current = "Browser storage could not be updated. Keep your purchase receipt so you can enter the key again.";
       }
+      savedLicenseChanged();
 
       // All résumé content stays in this browser. Re-verify even a remembered key before every export.
       const publicName = sitePrivacyFilter(result.resume, sitePrivacy).personName(result.resume.basics.name);
@@ -247,7 +260,7 @@ export function ExportMenu({ result }: { result: ParseResult }) {
           Print / save as PDF
         </DropdownMenuItem>
         {SITE_EXPORT_ENABLED ? (
-          <DropdownMenuItem onSelect={openWebsiteLicense}>
+          <DropdownMenuItem onSelect={() => openWebsiteLicense(exportTrigger.current)}>
             <Download aria-hidden="true" />
             Download website (.html)
           </DropdownMenuItem>
@@ -275,14 +288,14 @@ export function ExportMenu({ result }: { result: ParseResult }) {
     </DropdownMenu>
     {SITE_EXPORT_ENABLED && (
       <Dialog open={licenseOpen} onOpenChange={closeWebsiteLicense}>
-        <DialogContent aria-modal="true" className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0"
-          onOpenAutoFocus={event => { event.preventDefault(); licenseInput.current?.focus(); }}
-          onCloseAutoFocus={event => { event.preventDefault(); exportTrigger.current?.focus(); }}>
+        <DialogContent ref={dialogContent} aria-modal="true" className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0"
+          onOpenAutoFocus={event => { event.preventDefault(); (licenseKey ? licenseInput.current : dialogContent.current)?.focus(); }}
+          onCloseAutoFocus={event => { event.preventDefault(); (dialogTrigger.current?.isConnected ? dialogTrigger.current : exportTrigger.current)?.focus(); }}>
           <div className="shrink-0 space-y-1.5 border-b py-4 pl-5 pr-12 sm:pl-6">
             <DialogTitle>{verifiedSite ? "Your website is ready" : "Unlock website download"}</DialogTitle>
             <DialogDescription>{verifiedSite
               ? WEBSITE_DOWNLOAD_DESCRIPTION
-              : "Enter your purchase license key to save the standalone HTML file. Your résumé stays in this browser."}</DialogDescription>
+              : "Your website, saved as one HTML file. Your résumé stays in this browser."}</DialogDescription>
           </div>
           {verifiedSite ? (
             <>
@@ -300,22 +313,32 @@ export function ExportMenu({ result }: { result: ParseResult }) {
           ) : (
             <form onSubmit={verifyAndDownload} className="flex min-h-0 flex-1 flex-col overflow-hidden">
               <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 overflow-y-auto overscroll-contain scroll-py-2 px-5 py-4 sm:px-6" onFocusCapture={revealFocusedDialogControl}>
-                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
-                  <label htmlFor="folio-license-key" className="text-sm font-medium">License key</label>
-                  <div className="flex gap-2">
-                    <input id="folio-license-key" aria-describedby="folio-license-message" ref={licenseInput} type={showLicense ? "text" : "password"} autoComplete="off" spellCheck={false} maxLength={100} value={licenseKey}
-                      onChange={event => { setLicenseKey(event.target.value); setPasteRejected(false); setLicenseMessage(""); }} onPaste={pasteKey} disabled={licenseBusy} required
-                      className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" />
-                    <Button type="button" variant="outline" aria-pressed={showLicense} aria-label="Show license key" onClick={() => setShowLicense(shown => !shown)}>{showLicense ? "Hide" : "Show"}</Button>
+                {CHECKOUT_HREF && (
+                  <section aria-labelledby="folio-buy-choice" className="grid min-w-0 gap-3 rounded-lg border p-4">
+                    <h3 id="folio-buy-choice" className="text-sm font-semibold">New here? Buy for $19 once</h3>
+                    <p className="text-center text-sm text-muted-foreground"><a href={CHECKOUT_HREF} rel="noreferrer" onClick={() => recordFolioEvent(FOLIO_EVENTS.buyPressed)} className={cn(buttonVariants({ variant: "brand" }), "mb-2 flex h-11 w-full")}>Buy the website download</a> <span className="whitespace-nowrap">($19 once, 14-day refund)</span></p>
+                  </section>
+                )}
+                <section aria-labelledby="folio-key-choice" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded-lg border p-4">
+                  <div data-license-field className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
+                    <h3 id="folio-key-choice" className="text-sm font-semibold">Already bought? Enter your key</h3>
+                    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
+                      <label htmlFor="folio-license-key" className="text-sm font-medium">License key</label>
+                      <div className="flex gap-2">
+                        <input id="folio-license-key" aria-describedby="folio-license-message" ref={licenseInput} type={showLicense ? "text" : "password"} autoComplete="off" spellCheck={false} maxLength={100} value={licenseKey}
+                          onChange={event => { setLicenseKey(event.target.value); setPasteRejected(false); setLicenseMessage(""); }} onPaste={pasteKey} disabled={licenseBusy} required
+                          className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" />
+                        <Button type="button" variant="outline" aria-pressed={showLicense} aria-label="Show license key" onClick={() => setShowLicense(shown => !shown)}>{showLicense ? "Hide" : "Show"}</Button>
+                      </div>
+                    </div>
+                    <p id="folio-license-message" role="status" aria-live="polite" aria-atomic="true" className={licenseMessage ? "text-sm text-foreground" : "sr-only"}>{licenseMessage}</p>
                   </div>
-                </div>
-                <p id="folio-license-message" role="status" aria-live="polite" aria-atomic="true" className={licenseMessage ? "text-sm text-foreground" : "sr-only"}>{licenseMessage}</p>
-                {licenseMessage && <PurchaseSupport />}
-                <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <input type="checkbox" checked={rememberLicense} onChange={event => setRememberLicense(event.target.checked)} disabled={licenseBusy} />
-                  Remember the verified key on this browser only
-                </label>
-                {CHECKOUT_HREF && <p className="text-sm text-muted-foreground">Haven&apos;t purchased yet? <a href={CHECKOUT_HREF} rel="noreferrer" onClick={() => recordFolioEvent(FOLIO_EVENTS.buyPressed)} className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Buy the website download</a> <span className="whitespace-nowrap">($19 once, 14-day refund)</span></p>}
+                  {licenseMessage && <PurchaseSupport />}
+                  <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <input type="checkbox" checked={rememberLicense} onChange={event => setRememberLicense(event.target.checked)} disabled={licenseBusy} />
+                    Remember the verified key on this browser only
+                  </label>
+                </section>
                 <PurchaseRecoveryHelp />
                 <fieldset disabled={licenseBusy} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-md border p-3">
                   <legend className="px-1 text-sm font-medium">What to include in the website</legend>

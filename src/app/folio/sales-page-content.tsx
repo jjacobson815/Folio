@@ -4,6 +4,7 @@ import { FolioSalesEvents } from "./sales-events";
 import { isGuidesEnabled } from "@/lib/folio-guides";
 import { isHowItWorksEnabled } from "@/lib/folio-how-it-works";
 import { DesignGallery } from "./design-gallery";
+import { FILE_TO_LINK_ID, FileToLink } from "./file-to-link";
 import { PurchaseRecoveryHelp } from "@/components/workspace/folio-purchase-help";
 import { Button } from "@/components/ui/button";
 import { checkoutHref, isSalesEnabled, SAMPLE_RESUME, sampleWebsiteFrame, SALES_TITLE, BUYER_STEPS, POLICY_LINKS } from "./sales-content";
@@ -14,7 +15,7 @@ const features = [
 ];
 
 const faq = [
-  ["Can I see mine before paying?", "Yes. Paste your résumé into the free editor or try a sample. Check the result and edit the text before buying."],
+  ["Can I see mine before paying?", "Yes. Paste text or import a Word or PDF file. A scan or photo won't work. You can also try a sample. Check the result and edit the text before buying."],
   ["What does $19 pay for?", "The one-time website download, not a subscription, hosting plan or managed update service."],
   ["Where can I put the file?", "Open it on your device, upload it to a static web host or put it on your own server. Hosting and domains are separate from Folio."],
   ["Will the file work offline?", "Yes. The HTML contains its styles and uses system fonts. Following an external link still requires an internet connection."],
@@ -43,19 +44,20 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">One file. One-time purchase.</p>
           <h1 id="hero-title" className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl">{SALES_TITLE}</h1>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">Start with your résumé. See your portfolio for free, then download one HTML file for $19 once. Open it on your device or host it wherever you choose.</p>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">$19 buys one website file. Putting it online is a separate step you do with a web host. <a href={`#${FILE_TO_LINK_ID}`} className="font-medium text-foreground underline decoration-border underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">We show you how.</a></p>
           <div className="mt-7 flex flex-wrap items-center gap-4"><DemoLink href={demoHref} /><a className="text-sm font-medium underline decoration-border underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring" href="#example">See the example</a>{productHost && isHowItWorksEnabled() ? <Link href="/how-it-works" prefetch={false} className="text-sm font-medium underline decoration-border underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">How it works</Link> : null}</div>
         </section>
         <section id="example" className="border-t py-12" aria-labelledby="example-title">
           <h2 id="example-title" className="text-2xl font-semibold tracking-tight">See what changes</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">A fictional résumé, followed by the actual Folio HTML export.</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">A fictional résumé and its real exported page.</p>
           <div className="mt-6 grid min-w-0 gap-4 md:grid-cols-2">
             <div className="min-w-0 overflow-hidden rounded-xl border bg-card">
               <h3 className="border-b bg-muted px-4 py-3 text-sm font-medium">Before · plain text</h3>
               <pre className="min-w-0 whitespace-pre-wrap break-words p-5 text-sm leading-relaxed">{SAMPLE_RESUME}</pre>
             </div>
-            <div className="min-w-0 overflow-hidden rounded-xl border bg-white">
+            <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-white">
               <h3 className="border-b bg-muted px-4 py-3 text-sm font-medium">After · actual exported HTML</h3>
-              <iframe title="Example exported website for fictional person Mara Vale" srcDoc={sampleWebsiteFrame()} sandbox="" referrerPolicy="no-referrer" className="block h-[560px] w-full border-0" />
+              <iframe title="Example exported website for fictional person Tilda Fernlow" srcDoc={sampleWebsiteFrame()} sandbox="" referrerPolicy="no-referrer" className="block h-[560px] w-full border-0 md:h-auto md:min-h-[560px] md:flex-1" />
             </div>
           </div>
         </section>
@@ -65,17 +67,11 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">For job seekers and independent professionals, including people in education, health care, trades or design as well as software. Your résumé is processed locally in the public editor; the purchase key is verified separately.</p>
           <ul className="mt-6 grid gap-4 sm:grid-cols-3">{features.map(([title, detail]) => <li key={title} className="rounded-xl border bg-card p-5"><h3 className="font-semibold">{title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{detail}</p></li>)}</ul>
         </section>
-        <section className="border-t py-12" aria-labelledby="hosting-title">
-          <h2 id="hosting-title" className="text-2xl font-semibold tracking-tight">Put your own file to work</h2>
-          <ol className="mt-5 grid gap-4 sm:grid-cols-3">
-            {["Paste text or import a Word or PDF file. A scan or photo won't work. Check the preview.", "Download the standalone website file.", "Open it locally or upload it to a static host."].map((step, i) => <li key={step} className="flex items-start gap-3 rounded-xl border p-4"><span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold">{i + 1}</span><span className="text-sm leading-relaxed">{step}</span></li>)}
-          </ol>
-          <p className="mt-4 text-sm text-muted-foreground">Folio does not supply hosting or a domain. Your chosen provider may charge separately.</p>
-        </section>
+        <FileToLink productHost={productHost} />
         <section className="border-t py-12" aria-labelledby="price-title">
           <div className="rounded-2xl border bg-card p-6 sm:p-9">
             <h2 id="price-title" className="text-2xl font-semibold tracking-tight">One purchase. Your website file.</h2>
-            <p className="mt-5 text-5xl font-semibold tracking-tight">$19<span className="ml-2 text-base font-normal text-muted-foreground">one time</span></p>
+            <p className="mt-5 text-5xl font-semibold tracking-tight">$19<span className="ml-2 text-base font-normal tracking-normal text-muted-foreground">one time. No subscription.</span></p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground"><Link href="/refunds" prefetch={false} className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Full refund within 14 calendar days, even after you download.</Link></p>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Preview before paying. You are buying the standalone file, not hosting, an update service or a promise of a job.</p>
             <div className="mt-6 flex flex-wrap gap-3">

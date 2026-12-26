@@ -1,8 +1,8 @@
-import { isEmployerLocationLike, isLocationLike, US_STATE_NAMES } from "./contact";
-import { findDateRange, removeDateText, wholePeriod, type DateMatch } from "./dates";
+import { isEmployerLocationLike, isLocationLike, isPlaceBelowStreet, isStreetAddress, peelStreetAddress, US_STATE_NAMES } from "./contact";
+import { columnText as datedColumns, findDateRange, removeDateText, splitNoDatesNote, wholePeriod, type DateMatch } from "./dates";
 import { datedRoleColumn, explodeBulletEntries, groupEntries, isProse, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
 import { isLanguageLevel, namesSpokenLanguage, splitJoinedLanguages, splitLeadingLevel } from "./languages";
-import { decideJobPatterns, readHeaderSlots, type JobHeader } from "./job-pattern";
+import { decideJobPatterns, isJobPhrase, readHeaderSlots, type JobHeader } from "./job-pattern";
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, type SourceLine } from "./lines";
 import { COMPANY_HINTS, companyScore, employmentTypeOf, looksLikeOrganization, peelQualifier, splitParts } from "./organizations";
 import { hasRoleEnding, isWholeKnownRole, roleScore } from "./roles";
@@ -28,6 +28,7 @@ import type {
   Award,
   Certification,
   DateRange,
+  DateValue,
   Education,
   EmploymentType,
   Project,
@@ -89,8 +90,15 @@ function extractPeriod(lines: readonly EntryLine[], preserveColumns = false): { 
   const texts: string[] = [];
   for (const line of lines) {
     const columnText = preserveColumns && line.raw && /\S[ \t]{3,}\S/.test(line.raw) && !line.links.length
-      ? stripInlineMarkdown(line.raw.trim().replace(/[ \t]{3,}/g, " | ")).text : line.text;
+      ? stripInlineMarkdown(line.raw.trim().replace(/[ \t]{3,}/g, " | ")).text : preserveColumns ? datedColumns(line) : line.text;
     let working = removeLinkText(columnText, line.links);
+    // The note stays in the place of the dates it explains.
+    const noted: { text: string; note: string } | null = preserveColumns && !period ? splitNoDatesNote(working) : null;
+    if (noted) {
+      working = noted.text;
+      const value: DateValue = { raw: noted.note, year: null, month: null, isPresent: false };
+      if (!lines.some(other => findDateRange(other.text))) period = { start: value, end: value };
+    }
     if (preserveColumns) working = withoutLinkedInDuration(working) ?? working;
     if (!period) {
       const found = findDateRange(working);
@@ -228,6 +236,20 @@ function readJobHeader(entry: RawEntry, period: DateRange | null,
       employmentType ??= type;
       continue;
     }
+    if (!location && isStreetAddress(part)) {
+      location = part;
+      continue;
+    }
+    if (location && isPlaceBelowStreet(location, part)) {
+      location = `${location}, ${part}`;
+      continue;
+    }
+    const address = location ? null : peelStreetAddress(part);
+    if (address && !isStreetAddress(address.value)) {
+      location = address.location;
+      remaining.push(address.value);
+      continue;
+    }
     // A separate title line followed by "Employer, City, ST" is not a three-part
     // location. Peel the city/region suffix before the whole-line location heuristic.
     const employerLocation: RegExpExecArray | null = !location ? EMPLOYER_CITY_REGION.exec(part) : null;
@@ -301,6 +323,8 @@ function readJobHeader(entry: RawEntry, period: DateRange | null,
   if (!role && !company) {
     // Only a header with one part left can be "Title, Employer" with its date alongside.
     const datedComma = remaining.length === 1 && entry.header.some(line => {
+      const noted = splitNoDatesNote(line.text);
+      if (noted !== null) return /^[^,]+,\s*[^,]+$/.test(noted.text);
       const found = findDateRange(line.text);
       if (!found) return false;
       const withoutDate = trimDecorations(removeDateText(line.text, found));
@@ -889,9 +913,14 @@ function recoverLinkedInGroups(entries: RawEntry[]): void {
 
 export function interpretEntrySection(section: RawSection, mode: "experience" | "projects" | "education"): RawEntry[] {
   const inspectWorkHeader = mode === "experience" ? (entry: RawEntry) => {
-    const job = readHeaderOnly(entry).reading;
-    if (!job.role || !job.company || !job.period?.start || !job.period.end) return null;
-    return { acceptsField: (text: string) => splitParts(text).some(part =>
+    const { reading: job, parts } = readHeaderOnly(entry);
+    if (!job.period?.start || !job.period.end) return null;
+    if (!job.role || !job.company) {
+      // "Bouncer for Rialto (2015 - 2016)" is whole, though only the other jobs can confirm how it divides.
+      const whole = entry.header.length === 1 && parts.length === 1 && parts[0]!.length === 1 && isJobPhrase(parts[0]![0]!);
+      return whole ? { acceptsField: (text: string) => isLocationLike(text) || isStreetAddress(text) || looksLikeOrganization(text) } : null;
+    }
+    return { acceptsField: (text: string) => !job.location && isStreetAddress(text) || splitParts(text).some(part =>
       (!job.location && isLocationLike(part)) || (!job.employmentType && employmentTypeOf(part) !== null)) };
   } : undefined;
   const entries = explodeBulletEntries(groupEntries(section.lines, mode, inspectWorkHeader), mode);

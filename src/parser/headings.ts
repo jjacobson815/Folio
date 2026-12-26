@@ -1,5 +1,5 @@
 import { EMAIL_RE, findPhone, isEmployerLocationLike, isLocationLike } from "./contact";
-import { findDateRange, hasAnyDate, hasDateRange, removeDateText } from "./dates";
+import { columnText, findDateRange, hasAnyDate, hasDateRange, removeDateText } from "./dates";
 import { isProse } from "./entries";
 import { isDegree, looksLikeInstitution } from "./interpret";
 import { listsSpokenLanguages } from "./languages";
@@ -162,11 +162,27 @@ function readBlock(lines: readonly SourceLine[], index: number): Block {
     // "Cashier, 2019 - 2021" can name the employer on the next line.
     const after = content[header.length];
     if (header.length === 1 && line.kind !== "bullet" && after && after.kind !== "bullet" && !hasAnyDate(after.text) && !isProse(after.text)) header.push(after);
-    const parts = header.flatMap(part => headerParts(part.text));
+    const parts = header.flatMap(part => headerParts(columnText(part)));
     first = { parts, role: parts.some(part => roleScore(part) > 0) };
     break;
   }
   return { lines: content, dated: content.some(line => factsOf(line).dated), first };
+}
+
+/**
+ * Two or more rows that each hold a date range, an employer and a title in the same order: a list of jobs,
+ * whatever the line above calls it. A title that mentions work needs no aligned columns.
+ */
+function listsJobRows(block: Block, namesWork: boolean): boolean {
+  const rows = block.lines.filter(line => line.kind === "text" && factsOf(line).dated);
+  if (rows.length < 2 || rows[0] !== block.lines[0]) return false;
+  const shapes = rows.map(row => {
+    const text = columnText(row);
+    if (looksLikeInstitution(text) || isDegree(text.replace(/\b[A-Z]{2}(?=\s*(?:$|[,|\d(]))/g, ""))) return null;
+    const parts = headerParts(text).length;
+    return parts >= 2 && (namesWork || text !== row.text) ? hasDateRange(text.split("|")[0]!) : null;
+  });
+  return shapes[0] !== null && shapes.every(shape => shape === shapes[0]);
 }
 
 /** School evidence near the top of a block. A region code such as "MA" or "ME" is not a degree. */
@@ -260,7 +276,11 @@ export function inferHeading(
   // A misspelled title directly below the previous list still counts, given matching content.
   if (!standsAlone && !(fuzzy && context.previous?.kind === "bullet")) return null;
   if (!standsAlone && active === null) return null;
-  if (!fuzzy && !cue && !firstPerson && !styled) return null;
+  if (!fuzzy && !cue && !firstPerson && !styled) {
+    const below = context.separated && active !== "experience" && active !== "projects" ? lines.slice(index + 1, index + 4).find(isContentLine) : undefined;
+    return below && factsOf(below).dated && roleScore(line.text) === 0 && !looksLikeInstitution(line.text) &&
+      listsJobRows(readBlock(lines, index), false) ? "experience" : null;
+  }
 
   const block = readBlock(lines, index);
   if (!block.lines.length) return null;
@@ -292,7 +312,9 @@ export function inferHeading(
   // The title says what it is. One made only of general words cannot itself be a job, so one named part and
   // a date are enough; otherwise the entry below has to be complete on its own.
   const complete = !!first && first.parts.length >= 2 && first.role;
-  if (cue === "experience" && first && !(school.degree && !first.role) &&
+  if (active !== "experience" && active !== "projects" && !titleRole && !looksLikeInstitution(line.text) &&
+      cue !== "education" && cue !== "training" && cue !== "skills" && listsJobRows(block, cue === "experience")) return "experience";
+  if (cue === "experience" && first && !(school.degree && !first.role && !(pure && !school.institution)) &&
       (pure ? first.parts.length > 0 : complete && !titleRole && !looksLikeInstitution(line.text))) return "experience";
   if ((cue === "education" || cue === "training") && !startsWithRole && (school.institution || school.degree) &&
       (pure || active !== "education" && !titleRole && /\b(?:schooling|education|studies)\b/i.test(line.text))) return "education";
@@ -306,7 +328,7 @@ export function inferHeading(
     if (!nameLike) {
       const jobsFollow = complete && block.lines.slice(0, 1).some(top => hasDateRange(top.text));
       if (jobsFollow && !inEntries) return "experience";
-      if (firstPerson && active !== "education" && !startsWithRole && (school.institution || school.degree) && !first?.role) return "education";
+      if (firstPerson && cue !== "experience" && active !== "education" && !startsWithRole && (school.institution || school.degree) && !first?.role) return "education";
       if (school.institution && school.degree && !startsWithRole && !block.dated && active !== "education" && active !== "projects" && active !== "certifications") return "education";
       // A second list beside a known skills section is something else (countries, sports); keep it as written.
       if (items && items.length >= 3 && active !== "skills" && active !== null && context.separated &&

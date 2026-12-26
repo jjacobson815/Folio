@@ -125,6 +125,11 @@ export function isStreetAddress(text: string): boolean {
   return STREET_ADDRESS.test(text.trim()) && text.length <= 80;
 }
 
+/** "Dayton, OH 45402" or "Dayton OH" on the line below "1200 Mill Road". */
+export function isPlaceBelowStreet(address: string, text: string): boolean {
+  return isStreetAddress(address) && !address.includes(",") && (isLocationLike(text) || isPostalAddress(text) || isCityState(text));
+}
+
 /** "Alder Foods, 44 W 3rd St, Dayton, OH" → the name and the address after it. */
 export function peelStreetAddress(text: string): { value: string; location: string } | null {
   for (const match of text.matchAll(/[\s,(–-]+(?=\d)/g)) {

@@ -1,3 +1,4 @@
+import { stripInlineMarkdown } from "./text";
 import type { DateRange, DateValue } from "./types";
 
 const MONTH_INDEX: Record<string, number> = {
@@ -153,6 +154,30 @@ export function hasDateRange(text: string): boolean {
 
 export function hasAnyDate(text: string): boolean {
   return hasDateRange(text) || SINGLE_RE.test(text);
+}
+
+const NOTE = /^(?=.*\b(?:dates?|years?)\b)(?=.*(?:\b(?:no|not|unknown|unavailable|unsure|forg[eo]t(?:ten)?|missing|n\/a)\b|n['’]t\b)|undated$).*$/i;
+const isNoDatesNote = (text: string) => NOTE.test(text.trim()) && !/\d/.test(text) && text.trim().split(/\s+/).length <= 6;
+
+/** Sets apart a note that stands in for the dates: "Oak Mill (no dates)" or "Oak Mill, dates not available". */
+export function splitNoDatesNote(text: string): { text: string; note: string } | null {
+  if (!/\bdates?\b|\byears?\b|undated/i.test(text)) return null;
+  const bracket = [...text.matchAll(/\s*[([]([^()[\]]+)[)\]]/g)].find(match => isNoDatesNote(match[1]!));
+  if (bracket) return { text: `${text.slice(0, bracket.index)}${text.slice(bracket.index + bracket[0].length)}`.trim(), note: bracket[1]!.trim() };
+  const tail = /^(.*\S)\s*(?:[,;|]|\s[-–—])\s*([^,;|]+)$/.exec(text);
+  return tail && isNoDatesNote(tail[2]!) ? { text: tail[1]!.replace(/[\s,;|–—-]+$/, ""), note: tail[2]!.trim() } : null;
+}
+
+/** A line set in columns with its dates in one of them, with "|" between the columns; otherwise the text itself. */
+export function columnText(line: { text: string; raw?: string; links: readonly unknown[] }): string {
+  const { raw } = line;
+  if (!raw || line.links.length || !/\S(?: {2,}|\t)\S/.test(raw)) return line.text;
+  const cells = raw.trim().split(/ {2,}|\t+/).map(cell => stripInlineMarkdown(cell).text).filter(Boolean);
+  const dated = cells.some(cell => {
+    const found = findDateRange(cell);
+    return found !== null && found.text.length >= cell.replace(/^[(\[]|[)\]]$/g, "").length;
+  });
+  return dated && cells.length > 1 ? cells.join(" | ") : line.text;
 }
 
 /** Removes the matched date text (and any brackets that wrapped it) from a header string. */

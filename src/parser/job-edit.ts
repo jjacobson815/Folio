@@ -30,7 +30,7 @@ export interface JobEdit {
 
 export function jobFields(job: WorkExperience): JobFields {
   return { role: job.role, company: job.company, location: job.location ?? "",
-    start: job.period?.start?.raw ?? "", end: job.period && !isLoneDate(job.period) ? job.period.end?.raw ?? "" : "", highlights: [...job.highlights] };
+    start: job.period?.start?.year ? job.period.start.raw : "", end: job.period && !isLoneDate(job.period) ? job.period.end?.raw ?? "" : "", highlights: [...job.highlights] };
 }
 
 /** "2018" as both start and end is the same as "2018" alone. */

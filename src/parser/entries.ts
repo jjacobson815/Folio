@@ -1,7 +1,8 @@
 import { classifySectionTitle, isPortfolioExtraSectionTitle } from "./sections";
-import { isEmployerLocationLike, isLocationLike } from "./contact";
-import { findDateRange, hasAnyDate, hasDateRange, removeDateText } from "./dates";
+import { isEmployerLocationLike, isLocationLike, isStreetAddress } from "./contact";
+import { findDateRange, hasAnyDate, hasDateRange, removeDateText, splitNoDatesNote } from "./dates";
 import type { JobReading } from "./interpret";
+import { namesJob } from "./job-pattern";
 import { isContentLine, type SourceLine } from "./lines";
 import { roleScore } from "./roles";
 import { extractBareUrls, wordCount, type InlineLink } from "./text";
@@ -41,6 +42,23 @@ export function toEntryLine(line: SourceLine): EntryLine {
 export function isProse(text: string): boolean {
   const words = wordCount(text);
   return (/[.!?]$/.test(text) && words > 8) || words > 18 || (text.length > 120 && !hasAnyDate(text));
+}
+
+const INNER_SENTENCE = /(?<!\b(?:corp|dept|univ|blvd|assn|assoc|bros|natl|elem))(?<=\p{Ll}{3})[.!?]\s+\p{Lu}/iu;
+const CONNECTOR = /^(?:a|an|and|at|by|de|del|for|in|la|of|on|the|to|with)$/;
+
+/** "Milked 200 cows. Fed calves" and "Picked apples.", but not "Bank of America." or "Kroger Co.". */
+export function readsAsSentence(text: string): boolean {
+  return INNER_SENTENCE.test(text) || /[.!?]$/.test(text) && text.split(/\s+/).slice(1).some(word => /^\p{Ll}/u.test(word) && !CONNECTOR.test(word));
+}
+
+/** How a header that fits on one line divides its title from its employer, with a single date at its end. */
+function oneLineStyle(text: string): string | null {
+  const found = findDateRange(text);
+  if (!found || !/^\s*\)?$/.test(text.slice(found.index + found.text.length)) || !/^\p{Lu}/u.test(text)) return null;
+  const rest = removeDateText(text, found).replace(/[\s,|(–—-]+$/, "");
+  const divider = /\s*\||\s+[-–—]\s+|\s(?:at|for|@)\s|,\s/i.exec(rest);
+  return divider && wordCount(rest) <= 14 ? divider[0].trim().toLowerCase() + (text.endsWith(")") ? ")" : "") : null;
 }
 
 function isUrlOnly(line: SourceLine): boolean {
@@ -161,7 +179,8 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
     return entry;
   };
   const hasContent = (entry: RawEntry) => entry.body.length > 0 || entry.bullets.length > 0;
-  const headerHasDate = (entry: RawEntry) => entry.header.some((header) => hasAnyDate(header.text));
+  const headerHasDate = (entry: RawEntry) => entry.header.some((header) => hasAnyDate(header.text) ||
+    mode === "experience" && splitNoDatesNote(header.text) !== null);
   // Only re-evaluate when the actual header changes. The interpreter, rather
   // than a second list of title/prose shapes, confirms which fields it has.
   let checkedEntry: RawEntry | null = null;
@@ -177,6 +196,15 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
   }
   /** Where the previous content line was placed; continuation lines follow it there. */
   let placement: "header" | "body" | "meta" | "bullet" | null = null;
+  /** A date range, or in a job list what stands in for one: a note that there is none, or one year where the job above has its own. */
+  const opensDated = (text: string): boolean => {
+    if (hasDateRange(text)) return true;
+    if (mode !== "experience" || !hasAnyDate(text) && splitNoDatesNote(text) === null) return false;
+    if (splitNoDatesNote(text) !== null) return true;
+    const style = oneLineStyle(text);
+    const above = current as RawEntry | null;
+    return style !== null && above?.header.length === 1 && oneLineStyle(above.header[0]!.text) === style;
+  };
 
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
@@ -219,7 +247,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       );
       const lastBullet = active?.bullets.at(-1);
       const lastBody = active?.body.at(-1);
-      const sentence = /[.!?]$/.test(text) && !hasDateRange(text);
+      const sentence = (/[.!?]$/.test(text) || readsAsSentence(text)) && !hasDateRange(text);
       // Glyphless Word/PDF bullets: after a dated header, recognize runs
       // of action sentences. Indented lowercase lines remain continuations.
       const actionStart = /^(?:Led|Built|Ran|Wrote|Made|Grew|Drove|Oversaw|Taught|Kept|Took|Won|[A-Z][a-z]+(?:ed|ing))\b/;
@@ -235,7 +263,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         return false;
       };
       const next = nextContentLine(lines, index);
-      const nextDatedHeader = next?.kind === "text" && hasDateRange(next.text);
+      const nextDatedHeader = next?.kind === "text" && opensDated(next.text);
       const organization = /\b(?:inc|llc|ltd|limited|corp|corporation|company|co|group|hospital|schools?|university|college|logistics|services|systems|solutions|partners|agency|bank|clinic)\.?(?=\s*(?:$|[,|]))/i;
       // A wrapped line can end in an organization word ("billing systems") or sit just above
       // the next dated job. Headers start a new column-aligned line, and not in lowercase.
@@ -253,7 +281,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       // and above it can only be that bullet's wrapped text, unless it is the same employer's own line.
       const nextEmployer = !gap && placement === "bullet" && !hasAnyDate(text) ? wholeHeaderEmployer(next?.text ?? "") : null;
       const aboveWholeHeader = nextEmployer !== null && !sameEmployer(nextEmployer, text);
-      const headerEvidence = !wrapped && !aboveWholeHeader && (hasDateRange(text) || Boolean(nextDatedHeader) ||
+      const headerEvidence = !wrapped && !aboveWholeHeader && (opensDated(text) || Boolean(nextDatedHeader) ||
         (!sentence && (organization.test(text) || /[,|]\s*[^,|]+,\s*[A-Z]{2}\s*$/.test(text))));
       const glyphless = mode === "experience" && !!active && headerHasDate(active) && !gap &&
         !meta && !headerEvidence && action(text) && (line.indent >= 2 || placement === "bullet" || anotherAction());
@@ -276,7 +304,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         active.body.push(toEntryLine(line));
         placement = "meta";
       } else if (mode === "experience" && hasContent(active) && headerEvidence &&
-          (hasDateRange(text) || nextDatedHeader) && !sentence) {
+          (opensDated(text) || nextDatedHeader) && !sentence) {
         start(line);
         placement = "header";
       } else if (glyphless || (glyphlessRun && !gap && placement === "bullet" && sentence && !isContinuation(line))) {
@@ -310,6 +338,12 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
             !removeDateText(next!.text, nextRange).trim()));
         const undatedEmployerPair = gap && line.style === "caps" && next?.kind === "text" &&
           roleScore(next.text) > 0 && afterNext?.kind === "bullet";
+        // Title and employer on two lines like the job above, but nobody wrote the dates: something about
+        // the job has to follow, or nothing at all.
+        const beforeDate = active.header.findIndex(header => hasAnyDate(header.text));
+        const undatedStack = gap && !sentence && beforeDate >= 2 && next?.kind === "text" && next.number === line.number + 1 &&
+          namesJob(text, next.text) && (!afterNext || afterNext.number > next.number + 1 || afterNext.kind === "bullet" ||
+            isProse(afterNext.text) || readsAsSentence(afterNext.text) || isLocationLike(afterNext.text));
         const explicitHeader = !sentence && !isProse(text) && roleScore(text) > 0 &&
           (gap || /[,|]|\s(?:at|@)\s/.test(text));
         // A separated employer may have an intervening store/location or
@@ -326,7 +360,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
             if (hasDateRange(candidate.text)) { nearbyNewDate = true; break; }
           }
         }
-        if ((!sentence && hasDateRange(text)) || upcomingDatedPair || nextOwnDate || undatedEmployerPair || explicitHeader || nearbyNewDate) {
+        if ((!sentence && opensDated(text)) || upcomingDatedPair || nextOwnDate || undatedEmployerPair || undatedStack || explicitHeader || nearbyNewDate) {
           start(line);
           placement = "header";
         } else if (placement === "header" && work.acceptsField(text)) {
@@ -350,7 +384,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       } else if (hasAnyDate(text) && headerHasDate(active)) {
         start(line);
         placement = "header";
-      } else if (isProse(text)) {
+      } else if (isProse(text) || mode === "experience" && headerHasDate(active) && readsAsSentence(text)) {
         active.body.push(toEntryLine(line));
         placement = "body";
       } else if (gap && headerHasDate(active)) {
@@ -369,7 +403,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         if (splitTitleEmployer) active.header.push(toEntryLine(line));
         else start(line);
         placement = "header";
-      } else if (active.header.length < 4) {
+      } else if (active.header.filter(header => !(mode === "experience" && isStreetAddress(header.text))).length < 4) {
         active.header.push(toEntryLine(line));
         placement = "header";
       } else {

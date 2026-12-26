@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import { formatRange } from "./dates";
+import { parseResume } from "./index";
+import { findJobEdits } from "./job-edit";
+
+const identity = "Dana Whitlock\ndana@example.test\n\n";
+const parse = (body: string) => parseResume(identity + body).resume;
+const jobs = (body: string) => parse(body).experience.map(job => [job.role, job.company, formatRange(job.period)]);
+
+describe("rows of date, employer and title columns", () => {
+  const rows = "2019 - 2023  Bixby Towing  Tankerman\n2016 - 2019  Alder Barge Line  Line handler\n2014 - 2016  Rialto Ferry  Ticket taker\n";
+  const expected = [["Tankerman", "Bixby Towing", "2019 – 2023"], ["Line handler", "Alder Barge Line", "2016 – 2019"], ["Ticket taker", "Rialto Ferry", "2014 – 2016"]];
+  const school = "Education\nPine River High School, 2013\n";
+
+  it.each(["Experience", "ON THE RIVER", "Boats I've worked", "Time on the Water"])("under %s", (heading) => {
+    for (const body of [`${heading}\n\n${rows}\n${school}`, `${school}\n${heading}\n\n${rows}`]) {
+      expect(jobs(body)).toEqual(expected);
+      expect(parse(body).education.map(entry => entry.institution)).toEqual(["Pine River High School"]);
+    }
+  });
+
+  it("does not turn rows of schools into jobs", () => {
+    const parsed = parse("Education\n\n2013 - 2015  Lake College  Welding\n2009 - 2013  Pine River High School  Diploma\n");
+    expect(parsed.experience).toEqual([]);
+    expect(parsed.education).toHaveLength(2);
+  });
+});
+
+describe("a dated line above plain sentences", () => {
+  it.each([
+    ["Work", "2019 - present, milker, Alder Dairy, Wells ME\nTwice a day milking. Cleaned the parlor. Never missed a shift\n2015 - 2019, picker, Bixby Orchards, Wells ME\nApples and peaches. Drove tractor. Helped sell at the stand\n"],
+    ["Farm work", "2019 to now: Alder Dairy, milker\nMilked 200 cows twice a day, cleaned the parlor\n\n2015 to 2019: Bixby Orchards, picker\nPicked apples and peaches in season\n"],
+    ["Work I've done", "2019-now Alder Dairy, Wells ME, milker\nI milked 200 cows twice a day\nand cleaned the parlor after.\n2015-2019 Bixby Orchards, Wells ME, picker\nI picked apples and peaches in season.\n"],
+  ])("under %s", (heading, body) => {
+    expect(jobs(heading + "\n\n" + body)).toEqual([["milker", "Alder Dairy", "2019 – Present"], ["picker", "Bixby Orchards", "2015 – 2019"]]);
+  });
+
+  it("starts a job at each line written like the one above, also with one year", () => {
+    expect(jobs("Experience\n\nDoor security for Club Vertigo (06/2016 - 08/2018)\nChecked IDs\nBouncer for Rialto (2015)\nChecked IDs at the side door\n"))
+      .toEqual([["Door security", "Club Vertigo", "Jun 2016 – Aug 2018"], ["Bouncer", "Rialto", "2015"]]);
+  });
+});
+
+describe("jobs without dates", () => {
+  it("separates a stacked job from the one above", () => {
+    const parsed = parse("Work Experience\n\nTrimmer\nBixby Packing\n2019 - 2023\nTrimmed cuts and kept knives sharp.\n\nBox maker\nAlder Foods\nFolded boxes and swept up.\n");
+    expect(parsed.experience).toMatchObject([
+      { role: "Trimmer", company: "Bixby Packing", summary: "Trimmed cuts and kept knives sharp." },
+      { role: "Box maker", company: "Alder Foods", summary: "Folded boxes and swept up." }]);
+  });
+
+  it.each([
+    ["Box maker, Alder Foods (no dates)", "no dates"],
+    ["Box maker, Alder Foods (don't remember exact dates)", "don't remember exact dates"],
+    ["Box maker\nAlder Foods, dates not available", "dates not available"],
+    ["Box maker | Alder Foods | dates unknown", "dates unknown"],
+  ])("keeps the note out of the employer: %j", (header, note) => {
+    const source = identity + `Experience\n\nTrimmer, Bixby Packing, 2019 - 2023\n- Trimmed cuts\n\n${header}\n- Folded boxes\n`;
+    const parsed = parseResume(source);
+    expect(parsed.resume.experience[1]).toMatchObject({ role: "Box maker", company: "Alder Foods", highlights: ["Folded boxes"] });
+    expect(formatRange(parsed.resume.experience[1]!.period)).toBe(note);
+    expect(parsed.diagnostics.some(d => d.code === "experience-undated")).toBe(true);
+    expect(findJobEdits(source, parsed)[1]?.fields).toMatchObject({ start: "", end: "" });
+  });
+});
+
+describe("an employer with its street address", () => {
+  it.each([
+    ["Box maker\nAlder Foods, 44 W 3rd St, Dayton, OH 45402\n2016 - 2019", "44 W 3rd St, Dayton, OH 45402"],
+    ["Box maker\nAlder Foods\n44 W 3rd St\nDayton OH\n2016 - 2019", "44 W 3rd St, Dayton OH"],
+    ["Box maker, Alder Foods, 2016 - 2019\n1200 Mill Road, Dayton, OH 45402", "1200 Mill Road, Dayton, OH 45402"],
+    ["Box maker, Alder Foods 44 W 3rd St Dayton OH, 2016 - 2019", "44 W 3rd St Dayton OH"],
+    ["Box maker, Alder Foods, 9 Canal Street, 2016 - 2019", "9 Canal Street"],
+    ["Alder Foods, 44 West Third Street, Dayton\nBox maker, 2016 - 2019", "44 West Third Street, Dayton"],
+  ])("%j", (header, location) => {
+    expect(parse(`Experience\n\n${header}\n- Folded boxes\n`).experience).toMatchObject([{ role: "Box maker", company: "Alder Foods", location, summary: null }]);
+  });
+
+  it("keeps a name that starts with a number", () => {
+    expect(jobs("Experience\n\n3 Rivers Mill\nBox maker, 2014 - 2016\n- Sorted\n")).toEqual([["Box maker", "3 Rivers Mill", "2014 – 2016"]]);
+  });
+});
+
+describe("employers whose name mentions a job or a client", () => {
+  it.each([
+    ["Front desk, The Painted Nurse, 2019 - 2023", "Front desk", "The Painted Nurse"],
+    ["Towel attendant, Captain Bixby's Resort, 2014 - 2016", "Towel attendant", "Captain Bixby's Resort"],
+    ["Alder Staffing (placed at Oak Mills)\nPacker\n2016 - 2019", "Packer", "Alder Staffing (placed at Oak Mills)"],
+    ["Picker | Bixby Staffing (client: Rialto Warehouse) | 2019 - 2023", "Picker", "Bixby Staffing (client: Rialto Warehouse)"],
+    ["Physician's Assistant, Alder Clinic, 2014 - 2016", "Physician's Assistant", "Alder Clinic"],
+  ])("%j", (header, role, company) => {
+    expect(jobs(`Experience\n\n${header}\n- Helped\n`)[0]!.slice(0, 2)).toEqual([role, company]);
+  });
+});

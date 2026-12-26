@@ -122,7 +122,7 @@ function readPart(part: string): Piece[] {
 }
 
 /** Organisations by their last word, beyond the business endings; words that also name a duty or a territory are left out. */
-const ORGANIZATION_NOUN = /\b(?:(?:school|water|fire|transit|parks?|hospital|library|utility)\s+district|authority|council|county|church|temple|parish|ministr(?:y|ies)|association|society|league|commission|bureau|trust|academy|family|hotel|inn|restaurant|farms?|contractors|builders|industries|enterprises|brothers)$/i;
+const ORGANIZATION_NOUN = /\b(?:(?:school|water|fire|transit|parks?|hospital|library|utility)\s+district|authority|council|county|church|temple|parish|ministr(?:y|ies)|association|society|league|commission|bureau|trust|academy|family|hotel|inn|restaurant|farms?|contractors|builders|industries|enterprises|brothers|staffing|personnel|temps|couriers|movers|market|lodge|resort|motel|depot|warehouse|mills?|ranch|bakery|salon)$/i;
 const PUBLIC_BODY = /^(?:city|county|town|village|state|port|university|bank)\s+of\s+\p{Lu}/iu;
 /** "Middle School" says what kind, not which one. */
 const KIND_OF_SCHOOL = /^(?:(?:high|middle|elementary|primary|secondary|grade|public|private|local|law|medical|nursing)\s+)+(?:schools?|college|academy)$/i;
@@ -302,6 +302,7 @@ function employerEvidence(value: string, organization: boolean, title: boolean):
   // Inside a phrase these words also describe duties ("Health Screener").
   else if (COMPANY_HINTS.test(value)) shape = 1;
   else if (ofPlace && (isLocationLike(ofPlace) || isRegionName(ofPlace))) shape = 2;
+  else if (wordCount(value) > 1 && ORGANIZATION_NOUN.test(value)) shape = 1.5;
   if (/\p{L}['’]s\b/u.test(value)) shape += 1.5;
   if (/^the\s/i.test(value)) shape += 1.5;
   if (/#\s*\d+/.test(value)) shape += 1;
@@ -313,7 +314,11 @@ function employerEvidence(value: string, organization: boolean, title: boolean):
 }
 
 /** Evidence for both readings of one slot, from the words alone. */
-function wordEvidence(value: string): { title: Evidence & { known: boolean }; employer: Evidence } {
+function wordEvidence(written: string): { title: Evidence & { known: boolean }; employer: Evidence } {
+  // "Alder Staffing (client: Oak Mills)": the brackets say whose client it was, not what the job is.
+  const [, outside, inside = ""] = /^(.+?)\s*\(([^()]+)\)$/.exec(written) ?? [];
+  const client = /\b(?:client|contract(?:or|ed)?|placed|assigned|assignment|via|through|at|for)\b/i.test(inside) || looksLikeOrganization(inside) || wordCount(inside) > 1 && ORGANIZATION_NOUN.test(inside);
+  const value = outside && client ? outside : written;
   // The words before a specialty decide: "Software Engineer, Payments" is not a payments company.
   const [head = value, ...rest] = value.split(/\s*,\s+|\s+[-–]\s+/);
   const titled = rest.length > 0 && !looksLikeOrganization(head) && (isWholeKnownRole(head) || hasRoleEnding(head));
@@ -324,16 +329,24 @@ function wordEvidence(value: string): { title: Evidence & { known: boolean }; em
   if (/^the\s/i.test(value) || /\p{L}['’]s\s/u.test(value) && !title.known) Object.assign(title, { shape: 0, form: 0, known: false });
   // Written in lowercase: names keep their capitals.
   if (/^\p{Ll}/u.test(value) && !/^the\s/.test(value)) title.shape += 1.5;
-  return { title, employer: employerEvidence(value, organization, title.known) };
+  const employer = employerEvidence(value, organization, title.known);
+  if (value !== written && !title.known) employer.shape += 1.5;
+  return { title, employer };
 }
 
 /** Two short lines of which one reads as a title and the other could be who it was for. */
 export function namesJob(first: string, second: string): boolean {
   const lines = [first, second];
+  if (lines.some(line => wordCount(line) > 8)) return false;
+  // "Alder Foods, Dayton, OH" is judged by its name.
+  const places = lines.map(line => readPart(line));
+  const placed = places.some(pieces => pieces.length === 2 && pieces[1]!.place);
+  lines.forEach((_, index) => { if (places[index]!.length === 2 && places[index]![1]!.place) lines[index] = places[index]![0]!.text; });
   if (lines.some(line => wordCount(line) > 6 || !/^\p{Lu}/u.test(line) || /[:.!?]$/.test(line))) return false;
   const [a, b] = lines.map(wordEvidence) as [ReturnType<typeof wordEvidence>, ReturnType<typeof wordEvidence>];
   const net = ({ title, employer }: typeof a) => title.shape + title.form - employer.shape - employer.form;
-  return Math.max(net(a), net(b)) >= 1 && Math.min(net(a), net(b)) <= 0;
+  const high = Math.max(net(a), net(b)), low = Math.min(net(a), net(b));
+  return high >= 1 && low <= 0 || high >= 0 && (low <= -1.5 || placed && low <= 0);
 }
 
 /** Scores are positive when the slot reads as a title, negative when it reads as an employer. */
@@ -413,12 +426,14 @@ function decideGroup(jobs: readonly { header: HeaderSlots; current: JobHeader["c
   // A place alone may overturn the per-job reading, but "Territory Rep, Columbus, OH" exists too, so it is worth a look.
   const onPlaceAlone = scores[best.title]!.besidesPlace - scores[best.employer]!.besidesPlace < 1;
   return jobs.map(({ header, current }, job) => {
-    const at = (value: string) => header.slots.findIndex((slot) => slot.value === value);
+    const at = (value: string) => header.slots.findIndex((slot) => slot.value === value || slot.place && `${slot.value}, ${slot.place.text}` === value);
     const title = at(current.role);
     const employer = at(current.company);
+    // "Alder Foods, Wells ME" still has its place attached.
+    const whole = employer < 0 || header.slots[employer]!.value === current.company;
     const lean = (a: number, b: number) => scores[a]!.perJob[job]! - scores[b]!.perJob[job]!;
     if (best.margin >= CLEAR_MARGIN) {
-      if (title === best.title && employer === best.employer) return KEEP;
+      if (title === best.title && employer === best.employer) return whole ? KEEP : { arrangement: arrange(header, title, employer), unsure: false };
       // A job whose own words firmly say the opposite was written the other way round.
       const against = lean(best.employer, best.title);
       if (against < OWN_WORDS_MARGIN) return { arrangement: arrange(header, best.title, best.employer), unsure: onPlaceAlone };
@@ -435,7 +450,7 @@ function decideGroup(jobs: readonly { header: HeaderSlots; current: JobHeader["c
       return title === best.title ? { arrangement: null, unsure: true } : { arrangement: arrange(header, best.title, best.employer), unsure: true };
     }
     const swapMargin = Math.max(scores[title]!.group - scores[employer]!.group, lean(title, employer));
-    return { arrangement: null, unsure: swapMargin < CLEAR_MARGIN };
+    return { arrangement: whole ? null : arrange(header, title, employer), unsure: swapMargin < CLEAR_MARGIN };
   });
 }
 

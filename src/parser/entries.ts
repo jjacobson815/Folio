@@ -52,6 +52,9 @@ export function readsAsSentence(text: string): boolean {
   return INNER_SENTENCE.test(text) || /[.!?]$/.test(text) && text.split(/\s+/).slice(1).some(word => /^\p{Ll}/u.test(word) && !CONNECTOR.test(word));
 }
 
+/** "Worked the register nights": more than a name, with or without a full stop. */
+const describesWork = (text: string) => /^\p{Ll}/u.test(text) || text.split(/\s+/).slice(1).some(word => /^\p{Ll}/u.test(word) && !CONNECTOR.test(word));
+
 /** How a header that fits on one line divides its title from its employer, with a single date at its end. */
 function oneLineStyle(text: string): string | null {
   const found = findDateRange(text);
@@ -196,6 +199,8 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
   }
   /** Where the previous content line was placed; continuation lines follow it there. */
   let placement: "header" | "body" | "meta" | "bullet" | null = null;
+  /** The current entry, while it is a job known to be complete in two lines with no dates. */
+  let undatedJob: RawEntry | null = null;
   /** A date range, or in a job list what stands in for one: a note that there is none, or one year where the job above has its own. */
   const opensDated = (text: string): boolean => {
     if (hasDateRange(text)) return true;
@@ -214,6 +219,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       continue;
     }
     const active = current as RawEntry | null;
+    const activeUndated = active !== null && active === (undatedJob as RawEntry | null);
 
     if (line.kind === "heading") {
       if (active && !hasContent(active) && currentHeadingLevel !== null && line.level > currentHeadingLevel) {
@@ -323,8 +329,9 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         // its own explicit range, not narrative for the preceding job.
         start(line);
         placement = "header";
-      } else if (mode === "experience" && placement !== "bullet" && headerHasDate(active) && completeWork(active)) {
-        const work = completeWork(active)!;
+      } else if (mode === "experience" && placement !== "bullet" &&
+          (activeUndated ? active.header.length > 1 : headerHasDate(active) && completeWork(active))) {
+        const work = activeUndated ? { acceptsField: isLocationLike } : completeWork(active)!;
         // A genuine new entry still starts at its own range or a title /
         // employer pair with independent date evidence. A gap on its own is
         // not proof that a short description is another job.
@@ -341,9 +348,10 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         // Title and employer on two lines like the job above, but nobody wrote the dates: something about
         // the job has to follow, or nothing at all.
         const beforeDate = active.header.findIndex(header => hasAnyDate(header.text));
-        const undatedStack = gap && !sentence && beforeDate >= 2 && next?.kind === "text" && next.number === line.number + 1 &&
-          namesJob(text, next.text) && (!afterNext || afterNext.number > next.number + 1 || afterNext.kind === "bullet" ||
-            isProse(afterNext.text) || readsAsSentence(afterNext.text) || isLocationLike(afterNext.text));
+        const nextDate = next ? findDateRange(next.text) : null;
+        const undatedStack = gap && !sentence && (beforeDate >= 1 || activeUndated) && next?.kind === "text" && next.number === line.number + 1 &&
+          namesJob(text, nextDate ? removeDateText(next.text, nextDate) : next.text) && (!afterNext || afterNext.number > next.number + 1 || afterNext.kind === "bullet" ||
+            isProse(afterNext.text) || describesWork(afterNext.text) || isLocationLike(afterNext.text));
         const explicitHeader = !sentence && !isProse(text) && roleScore(text) > 0 &&
           (gap || /[,|]|\s(?:at|@)\s/.test(text));
         // A separated employer may have an intervening store/location or
@@ -362,6 +370,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         }
         if ((!sentence && opensDated(text)) || upcomingDatedPair || nextOwnDate || undatedEmployerPair || undatedStack || explicitHeader || nearbyNewDate) {
           start(line);
+          if (undatedStack && !nextOwnDate && !upcomingDatedPair && !nearbyNewDate) undatedJob = current;
           placement = "header";
         } else if (placement === "header" && work.acceptsField(text)) {
           active.header.push(toEntryLine(line));

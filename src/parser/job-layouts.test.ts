@@ -50,6 +50,16 @@ describe("jobs without dates", () => {
   });
 
   it.each([
+    ["no full stops", "Rialto Inn, Dayton, OH\nOvernight desk\n2016 - 2019\nChecked in late guests\n\nFern Market\nCashier\nWorked the register nights\n", [["Overnight desk", "Rialto Inn"], ["Cashier", "Fern Market"]]],
+    ["title in no list, employer with its place", "Trimmer\nBixby Packing, Dayton, OH\n2016 - 2019\ntrimmed cuts all shift\n\nCleanup crew\nAlder Foods, Dayton, OH\nhosed down the floor\n", [["Trimmer", "Bixby Packing"], ["Cleanup crew", "Alder Foods"]]],
+    ["employers in capitals", "RIALTO INN\nNight Auditor, 2016 - 2019\nChecked in late guests\n\nOAK LODGE\nFront Desk\nChecked guests in and out\n\nFERN MARKET\nCashier, 2011\nRang sales\n", [["Night Auditor", "Rialto INN"], ["Front Desk", "OAK Lodge"], ["Cashier", "Fern Market"]]],
+  ])("separates it with %s", (_name, body, expected) => {
+    const parsed = parse("Employment\n\n" + body);
+    expect(parsed.experience.map(job => [job.role, job.company])).toEqual(expected);
+    expect(parsed.experience.every(job => job.summary)).toBe(true);
+  });
+
+  it.each([
     ["Box maker, Alder Foods (no dates)", "no dates"],
     ["Box maker, Alder Foods (don't remember exact dates)", "don't remember exact dates"],
     ["Box maker\nAlder Foods, dates not available", "dates not available"],
@@ -87,6 +97,7 @@ describe("employers whose name mentions a job or a client", () => {
     ["Towel attendant, Captain Bixby's Resort, 2014 - 2016", "Towel attendant", "Captain Bixby's Resort"],
     ["Alder Staffing (placed at Oak Mills)\nPacker\n2016 - 2019", "Packer", "Alder Staffing (placed at Oak Mills)"],
     ["Picker | Bixby Staffing (client: Rialto Warehouse) | 2019 - 2023", "Picker", "Bixby Staffing (client: Rialto Warehouse)"],
+    ["Driver Depot (Alder Logistics) - Package handler\n2019 - 2021", "Package handler", "Driver Depot (Alder Logistics)"],
     ["Physician's Assistant, Alder Clinic, 2014 - 2016", "Physician's Assistant", "Alder Clinic"],
   ])("%j", (header, role, company) => {
     expect(jobs(`Experience\n\n${header}\n- Helped\n`)[0]!.slice(0, 2)).toEqual([role, company]);

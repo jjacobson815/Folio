@@ -130,6 +130,9 @@ function headerParts(text: string): string[] {
     .filter(part => part && !isLocationLike(part) && !/^[A-Z]{2}$/.test(part));
 }
 
+/** How many things a dated line names besides its dates and place. */
+export const namedParts = (line: SourceLine): number => headerParts(columnText(line)).length;
+
 interface Block {
   /** Content lines up to the next line that is evidently a heading. */
   lines: SourceLine[];
@@ -192,6 +195,21 @@ function schoolEvidence(block: Block): { institution: boolean; degree: boolean }
     institution: top.some(text => looksLikeInstitution(text) || /\b(?:high|elementary|middle|trade|vocational)\b/i.test(text)),
     degree: top.some(isDegree),
   };
+}
+
+const CREDENTIAL_LINE = /\b(?:licen[cs]e[ds]?|certificates?|certifications?|certified|permits?|endorsements?|(?:handler|operator|id|medical|training)['’]?s? card)\b/i;
+
+/** What an unlabelled line below the last job is about, when its own words settle it. */
+export function kindOfLooseLine(line: SourceLine, listed = 3): "education" | "skills" | "certifications" | "languages" | null {
+  if (line.kind !== "text" || isProse(line.text) || EMAIL_RE.test(line.text) || /\p{L}{3}[.!?]\s+\p{Lu}/u.test(line.text)) return null;
+  const { text } = line;
+  if (listsSpokenLanguages([text]) && splitList(text).every(item => wordCount(item) <= 6)) return "languages";
+  if (wordCount(text) <= 14 && isDegree(text) && looksLikeInstitution(text)) return "education";
+  if (wordCount(text) <= 14 && roleScore(text.split(/,/)[0]!) === 0 && (looksLikeInstitution(text) || /\bhigh school\b/i.test(text) ||
+      /^(?:ged|diploma)\b/i.test(text) || isDegree(text) && hasAnyDate(text) && !CREDENTIAL_LINE.test(text))) return "education";
+  if (wordCount(text) <= 14 && (CREDENTIAL_LINE.test(text) || isKnownShortCredentialCode(text) || isDecoratedCredentialCode(text))) return "certifications";
+  const items = itemsOn(line);
+  return items && items.length >= listed ? "skills" : null;
 }
 
 const lineItems = new WeakMap<SourceLine, string[] | null>();

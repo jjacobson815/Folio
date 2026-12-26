@@ -4,6 +4,8 @@ import { parseResume } from "@/parser";
 import { checkoutHref } from "@/lib/folio-checkout";
 
 export const SALES_TITLE = "A portfolio website you can keep.";
+/** Shown with the owner's agreement; name only, no contact details. */
+export const MAKER_LINE = "Folio is made by Jerry Jacobson, an independent developer.";
 export const SALES_DESCRIPTION = "Turn your résumé into a portfolio you can preview for free. Download one standalone HTML file for a one-time price of $19, and host it wherever you choose.";
 
 export function isSalesEnabled(flag: string | undefined): boolean {

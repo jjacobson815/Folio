@@ -72,7 +72,9 @@ export class LicenseAttemptLimiter {
     if (!entry || now >= entry.until) {
       if (!entry && this.clients.size >= this.maxClients) {
         for (const [id, state] of this.clients) if (state.until <= now) this.clients.delete(id);
-        if (this.clients.size >= this.maxClients) return false;
+        // Still full: forget the longest-remembered client rather than turn a newcomer away,
+        // so many addresses cannot lock everyone else out. The overall limit still applies.
+        if (this.clients.size >= this.maxClients) this.clients.delete(this.clients.keys().next().value as string);
       }
       entry = { count: 0, until: now + this.windowMs };
       this.clients.set(client, entry);

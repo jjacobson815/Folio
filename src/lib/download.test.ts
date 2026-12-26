@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { downloadText } from "./download";
+import { downloadBytes, downloadText } from "./download";
 
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -19,5 +19,19 @@ describe("browser file request", () => {
     expect(schedule).toHaveBeenCalledWith(expect.any(Function), 60_000);
     schedule.mock.calls[0]![0]();
     expect(revoke).toHaveBeenCalledWith("blob:synthetic");
+  });
+
+  it("hands over bytes unchanged under the given name and type", async () => {
+    const anchor = { href: "", download: "", click: vi.fn(), remove: vi.fn() };
+    const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:synthetic");
+    vi.stubGlobal("document", { body: { append: vi.fn() }, createElement: () => anchor });
+    vi.stubGlobal("window", { setTimeout: vi.fn() });
+    const bytes = new Uint8Array([0x50, 0x4b, 0x00, 0xff, 0x80, 0x0d, 0x0a]);
+    downloadBytes("example.zip", bytes, "application/zip");
+    const blob = create.mock.calls[0]![0] as Blob;
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(bytes);
+    expect(blob.type).toBe("application/zip");
+    expect(anchor).toMatchObject({ href: "blob:synthetic", download: "example.zip" });
+    expect(anchor.click).toHaveBeenCalledOnce();
   });
 });

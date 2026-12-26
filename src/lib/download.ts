@@ -1,6 +1,17 @@
+import type { FileBytes } from "./zip";
+
 /** Saves text as a file through a temporary object URL. */
 export function downloadText(filename: string, content: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([content], { type }));
+  downloadBlob(filename, new Blob([content], { type }));
+}
+
+/** Saves bytes as they are, for files that aren't text. */
+export function downloadBytes(filename: string, content: FileBytes, type: string): void {
+  downloadBlob(filename, new Blob([content], { type }));
+}
+
+function downloadBlob(filename: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = filename;

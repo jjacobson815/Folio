@@ -260,6 +260,8 @@ const STAGE = /^(?:level|year|stage|phase|part)\s+(?:\d|[IVX]+$|one$|two$|three$
 /** "Orleans BOCES", "Locksmithing Certificate", or "Cascade Farriers Guild Apprenticeship", "Level 2". */
 export function isProviderAndCourse([provider = "", course = "", ...more]: readonly string[]): boolean {
   if (more.length || wordCount(provider) < 2 || !/^\p{Lu}/u.test(provider) || roleScore(provider) || /\bcertific/i.test(provider)) return false;
+  // "Owyhee Craft Center, Certificate"
+  if (/^(?:certificate|diploma)$/i.test(course)) return looksLikeOrganization(provider);
   if (STAGE.test(course)) return /\b(?:apprenticeship|program(?:me)?)$/i.test(provider);
   return !STUDIED.test(provider.replace(/\s(?:training|workshop)$/i, "")) && wordCount(course) >= 2 && STUDIED.test(course) && !isKnownShortCredentialCode(course.split(/\s/)[0]!);
 }

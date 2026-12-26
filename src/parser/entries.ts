@@ -5,7 +5,7 @@ import { isDegree, looksLikeInstitution, type JobReading } from "./interpret";
 import { namesJob } from "./job-pattern";
 import { isContentLine, type SourceLine } from "./lines";
 import { splitParts } from "./organizations";
-import { roleScore } from "./roles";
+import { endsLikeTitle, roleScore } from "./roles";
 import { extractBareUrls, wordCount, type InlineLink } from "./text";
 
 export interface EntryLine {
@@ -85,6 +85,32 @@ function sameLineUndated(above: string, text: string): boolean {
   const last = text.slice(divider.index + divider[0].length).split(/\s*\|\s*/).at(-1)!.trim();
   const first = text.slice(0, divider.index).trim();
   return /^\p{Lu}/u.test(last) && namesJob(first, last);
+}
+
+/** The cells of a line set in columns, without the one that holds its dates. */
+function namedCells(line: Pick<EntryLine, "raw" | "text">): string[] {
+  const cells = (line.raw ?? "").trim().split(/ {3,}|\t+/);
+  return cells.length < 2 ? [] : cells.filter(cell => !hasAnyDate(cell));
+}
+
+/** "Snow Shoveler    Alpine Roof Crew" below a job written "Lift Operator    Powder Resort    2023 - Present": the same row without its dates. */
+function sameRowUndated(above: EntryLine, line: SourceLine): boolean {
+  const cells = namedCells(line);
+  return cells.length >= 2 && !hasAnyDate(line.text) && !line.links.length && cells.length === namedCells(above).length &&
+    cells.every(cell => /^\p{Lu}/u.test(cell) && !/[\d.!?:]/.test(cell) && wordCount(cell) <= 6 && !describesWork(cell)) &&
+    (namesJob(cells[0]!, cells[1]!) || endsLikeTitle(cells[0]!) || endsLikeTitle(cells[1]!));
+}
+
+/** How many lines from here on are whole sentences set in by the same little space, one to a line, with nothing signed below them. */
+function indentedSentences(lines: readonly SourceLine[], from: number, margin: number): number {
+  const { indent } = lines[from]!;
+  let end = from;
+  while (indent > margin && lines[end]?.kind === "text" && lines[end]!.indent === indent) {
+    const { text } = lines[end]!;
+    if (!/^\p{Lu}.*[\p{Ll}\d)%][.!]$/u.test(text) || wordCount(text) < 4 || !describesWork(text) || INNER_SENTENCE.test(text) || hasDateRange(text)) return 0;
+    end++;
+  }
+  return lines.slice(end).find(isContentLine)?.kind === "bullet" ? 0 : end - from;
 }
 
 /** What a header line is made of, in order: "L|D" for "Salem, OR | 2019 - 2021", "at" for "Usher at Orpheum Hall". */
@@ -186,6 +212,9 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
   let entryIndent = 0;
   /** True while bullets without a printed marker are being collected. */
   let glyphlessRun = false;
+
+  /** The first line below a run of duties that lost their signs and kept their indent. */
+  let signlessEnd = 0;
 
   /** True when the active entry's title came from a top-level bullet ("- **Nebula** — …"). */
   let startedByBullet = false;
@@ -374,6 +403,11 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       const glyphless = mode === "experience" && !!active && headerHasDate(active) && !gap &&
         !meta && !headerEvidence && action(text) && (line.indent >= 2 || placement === "bullet" || anotherAction());
 
+      if (mode === "experience" && active && !gap && placement === "header" && headerHasDate(active) && !hasContent(active)) {
+        const run = indentedSentences(lines, index, entryIndent);
+        if (run >= 2) signlessEnd = index + run;
+      }
+
       const lead = active?.header[0];
       if (!active) {
         start(line);
@@ -404,7 +438,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
           (opensDated(text, line) || nextDatedHeader) && !sentence) {
         start(line);
         placement = "header";
-      } else if (glyphless || (glyphlessRun && !gap && placement === "bullet" && sentence && !isContinuation(line))) {
+      } else if (glyphless || index < signlessEnd || (glyphlessRun && !gap && placement === "bullet" && sentence && !isContinuation(line))) {
         active.bullets.push(toEntryLine(line));
         placement = "bullet";
         glyphlessRun = true;
@@ -445,6 +479,8 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
             isProse(afterNext.text) || describesWork(afterNext.text) || isLocationLike(afterNext.text));
         const undatedLine = gap && !sentence && active.header.length === 1 && next !== null && next.number === line.number + 1 &&
           !hasAnyDate(next.text) && sameLineUndated(active.header[0]!.text, text);
+        const undatedRow = gap && active.header.length === 1 && hasContent(active) && next !== null && next.number === line.number + 1 &&
+          !hasAnyDate(next.text) && describesWork(next.text) && sameRowUndated(active.header[0]!, line);
         const explicitHeader = !sentence && !isProse(text) && roleScore(text) > 0 &&
           (gap || /[,|]|\s(?:at|@)\s/.test(text));
         // A separated employer may have an intervening store/location or
@@ -461,11 +497,11 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
             if (hasDateRange(candidate.text)) { nearbyNewDate = true; break; }
           }
         }
-        if ((!sentence && opensDated(text, line)) || repeatsStack(index) || repeatsShape(index) || undatedLine || upcomingDatedPair || nextOwnDate || undatedEmployerPair || undatedStack || explicitHeader || nearbyNewDate) {
+        if ((!sentence && opensDated(text, line)) || repeatsStack(index) || repeatsShape(index) || undatedLine || undatedRow || upcomingDatedPair || nextOwnDate || undatedEmployerPair || undatedStack || explicitHeader || nearbyNewDate) {
           start(line);
-          if ((undatedStack || undatedLine) && !nextOwnDate && !upcomingDatedPair && !nearbyNewDate) {
+          if (undatedRow || (undatedStack || undatedLine) && !nextOwnDate && !upcomingDatedPair && !nearbyNewDate) {
             undatedJob = current;
-            undatedLines = undatedLine ? 1 : 2;
+            undatedLines = undatedLine || undatedRow ? 1 : 2;
           }
           placement = "header";
         } else if (placement === "header" && work.acceptsField(text)) {

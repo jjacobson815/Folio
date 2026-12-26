@@ -1,0 +1,18 @@
+Sonia Kowalczyk | Skills
+sonia.kowalczyk@example.com | Playwright, TypeScript, Postman
+312-555-0140 | Oak Park, IL | GitHub Actions, Jira, SQL
+|
+Summary | Education
+QA automation engineer writing Playwright end-to-end | University of Illinois Chicago
+suites, API regres- | B.S. in Computer Science, 2021
+sion checks, and CI release gates. |
+|
+Experience |
+QA Automation Engineer	Lakefront FinTechMarch 2023 - Present
+v Maintain 180 Playwright TypeScript tests running on every GitHub Actions pull request.
+v Built API contract checks in Postman and cut flaky checkout fail-
+ures by 40%.
+
+Manual QA Tester	Midwest Retail Systems2021-2023
+v Executed regression test plans for POS web apps and filed repro-
+ducible Jira bug reports.

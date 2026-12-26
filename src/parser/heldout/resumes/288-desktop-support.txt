@@ -1,0 +1,33 @@
+Brandon Cho
+brandon.cho@example.com | 919-555-0176 | Cary, NC
+
+Summary
+Desktop support specialist experienced with Mac/Windows fleets, Jamf Pro, conference room AV, and Jira Service Management.
+
+Experience
+Desktop Support Specialist at Triangle BioPharma
+Durham, NC | March 2023 - Present
+- Support 320 hybrid employees across Windows 11 and macOS laptops using Jamf Pro and SCCM.
+- Maintain Zoom Room hardware across 14 conference rooms and run onboarding tech orientations.
+
+IT Field Technician at Wake Regional Clinics
+Raleigh, NC | 2021-2023
+- Traveled between six outpatient clinics replacing barcode scanners, label printers, and thin clients.
+
+Repair Technician at Geek Squad
+Cary, NC | 2019-2021
+- Diagnosed hardware failures, cloned failing drives, and removed malware from customer PCs.
+
+Electronics Sales Associate at Best Buy
+Cary, NC | 2018-2019
+- Advised shoppers on laptops, mesh routers, and monitor cables.
+
+Computer Lab Aide at Wake Tech
+Raleigh, NC | 2017-2018
+- Helped students reset campus logins and refilled laser printer paper trays.
+
+Education
+Wake Technical Community College - A.A.S. in IT Support, 2019
+
+Skills
+Windows 11, macOS, Jamf Pro, SCCM, Jira Service Management, Zoom Rooms, PowerShell

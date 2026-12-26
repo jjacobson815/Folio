@@ -35,6 +35,8 @@ export interface HeaderSlots {
   slots: HeaderSlot[];
   /** Every place in the header, in order, including ones no slot owns. */
   places: string[];
+  /** "Cook for Ridgeline": one phrase that could be a title and employer, if the section's other jobs are. */
+  maybe?: HeaderSlots;
 }
 
 export interface JobArrangement {
@@ -112,17 +114,55 @@ function readPart(part: string): Piece[] {
   return result;
 }
 
+/** Organisations by their last word, beyond the business endings; words that also name a duty or a territory are left out. */
+const ORGANIZATION_NOUN = /\b(?:(?:school|water|fire|transit|parks?|hospital|library|utility)\s+district|authority|council|county|church|temple|parish|ministr(?:y|ies)|association|society|league|commission|bureau|trust|academy|family|hotel|inn|restaurant|farms?|contractors|builders|industries|enterprises|brothers)$/i;
+const PUBLIC_BODY = /^(?:city|county|town|village|state|port|university|bank)\s+of\s+\p{Lu}/iu;
+/** "Middle School" says what kind, not which one. */
+const KIND_OF_SCHOOL = /^(?:(?:high|middle|elementary|primary|secondary|grade|public|private|local|law|medical|nursing)\s+)+(?:schools?|college|academy)$/i;
+/** "Center for Family Services" is one name. */
+const FOR_NAME = /\b(?:cent(?:er|re)|institute|foundation|hospital|school|college|academy|partnership|coalition|alliance|association|society|council|fund|league|campaign|committee|network|trust|company|group|citizens|friends)$/i;
+
+function namesOrganization(value: string): boolean {
+  const name = value.replace(/^the\s+/i, "");
+  return !KIND_OF_SCHOOL.test(name) &&
+    (wordEvidence(name).employer.shape >= 1.5 || PUBLIC_BODY.test(name) || wordCount(name) > 1 && ORGANIZATION_NOUN.test(name));
+}
+
+type Pair = [title: string, employer: string];
+
 /** "Dog Walker at Paws Inn": the words say which side is which, whatever the occupation. */
-function splitAt(value: string): [string, string] | null {
+function splitAt(value: string): Pair | null {
   const at = /^(.+?)\s+(?:at|@)\s+(.+)$/i.exec(value);
-  if (at && wordCount(at[1]!) <= 7 && /^[\p{Lu}\d]|^the\s/u.test(at[2]!) && !/^(?:home|large|risk|sea)\b/i.test(at[2]!)) return [at[1]!, at[2]!];
-  // "for" also joins a title to its duties, so its right side must look like an organisation.
-  const forWhom = /^(.+?)\s+for\s+(.+)$/i.exec(value);
-  return forWhom && wordCount(forWhom[1]!) <= 7 && wordEvidence(forWhom[2]!).employer.shape >= 1.5 ? [forWhom[1]!, forWhom[2]!] : null;
+  return at && wordCount(at[1]!) <= 7 && /^[\p{Lu}\d]|^the\s/u.test(at[2]!) && !/^(?:home|large|risk|sea)\b/i.test(at[2]!) ? [at[1]!, at[2]!] : null;
+}
+
+/**
+ * "Bus Driver for Trail School District". "For" also joins a title to its duties ("Director for Operations")
+ * and stands inside names ("Habitat for Humanity"), so one header is only `sure` when the right side has the
+ * shape of an organisation and the left side could be a title. The other jobs may settle the rest.
+ */
+function splitFor(value: string): { pair: Pair; sure: boolean } | null {
+  const match = /^(.+?)\s+for\s+(.+)$/i.exec(value);
+  if (!match) return null;
+  const [, title, rest] = match as unknown as [string, string, string];
+  if (wordCount(title) > 7 || title.includes(",") || FOR_NAME.test(title)) return null;
+  const [employer = "", ...more] = rest.split(/\s*,\s+/).filter(piece => !LEGAL_SUFFIX.test(piece));
+  const organization = namesOrganization(employer) || !more.length && namesOrganization(rest);
+  // "Advocate for Children, County Court": the comma divides title from employer.
+  if (more.length && (!organization || more.some(namesOrganization))) return null;
+  if (!organization && !/^(?:the\s+)?[\p{Lu}\d]/u.test(employer)) return null;
+  const evidence = wordEvidence(title).title;
+  return { pair: [title, rest], sure: organization && (wordCount(title) > 1 || evidence.shape + evidence.form > 0) };
+}
+
+/** The title and employer that one phrase names, when its words alone settle it. */
+function splitPhrase(value: string): Pair | null {
+  const forWhom = splitFor(value);
+  return splitAt(value) ?? (forWhom?.sure ? forWhom.pair : null);
 }
 
 /** A single comma may divide title from employer; a legal suffix belongs to the name before it. */
-function splitList(value: string): [string, string] | null {
+function splitList(value: string): Pair | null {
   const pieces: string[] = [];
   for (const piece of value.split(/\s*,\s+/)) {
     if (pieces.length && LEGAL_SUFFIX.test(piece)) pieces[pieces.length - 1] += ", " + piece;
@@ -163,12 +203,14 @@ export function readHeaderSlots(lines: readonly (readonly string[])[]): HeaderSl
   });
   // "Baker at Hill Bakery" names both, even with an employer or detail line beside it.
   const named = slots.length > 1 ? slots.findIndex((slot, index) => {
-    const pair = splitAt(slot.value);
-    return pair && (index === 0 || slots.some((other) => other.value === pair[1]));
+    const pair = splitPhrase(slot.value);
+    if (!pair || index > 0 && !slots.some((other) => other.value === pair[1])) return false;
+    // "Coordinator for Health Services | Alder Group": the other part is the employer.
+    return Boolean(splitAt(slot.value)) || !slots.some((other) => other !== slot && other.value !== pair[1] && namesOrganization(other.value));
   }) : -1;
   if (named >= 0) {
     const slot = slots[named]!;
-    const [title, employer] = splitAt(slot.value)!;
+    const [title, employer] = splitPhrase(slot.value)!;
     return { places, slots: [
       { ...slot, value: title, place: null },
       { ...slot, value: employer, separator: "at" },
@@ -177,17 +219,20 @@ export function readHeaderSlots(lines: readonly (readonly string[])[]): HeaderSl
   }
   // Commas and "at" are only dividers when nothing else in the header separates the two.
   const only = slots.length === 1 ? slots[0]! : null;
-  const at = only && splitAt(only.value);
-  const pair = only && (at || splitList(only.value));
-  if (only && pair) {
+  const at = only && splitPhrase(only.value);
+  const listed = only && splitList(only.value);
+  const divide = (only: HeaderSlot, pair: Pair, separator: SlotSeparator): HeaderSlots => {
     // In a list the place follows the employer; after a divider it could describe the whole job.
     const place = only.place && { ...only.place, link: only.place.link === "listed" ? "between" as const : "trailing" as const };
     return { places, slots: [
       { ...only, value: pair[0].trim(), place: null },
-      { ...only, value: pair[1].trim(), index: only.index + 1, separator: at ? "at" : "list", place },
+      { ...only, value: pair[1].trim(), index: only.index + 1, separator, place },
     ] };
-  }
-  return { slots, places };
+  };
+  if (only && at) return divide(only, at, "at");
+  if (only && listed) return divide(only, listed, "list");
+  const maybe = only && splitFor(only.value);
+  return maybe ? { slots, places, maybe: divide(only, maybe.pair, "at") } : { slots, places };
 }
 
 interface Evidence {
@@ -359,8 +404,16 @@ function decideGroup(jobs: readonly { header: HeaderSlots; current: JobHeader["c
 /** Decides every job of one experience section, in order. */
 export function decideJobPatterns(jobs: readonly JobHeader[]): JobPatternDecision[] {
   const decisions: JobPatternDecision[] = jobs.map(() => KEEP);
+  // When the other jobs all say "title at employer" or "title for employer", an unsettled one most likely does too.
+  const phrases = jobs.filter(({ header }) => header?.slots[1]?.separator === "at").length;
+  const open = jobs.filter(({ header }) => header?.maybe).length;
+  const alike = open > 0 && phrases >= open && phrases + open === jobs.length;
   const groups = new Map<string, number[]>();
   jobs.forEach(({ header }, index) => {
+    if (header?.maybe) {
+      decisions[index] = { arrangement: alike ? arrange(header.maybe, 0, 1) : null, unsure: true };
+      return;
+    }
     // One part has nothing to choose between; five or more is not a header this can read.
     if (!header || header.slots.length < 2 || header.slots.length > 4) return;
     const key = shapeKey(header);

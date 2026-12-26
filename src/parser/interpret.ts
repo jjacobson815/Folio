@@ -1,6 +1,6 @@
 import { isEmployerLocationLike, isLocationLike, US_STATE_NAMES } from "./contact";
 import { findDateRange, removeDateText, type DateMatch } from "./dates";
-import { datedRoleColumn, explodeBulletEntries, groupEntries, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
+import { datedRoleColumn, explodeBulletEntries, groupEntries, isProse, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
 import { decideJobPatterns, readHeaderSlots, type JobHeader } from "./job-pattern";
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, type SourceLine } from "./lines";
 import { COMPANY_HINTS, companyScore, employmentTypeOf, looksLikeOrganization, peelQualifier, splitParts } from "./organizations";
@@ -426,7 +426,7 @@ export function interpretProject(entry: RawEntry): Draft<Project> {
 }
 
 const DEGREE_RE =
-  /(?<![A-Za-z])(?:ph\.?\s?d\.?|doctor(?:ate)?(?:\s+of\s+[a-z]+)?|master(?:'s)?(?:\s+of\s+(?:business\s+)?[a-z]+)?|bachelor(?:'s)?(?:\s+of\s+[a-z]+(?:\s+arts)?)?|associate(?:'s)?(?:\s+(?:of|in)\s+[a-z]+)?|m\.?b\.?a\.?|b\.?\s?sc\.?|m\.?\s?sc\.?|b\.?\s?eng\.?|m\.?\s?eng\.?|b\.?\s?tech\.?|m\.?\s?tech\.?|b\.?\s?[as]\.|m\.?\s?[as]\.|b\.?f\.?a\.?|m\.?f\.?a\.?|b\.?b\.?a\.?|m\.?ed\.|j\.?d\.?|ll\.?[bm]\.?|high school diploma|diploma|certificate|ged|bootcamp|nanodegree)(?![A-Za-z])/i;
+  /(?<![A-Za-z])(?:ph\.?\s?d\.?|doctor(?:ate)?(?:\s+of\s+[a-z]+)?|master(?:'s)?(?:\s+of\s+(?:business\s+)?[a-z]+)?|bachelor(?:'s)?(?:\s+of\s+[a-z]+(?:\s+arts)?)?|associate(?:'s)?(?:\s+(?:of|in)\s+[a-z]+)?|a\.\s?(?:a\.(?:\s?[sbt]\.)?|s\.|d\.\s?n\.)|m\.?b\.?a\.?|b\.?\s?sc\.?|m\.?\s?sc\.?|b\.?\s?eng\.?|m\.?\s?eng\.?|b\.?\s?tech\.?|m\.?\s?tech\.?|b\.?\s?[as]\.|m\.?\s?[as]\.|b\.?f\.?a\.?|m\.?f\.?a\.?|b\.?b\.?a\.?|m\.?ed\.|j\.?d\.?|ll\.?[bm]\.?|high school diploma|diploma|certificate|ged|bootcamp|nanodegree)(?![A-Za-z])/i;
 /** Bare abbreviations are matched case-sensitively so words like "be" or "me" never count as degrees. */
 const DEGREE_ABBREVIATION_RE = /(?<![A-Za-z])(?:BS|BA|MS|MA|BE|ME|BSc|MSc|BEng|MEng|MBA|PhD|BFA|MFA|BBA|BSN|ADN|MSN|DNP|AA|AAS|AAB|DPT|MOT|MSW|BSEd|BM|MLIS)(?![A-Za-z])/;
 
@@ -457,6 +457,47 @@ function splitDegree(value: string): { degree: string; field: string | null } {
   return { degree: value.trim(), field: null };
 }
 
+/** Keeps "Duluth, MN" together when a comma list is divided. */
+function joinPlaces(columns: readonly string[]): string[] {
+  const joined: string[] = [];
+  for (const column of columns) {
+    const last = joined.at(-1);
+    if (last && !looksLikeInstitution(last) && /^[A-Z]{2}$/.test(column) && isLocationLike(`${last}, ${column}`)) joined[joined.length - 1] = `${last}, ${column}`;
+    else joined.push(column);
+  }
+  return joined;
+}
+
+/** Everyday words for something studied, and the endings of most subjects. */
+const PROGRAM_RE = /\b(?:programs?|programme|course(?:s|work)?|class(?:es)?|stud(?:y|ies)|training|apprenticeship|licen[cs]es?|certifications?|credits?|credential|major(?:ed)?|minor|arts|sciences?|technology|management|administration)\b|(?:olog(?:y|ist)|ics|ment|[ts]ion|istry|onomy|ography)$/i;
+
+/**
+ * Whether a comma list naming one institution also names what was studied there. "University of California,
+ * Berkeley" and "Ohio State University, College of Nursing" are names with a comma, so they stay whole.
+ */
+function namesProgram(columns: readonly string[]): boolean {
+  const at = columns.findIndex(looksLikeInstitution);
+  if (columns.filter(looksLikeInstitution).length !== 1) return false;
+  const university = /\buniversit/i.test(columns[at]!);
+  return columns.some((column, index) => index !== at && !isLocationLike(column) &&
+    (index < at || PROGRAM_RE.test(column) || /^[ABM]\.(?:[A-Z][a-z]?\.)+/.test(column) || /^\p{Ll}/u.test(column) || !university && /\p{L}{3}ing$/u.test(column)));
+}
+
+/** A card, licence or code that an education or training section lists without any school. */
+export function isCredentialEntry(entry: RawEntry, sectionTitle: string): boolean {
+  if (entry.body.length || entry.bullets.length) return false;
+  const { texts } = extractPeriod(entry.header);
+  const text = trimDecorations(texts[0] ?? "");
+  if (!text || texts.length > 1 || looksLikeInstitution(text) || isProse(text)) return false;
+  if (isKnownShortCredentialCode(text)) return true;
+  // "GED" and "MBA" are schooling, and under "Education" other initials can be a school's.
+  if (isDegree(text.replace(/\bcertificates?\b/gi, ""))) return false;
+  if (isShortCredentialCode(text) || isDecoratedCredentialCode(text)) return !/educat|school|academic|degree/i.test(sectionTitle);
+  return !/\b(?:program(?:me)?s?|course(?:s|work)?|class(?:es)|diploma)\b/i.test(text) &&
+    (/\b(?:licen[cs]e[ds]?|certificates?|certifications?|certified|permits?|endorsements?)\b/i.test(text) ||
+      text.split(/\s*[,(|]\s*|\s+[-–—]\s+/).some(piece => /\bcards?\)?$/i.test(piece)));
+}
+
 export function interpretEducation(entry: RawEntry): Draft<Education> {
   const { period: found, texts } = extractPeriod(entry.header, true);
   // A single date on an education entry is almost always the graduation date.
@@ -480,19 +521,18 @@ export function interpretEducation(entry: RawEntry): Draft<Education> {
         candidates.push(...(tail[1] ?? "").split(/,\s+/));
         continue;
       }
-      const hasDegree = isDegree(part);
-      const hasInstitution = looksLikeInstitution(part);
       // "B.S. Computer Science, Stanford University" → split the degree from the institution.
-      if (hasDegree && hasInstitution && part.includes(",")) {
-        const columns = part.split(/,\s+/);
+      if (part.includes(",") && looksLikeInstitution(part)) {
+        const columns = joinPlaces(part.split(/,\s+/));
         // A bare degree, a field, and a separately named institution are
         // explicit columns. "School Counseling" is a field here, not a school.
-        if (columns.length === 3 && degreeMatch(columns[0]!)?.[0] === columns[0] &&
+        if (isDegree(part) && columns.length === 3 && degreeMatch(columns[0]!)?.[0] === columns[0] &&
             looksLikeInstitution(columns[2]!) && !isLocationLike(columns[1]!)) {
           const qualification = columns.slice(0, 2).join(", ");
           explicitDegreeFields.add(qualification);
           candidates.push(qualification, columns[2]!);
-        } else candidates.push(...columns);
+        } else if (isDegree(part) || namesProgram(columns)) candidates.push(...columns);
+        else candidates.push(part);
       } else candidates.push(part);
     }
   }

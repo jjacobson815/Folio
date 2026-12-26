@@ -3,6 +3,7 @@ import { parseDateToken } from "./dates";
 import { META_LINE_RE } from "./entries";
 import { interpretEntrySection, interpretExperience } from "./interpret";
 import { tokenize, isContentLine } from "./lines";
+import { omitReferenceLines } from "./references";
 import { segment } from "./segment";
 import { normalizeSource, smartCase } from "./text";
 import type { FormatPreference, ParseResult, WorkExperience } from "./types";
@@ -42,7 +43,7 @@ export function findJobEdits(source: string, result: ParseResult): JobEdit[] {
   if (result.format === "json" || result.detected.format === "json") return [];
   const lines = tokenize(normalizeSource(source));
   const physicalLines = lineParts(source);
-  const outline = segment(lines);
+  const outline = segment(omitReferenceLines(lines).lines);
   if (outline.inferred) return [];
   const entries = outline.sections.filter(s => s.kind === "experience").flatMap(section =>
     interpretEntrySection(section, "experience").map(entry => ({ section, entry })));

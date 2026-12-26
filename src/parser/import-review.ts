@@ -1,6 +1,7 @@
 import { findDateRange } from "./dates";
 import { interpretEntrySection, interpretExperience } from "./interpret";
 import { isContentLine, tokenize } from "./lines";
+import { omitReferenceLines } from "./references";
 import { segment } from "./segment";
 import { normalizeSource } from "./text";
 import type { Diagnostic, ParseResult } from "./types";
@@ -31,7 +32,7 @@ export function reviewImportedResume(result: ParseResult, source: string): Diagn
   if (result.isEmpty || !source.trim()) return [];
   const lines = tokenize(normalizeSource(source));
   const firstLine = lines.find(isContentLine)?.number ?? 1;
-  const outline = result.format === "json" ? null : segment(lines);
+  const outline = result.format === "json" ? null : segment(omitReferenceLines(lines).lines);
   const workSections = outline?.sections.filter(section => section.kind === "experience") ?? [];
   const skillSections = outline?.sections.filter(section => section.kind === "skills") ?? [];
   // Match the same entry order/filter as the structured parser. JSON uses textual field anchors instead.

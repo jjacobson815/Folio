@@ -161,7 +161,7 @@ function editDistance(a: string, b: string): number {
 }
 
 /** Same word with a typing slip: one edit from five letters, two from eight, or two swapped letters from four. */
-function isMisspelling(written: string, word: string): boolean {
+export function isMisspelling(written: string, word: string): boolean {
   if (written === word) return true;
   // Singular and plural are both words, not slips.
   if (written + "s" === word || word + "s" === written) return false;

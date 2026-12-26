@@ -2,6 +2,7 @@ import { parseResume } from "./index";
 import { parseDateToken } from "./dates";
 import { findJobEdits, jobFields, type JobFields, type JobEditResult } from "./job-edit";
 import { tokenize } from "./lines";
+import { omitReferenceLines } from "./references";
 import { segment } from "./segment";
 import { normalizeSource } from "./text";
 import type { FormatPreference, WorkExperience } from "./types";
@@ -25,7 +26,7 @@ export function addJob(source: string, preference: FormatPreference, fields: Job
   const eol = source.match(/\r\n|\r|\n/)?.[0] ?? "\n";
   const header = [requested.role, requested.company, requested.location, [requested.start, requested.end].filter(Boolean).join(" – ")].filter(Boolean).join(" | ");
   const edits = findJobEdits(source, before);
-  const outline = segment(tokenize(normalizeSource(source)));
+  const outline = segment(omitReferenceLines(tokenize(normalizeSource(source))).lines);
   const jobs = before.resume.experience;
   let candidate: string;
   let index = 0;

@@ -133,7 +133,8 @@ footer .contact-list li a { background:var(--card); box-shadow:3px 3px 0 var(--r
 `;
 
 const GLASS_CSS = `
-body { background-image:radial-gradient(ellipse at 20% 0%,#252046 0,transparent 42%),radial-gradient(ellipse at 80% 20%,#102e3a 0,transparent 45%); background-attachment:fixed; }
+body { background-image:radial-gradient(ellipse at 20% 0%,#252046 0,transparent 42%),radial-gradient(ellipse at 80% 20%,#102e3a 0,transparent 45%); }
+@media (prefers-reduced-motion: no-preference) { body { background-attachment:fixed; } }
 nav { border-bottom:1px solid var(--rule); }
 .hero-spotlight { text-align:center; }
 .hero-spotlight .eyebrow { display:inline-block; padding:.3rem .8rem; border:1px solid var(--rule); border-radius:999px; background:var(--card); color:var(--ink); }

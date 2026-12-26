@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { POLICY_LINKS } from "@/app/folio/policy-content";
 import sharedPicture from "@/app/folio/design-previews/classic.webp";
 import { Button } from "@/components/ui/button";
+import { MAIN_CONTENT_ID, SkipLink } from "@/components/ui/skip-link";
 import { isGuidesEnabled } from "@/lib/folio-guides";
 import {
   HOW_IT_WORKS_CONTENT,
@@ -131,7 +132,8 @@ export default function HowItWorksPage() {
   const { h1, intro, steps, free, paid, answers } = HOW_IT_WORKS_CONTENT;
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
+      <SkipLink />
       <div className="mx-auto w-full max-w-5xl px-4 sm:px-8">
         <header className="flex items-center justify-between border-b py-5">
           <Link
@@ -145,52 +147,52 @@ export default function HowItWorksPage() {
             Back to Folio
           </Link>
         </header>
+        <main id={MAIN_CONTENT_ID} tabIndex={-1} className="outline-none">
+          <section className="py-10 text-center sm:py-14">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">How Folio works</p>
+            <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">{h1}</h1>
+            <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">{intro}</p>
+            <div className="mt-6"><TryButton /></div>
+          </section>
 
-        <section className="py-10 text-center sm:py-14">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">How Folio works</p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">{h1}</h1>
-          <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">{intro}</p>
-          <div className="mt-6"><TryButton /></div>
-        </section>
-
-        <ol className="grid gap-5 md:grid-cols-2">
-          {steps.map((step, index) => (
-            <Step key={step.id} step={step} number={index + 1} />
-          ))}
-        </ol>
-
-        <section aria-label="What is free and what costs money" className="mt-12 grid gap-5 md:grid-cols-2">
-          <PriceCard price="Free" note="to try" items={free} />
-          <PriceCard price="$19" note="once, to download" items={paid} />
-        </section>
-
-        <section aria-labelledby="questions-title" className="mt-12">
-          <h2 id="questions-title" className="text-2xl font-semibold tracking-tight">Good to know</h2>
-          <div className="mt-5 divide-y rounded-2xl border bg-card">
-            {answers.map((answer) => (
-              <Answer key={answer.question} answer={answer} />
+          <ol className="grid gap-5 md:grid-cols-2">
+            {steps.map((step, index) => (
+              <Step key={step.id} step={step} number={index + 1} />
             ))}
-          </div>
-        </section>
+          </ol>
 
-        <section className="py-12 text-center">
-          <h2 className="text-2xl font-semibold tracking-tight">See yours now</h2>
-          <div className="mt-5"><TryButton /></div>
-        </section>
+          <section aria-label="What is free and what costs money" className="mt-12 grid gap-5 md:grid-cols-2">
+            <PriceCard price="Free" note="to try" items={free} />
+            <PriceCard price="$19" note="once, to download" items={paid} />
+          </section>
 
+          <section aria-labelledby="questions-title" className="mt-12">
+            <h2 id="questions-title" className="text-2xl font-semibold tracking-tight">Good to know</h2>
+            <div className="mt-5 divide-y rounded-2xl border bg-card">
+              {answers.map((answer) => (
+                <Answer key={answer.question} answer={answer} />
+              ))}
+            </div>
+          </section>
+
+          <section className="py-12 text-center">
+            <h2 className="text-2xl font-semibold tracking-tight">See yours now</h2>
+            <div className="mt-5"><TryButton /></div>
+          </section>
+        </main>
         <footer className="flex flex-wrap items-center justify-between gap-4 border-t py-8 text-sm text-muted-foreground">
-          <Link href="/" className="underline underline-offset-4">
+          <Link href="/" className="underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">
             Back to Folio
           </Link>
           <div className="flex flex-wrap items-center gap-4">
             {POLICY_LINKS.map(({ href, label }) => (
-              <Link key={href} href={href} className="underline underline-offset-4">
+              <Link key={href} href={href} className="underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">
                 {label}
               </Link>
             ))}
           </div>
         </footer>
       </div>
-    </main>
+    </div>
   );
 }

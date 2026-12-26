@@ -7,10 +7,10 @@ import { cn } from "@/lib/utils";
 
 /** Shared with AlertDialog so both kinds of modal look identical. */
 export const OVERLAY_CLASS =
-  "fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] transition-opacity duration-200 starting:opacity-0";
+  "fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none";
 export const MODAL_CLASS = cn(
   "fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border bg-popover p-5 text-popover-foreground shadow-2xl outline-none",
-  "transition-[opacity,scale] duration-200 ease-out-expo starting:scale-95 starting:opacity-0",
+  "transition-[opacity,scale] duration-200 ease-out-expo starting:scale-95 starting:opacity-0 motion-reduce:transition-none",
 );
 
 export const Dialog = DialogPrimitive.Root;

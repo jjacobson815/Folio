@@ -86,7 +86,7 @@ function ImportErrorBanner({ state }: { state: ImportState }) {
   const [dismissedAt, setDismissedAt] = useState(0);
   if (state.status !== "error" || state.at === dismissedAt) return null;
   return (
-    <div role="alert" className="flex min-h-10 items-center gap-2 border-b bg-destructive/[0.07] px-3 py-2 text-xs text-destructive transition-opacity duration-300 starting:opacity-0 sm:px-4">
+    <div role="alert" className="flex min-h-10 items-center gap-2 border-b bg-destructive/[0.07] px-3 py-2 text-xs text-destructive transition-opacity duration-300 starting:opacity-0 motion-reduce:transition-none sm:px-4">
       <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" />
       <span className="min-w-0 flex-1 break-words leading-relaxed">{state.message} {state.message && !/paste|upload|unlock|save it as/i.test(state.message) ? "Try another file or paste the résumé text here." : null}</span>
       <button type="button" onClick={() => setDismissedAt(state.at)} aria-label="Dismiss" className="rounded-md p-1 hover:bg-destructive/10">
@@ -211,13 +211,13 @@ export function StatusBar({ result, pending = null, importState, importReview, o
           {blank ? null : suggestions.length ? (
             <span className="tabular-nums">{plural(suggestions.length, "optional improvement")}</span>
           ) : problems.length ? null : <span>Nothing to improve</span>}
-          <svg viewBox="0 0 12 12" aria-hidden="true" className={cn("size-3 transition-transform duration-300", open && "rotate-180")}>
+          <svg viewBox="0 0 12 12" aria-hidden="true" className={cn("size-3 transition-transform duration-300 motion-reduce:transition-none", open && "rotate-180")}>
             <path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </span>
       </button>
 
-      <div id="parse-report" inert={!open} aria-hidden={!open} className={cn("grid transition-[grid-template-rows] duration-300 ease-out-expo", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+      <div id="parse-report" inert={!open} aria-hidden={!open} className={cn("grid transition-[grid-template-rows] duration-300 ease-out-expo motion-reduce:transition-none", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
         <div className="min-h-0 overflow-hidden">
           <div className="relative max-h-[min(15rem,30dvh)] space-y-4 overflow-y-auto px-3 pt-1 pb-4 text-xs scrollbar-thin sm:px-4">
             <section>

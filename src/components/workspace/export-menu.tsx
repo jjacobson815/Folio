@@ -24,6 +24,8 @@ import { documentLabel } from "@/storage/documents";
 import { usePortfolioStore } from "@/store/portfolio-store";
 
 type Feedback = "copied" | "downloaded" | "failed" | null;
+/** "key": the entered key is at fault. "failure": something else stopped the action. "info": neither. */
+type NoticeKind = "key" | "failure" | "info";
 
 const SITE_EXPORT_ENABLED = process.env.NEXT_PUBLIC_FOLIO_SITE_EXPORT === "true";
 const CHECKOUT_HREF = checkoutHref(process.env.NEXT_PUBLIC_FOLIO_CHECKOUT_URL);
@@ -38,6 +40,16 @@ export const JSON_RESUME_LIMITATION = "JSON Resume may omit custom sections and 
 
 function serialize(result: ParseResult): string {
   return `${JSON.stringify(toJsonResume(result.resume), null, 2)}\n`;
+}
+
+/** Both live regions stay mounted so that whichever receives text is announced. */
+function LicenseNotice({ id, error, status }: { id?: string; error: string; status: string }) {
+  return (
+    <div id={id} className={error || status ? undefined : "sr-only"}>
+      <p role="alert" aria-atomic="true" className={error ? "text-sm text-foreground" : "sr-only"}>{error}</p>
+      <p role="status" aria-live="polite" aria-atomic="true" className={status ? "text-sm text-foreground" : "sr-only"}>{status}</p>
+    </div>
+  );
 }
 
 /** Radix wraps dialog focus with preventScroll. Re-reveal controls inside
@@ -63,7 +75,11 @@ export function ExportMenu({ result, websiteDownload }: { result: ParseResult; w
   const [licenseKey, setLicenseKey] = useState("");
   const [pasteRejected, setPasteRejected] = useState(false);
   const [rememberLicense, setRememberLicense] = useState(true);
-  const [licenseMessage, setLicenseMessage] = useState("");
+  const [notice, setNotice] = useState<{ text: string; kind: NoticeKind }>({ text: "", kind: "info" });
+  const licenseMessage = notice.text;
+  const licenseError = notice.kind === "info" ? "" : notice.text;
+  const licenseStatus = notice.kind === "info" ? notice.text : "";
+  const setLicenseMessage = (text: string, kind: NoticeKind = "info") => setNotice({ text, kind });
   const [licenseBusy, setLicenseBusy] = useState(false);
   const [sitePrivacy, setSitePrivacy] = useState<SitePrivacy>({ ...DEFAULT_SITE_PRIVACY });
   const [siteTheme, setSiteTheme] = useState<ThemeId>("minimal");
@@ -160,7 +176,7 @@ export function ExportMenu({ result, websiteDownload }: { result: ParseResult; w
     setLicenseKey("");
     setPasteRejected(false);
     setRememberLicense(false);
-    setLicenseMessage(removed ? "Saved license removed from this browser." : "The key input was cleared, but browser storage could not be updated. Check your browser storage settings without clearing your résumé data.");
+    setLicenseMessage(removed ? "Saved license removed from this browser." : "The key input was cleared, but browser storage could not be updated. Check your browser storage settings without clearing your résumé data.", removed ? "info" : "failure");
   };
 
   function pasteKey(event: ClipboardEvent<HTMLInputElement>) {
@@ -170,7 +186,7 @@ export function ExportMenu({ result, websiteDownload }: { result: ParseResult; w
     event.preventDefault();
     const input = event.currentTarget;
     const next = pastedLicenseKey(raw, input.value, input.selectionStart ?? 0, input.selectionEnd ?? input.value.length);
-    if (next === null) { setPasteRejected(true); setLicenseMessage(KEY_PASTE_HELP); return; }
+    if (next === null) { setPasteRejected(true); setLicenseMessage(KEY_PASTE_HELP, "key"); return; }
     setLicenseKey(next);
     setPasteRejected(false);
     setLicenseMessage("");
@@ -182,14 +198,14 @@ export function ExportMenu({ result, websiteDownload }: { result: ParseResult; w
       downloadRecorded.current = true;
       recordFolioEvent(FOLIO_EVENTS.fileDownloaded, siteTheme);
     }
-    setLicenseMessage([requested ? (retry ? WEBSITE_SAVE_REQUESTED : "") : WEBSITE_SAVE_FAILED, storageWarning.current].filter(Boolean).join(" "));
+    setLicenseMessage([requested ? (retry ? WEBSITE_SAVE_REQUESTED : "") : WEBSITE_SAVE_FAILED, storageWarning.current].filter(Boolean).join(" "), requested ? "info" : "failure");
   }
 
   const verifyAndDownload = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!SITE_EXPORT_ENABLED || licenseBusy || licenseRequest.current) return;
     const key = normalizedLicenseKey(licenseKey);
-    if (!key || pasteRejected) { setLicenseMessage(KEY_PASTE_HELP); return; }
+    if (!key || pasteRejected) { setLicenseMessage(KEY_PASTE_HELP, "key"); return; }
     const controller = new AbortController();
     licenseRequest.current = controller;
     setLicenseBusy(true);
@@ -200,7 +216,7 @@ export function ExportMenu({ result, websiteDownload }: { result: ParseResult; w
       if (!answer.valid) {
         // Verification failure never replaces or deletes a remembered key. Every
         // new export still re-verifies it; only explicit Forget/remember updates storage.
-        setLicenseMessage(licenseFailureMessage(answer.reason));
+        setLicenseMessage(licenseFailureMessage(answer.reason), answer.reason === "invalid" || answer.reason === "disabled" ? "key" : "failure");
         return;
       }
       recordFolioEvent(FOLIO_EVENTS.keyAccepted, siteTheme);
@@ -223,7 +239,7 @@ export function ExportMenu({ result, websiteDownload }: { result: ParseResult; w
       setVerifiedSite(site);
       saveSite(site);
     } catch {
-      if (!controller.signal.aborted) setLicenseMessage("The website file could not be prepared. Your key was accepted; try again without buying another license. If it still fails, contact support.");
+      if (!controller.signal.aborted) setLicenseMessage("The website file could not be prepared. Your key was accepted; try again without buying another license. If it still fails, contact support.", "failure");
     } finally {
       if (licenseRequest.current === controller) {
         licenseRequest.current = null;
@@ -301,7 +317,7 @@ export function ExportMenu({ result, websiteDownload }: { result: ParseResult; w
             <>
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain scroll-py-2 px-5 py-4 sm:px-6" onFocusCapture={revealFocusedDialogControl}>
                 <p className="text-sm break-words">File name: <span className="font-medium">{verifiedSite.filename}</span></p>
-                <p role="status" aria-live="polite" aria-atomic="true" className={licenseMessage ? "text-sm text-foreground" : "sr-only"}>{licenseMessage}</p>
+                <LicenseNotice error={licenseError} status={licenseStatus} />
                 <WebsiteHostingHelp guideHref={guideHref} afterDownload />
                 <PurchaseSupport />
               </div>
@@ -325,17 +341,18 @@ export function ExportMenu({ result, websiteDownload }: { result: ParseResult; w
                     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
                       <label htmlFor="folio-license-key" className="text-sm font-medium">License key</label>
                       <div className="flex gap-2">
-                        <input id="folio-license-key" aria-describedby="folio-license-message" ref={licenseInput} type={showLicense ? "text" : "password"} autoComplete="off" spellCheck={false} maxLength={100} value={licenseKey}
+                        <input id="folio-license-key" aria-describedby="folio-license-message" aria-invalid={notice.kind === "key" || undefined} ref={licenseInput} type={showLicense ? "text" : "password"} autoComplete="off" spellCheck={false} maxLength={100} value={licenseKey}
                           onChange={event => { setLicenseKey(event.target.value); setPasteRejected(false); setLicenseMessage(""); }} onPaste={pasteKey} disabled={licenseBusy} required
                           className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" />
-                        <Button type="button" variant="outline" aria-pressed={showLicense} aria-label="Show license key" onClick={() => setShowLicense(shown => !shown)}>{showLicense ? "Hide" : "Show"}</Button>
+                        {/* The name changes with the visible word, so there is no pressed state to announce as well. */}
+                        <Button type="button" variant="outline" aria-controls="folio-license-key" onClick={() => setShowLicense(shown => !shown)}>{showLicense ? "Hide" : "Show"}<span className="sr-only"> license key</span></Button>
                       </div>
                     </div>
-                    <p id="folio-license-message" role="status" aria-live="polite" aria-atomic="true" className={licenseMessage ? "text-sm text-foreground" : "sr-only"}>{licenseMessage}</p>
+                    <LicenseNotice id="folio-license-message" error={licenseError} status={licenseStatus} />
                   </div>
                   {licenseMessage && <PurchaseSupport />}
-                  <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <input type="checkbox" checked={rememberLicense} onChange={event => setRememberLicense(event.target.checked)} disabled={licenseBusy} />
+                  <label className="flex min-h-6 items-center gap-2 text-sm text-muted-foreground">
+                    <input type="checkbox" className="size-4 shrink-0" checked={rememberLicense} onChange={event => setRememberLicense(event.target.checked)} disabled={licenseBusy} />
                     Remember the verified key on this browser only
                   </label>
                 </section>
@@ -347,8 +364,8 @@ export function ExportMenu({ result, websiteDownload }: { result: ParseResult; w
                     ["email", "Email address"],
                     ["location", "Locations (contact, work and education)"],
                   ] as const).map(([field, label]) => (
-                    <label key={field} className="flex items-start gap-2 text-sm">
-                      <input type="checkbox" className="mt-0.5" checked={sitePrivacy[field]} onChange={event => setSitePrivacy(current => ({ ...current, [field]: event.target.checked }))} />
+                    <label key={field} className="flex min-h-6 items-start gap-2 py-0.5 text-sm">
+                      <input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={sitePrivacy[field]} onChange={event => setSitePrivacy(current => ({ ...current, [field]: event.target.checked }))} />
                       {label}
                     </label>
                   ))}

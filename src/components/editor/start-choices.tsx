@@ -45,7 +45,7 @@ export function StartChoices({ onPaste, onChooseFile, onExample, isImporting }: 
               className="flex min-h-18 items-center gap-4 rounded-xl border bg-card px-4 py-3 text-left shadow-xs transition-colors hover:bg-accent focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60"
             >
               <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand">
-                <Icon className={busy ? "size-5 animate-spin" : "size-5"} />
+                <Icon className={busy ? "size-5 animate-spin motion-reduce:animate-none" : "size-5"} />
               </span>
               <span className="min-w-0">
                 <span className="block text-base font-semibold">{label}</span>

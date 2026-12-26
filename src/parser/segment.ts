@@ -9,7 +9,7 @@ import { describesWork, isProse, readsAsSentence } from "./entries";
 import { headsEntry, recoverPreamble } from "./preamble";
 import { smartCase, wordCount } from "./text";
 import { roleScore } from "./roles";
-import { EMAIL_RE, isEmployerLocationLike, isLocationLike, peelStreetAddress } from "./contact";
+import { EMAIL_RE, findPhone, isEmployerLocationLike, isLocationLike, peelStreetAddress } from "./contact";
 
 export interface RawSection {
   kind: SectionKind;
@@ -84,6 +84,14 @@ function entryFollows(lines: readonly SourceLine[], index: number): boolean {
  */
 export function segment(lines: readonly SourceLine[]): Outline {
   return settleJobs(outlineOf(lines));
+}
+
+/** A line that holds nothing but the only email address, or the only phone number, of the whole text. */
+function isOwnContact(line: SourceLine, lines: readonly SourceLine[]): boolean {
+  if (line.text.length > 60 || !/@|\d{4}/.test(line.text)) return false;
+  const value = line.text.replace(/^(?:e-?mail|phone|tel|mobile|cell)\s*:\s*/i, "");
+  if (EMAIL_RE.exec(value)?.[0] === value) return lines.every(other => other === line || !EMAIL_RE.test(other.text));
+  return !hasAnyDate(value) && findPhone(value) === value && lines.every(other => other === line || hasAnyDate(other.text) || findPhone(other.text) === null);
 }
 
 function outlineOf(lines: readonly SourceLine[]): Outline {
@@ -189,6 +197,11 @@ function outlineOf(lines: readonly SourceLine[]): Outline {
       const repeatedEmail = !!headerEmail && line.text.toLowerCase().includes(headerEmail.toLowerCase());
       if ((pageLabel && (/^page\s+\d+\s+of\s+\d+$/i.test(line.text) || repeatedIdentity && repeatedEmail)) ||
           (repeatedIdentity && /\b(?:resume|résumé|cv)\s*\(continued\)\s*$/i.test(line.text))) continue;
+    }
+    // From a sidebar pasted between the lines of a job: an email address is never part of one.
+    if (active && active.kind !== "contact" && line.kind === "text" && isOwnContact(line, lines)) {
+      header.push(line);
+      continue;
     }
     const before = previous;
     const separated = previous === null || !isContentLine(previous);

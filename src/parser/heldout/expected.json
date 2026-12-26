@@ -1,0 +1,482 @@
+{
+  "resumes": [
+    {
+      "file": "01-cake-decorator.txt",
+      "name": "Marisol Vega",
+      "email": "marisol.vega@example.com",
+      "phone": "(918) 555-0142",
+      "location": "Tulsa, OK",
+      "headings": [
+        "WORK HISTORY",
+        "EDUCATION",
+        "SKILLS"
+      ],
+      "jobs": [
+        {
+          "title": "Cake Decorator",
+          "employer": "Sunrise Bakery",
+          "location": "Tulsa, OK",
+          "start": "2021-03",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Decorate 30 to 40 custom cakes each week",
+            "Train new counter staff on allergy rules"
+          ]
+        },
+        {
+          "title": "Shelver",
+          "employer": "Tulsa Public Library",
+          "location": null,
+          "start": "2018-06",
+          "end": "2021-02",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Returned about 900 items to the shelves each shift"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Will Rogers High School",
+          "degree": "Diploma",
+          "field": null,
+          "year": "2018"
+        }
+      ],
+      "skills": [
+        "Piping",
+        "fondant",
+        "food safety",
+        "cash register"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "02-forklift-operator.txt",
+      "name": "DeShawn Pruitt",
+      "email": "deshawn.pruitt@example.com",
+      "phone": "404-555-0188",
+      "location": "Atlanta, GA",
+      "headings": [
+        "Experience",
+        "Education",
+        "Skills:"
+      ],
+      "jobs": [
+        {
+          "title": "Forklift Operator",
+          "employer": "Peach State Distribution",
+          "location": "Atlanta, GA",
+          "start": "2019",
+          "end": "2024",
+          "bulletCount": 0,
+          "descriptionLines": 2,
+          "lines": [
+            "Moved 200 pallets per shift with zero recordable incidents.",
+            "Trained six new hires on the stand-up reach truck."
+          ]
+        },
+        {
+          "title": "Lot Attendant",
+          "employer": "Hartsfield Auto Mall",
+          "location": "College Park, GA",
+          "start": "2016",
+          "end": "2019",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Kept 300 vehicles arranged and washed for the sales floor."
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Atlanta Technical College",
+          "degree": "Certificate",
+          "field": "Supply Chain",
+          "year": "2016"
+        }
+      ],
+      "skills": [
+        "forklift certification",
+        "RF scanners",
+        "inventory counts"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "03-respiratory-therapist.txt",
+      "name": "Priya Ramaswamy",
+      "email": "priya.r@example.com",
+      "phone": "614.555.0170",
+      "location": "Columbus, Ohio",
+      "headings": [
+        "PROFESSIONAL EXPERIENCE",
+        "EDUCATION",
+        "LICENSES"
+      ],
+      "jobs": [
+        {
+          "title": "Respiratory Therapist",
+          "employer": "Nationwide Children's Hospital",
+          "location": "Columbus, OH",
+          "start": "2020-08",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Manage ventilators for up to 8 patients in the pediatric ICU",
+            "Lead monthly airway drills for new graduates"
+          ]
+        },
+        {
+          "title": "Respiratory Therapy Student Extern",
+          "employer": "OhioHealth Riverside",
+          "location": "Columbus, OH",
+          "start": "2019-05",
+          "end": "2020-07",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Assisted with nebulizer treatments on a 32-bed floor"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "The Ohio State University",
+          "degree": "B.S.",
+          "field": "Respiratory Therapy",
+          "year": "2020"
+        }
+      ],
+      "skills": [],
+      "licenses": [
+        "Registered Respiratory Therapist (RRT), Ohio, 2020"
+      ],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "04-dock-hand.txt",
+      "name": "Tom Halvorsen",
+      "email": "tomh@example.com",
+      "phone": "218-555-0111",
+      "location": "Duluth, MN",
+      "headings": [
+        "Employment",
+        "Schooling"
+      ],
+      "jobs": [
+        {
+          "title": "Dock Hand",
+          "employer": "Harbor Marine Services",
+          "location": null,
+          "start": "2017-09",
+          "end": "Present",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Tie up and fuel visiting boats. Winterize about 60 boats each fall."
+          ]
+        },
+        {
+          "title": "Fishing Guide",
+          "employer": "North Shore Outfitters",
+          "location": null,
+          "start": "2014-04",
+          "end": "2017-08",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Led half-day trips for groups of up to six."
+          ]
+        },
+        {
+          "title": "Canning Line Worker",
+          "employer": "Bent Paddle Brewing",
+          "location": null,
+          "start": "2012-05",
+          "end": "2014-03",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Ran the seamer and packed cases."
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Lake Superior College",
+          "degree": "A.A.S.",
+          "field": "Machine Tool Technology",
+          "year": "2012"
+        }
+      ],
+      "skills": [],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "05-veterinary-assistant.txt",
+      "name": "Aiyana Whitehorse",
+      "email": "aiyana.whitehorse@example.com",
+      "phone": "505-555-0199",
+      "location": "Albuquerque, NM",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Education"
+      ],
+      "jobs": [
+        {
+          "title": "Veterinary Assistant",
+          "employer": "Rio Grande Animal Clinic",
+          "location": "Albuquerque, NM",
+          "start": "2022-01",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Restrain animals for exams and blood draws",
+            "Clean and set up three surgery suites daily"
+          ]
+        },
+        {
+          "title": "Kennel Attendant",
+          "employer": "Paws Awhile Boarding",
+          "location": "Rio Rancho, NM",
+          "start": "2019-06",
+          "end": "2021-12",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Fed and walked up to 45 dogs a day"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Central New Mexico Community College",
+          "degree": "Certificate",
+          "field": "Veterinary Assistant",
+          "year": "2019"
+        }
+      ],
+      "skills": [],
+      "licenses": [],
+      "languages": [],
+      "summary": [
+        "Veterinary assistant with five years in busy small-animal clinics."
+      ]
+    },
+    {
+      "file": "06-banquet-captain.txt",
+      "name": "Grace O'Malley",
+      "email": "grace.omalley@example.com",
+      "phone": "617-555-0123",
+      "location": "Boston, MA",
+      "headings": [
+        "EXPERIENCE",
+        "EDUCATION",
+        "SKILLS"
+      ],
+      "jobs": [
+        {
+          "title": "Banquet Captain",
+          "employer": "Seaport Hotel",
+          "location": null,
+          "start": "2021",
+          "end": "Present",
+          "bulletCount": 0,
+          "descriptionLines": 2,
+          "lines": [
+            "Run events for up to 400 guests with a team of 12 servers.",
+            "Cut overtime 15% by reworking the setup schedule."
+          ]
+        },
+        {
+          "title": "Server",
+          "employer": "Legal Sea Foods",
+          "location": null,
+          "start": "2017",
+          "end": "2021",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Served a 6-table section; top wine sales three quarters in a row."
+          ]
+        },
+        {
+          "title": "Student Supervisor",
+          "employer": "Boston College Dining",
+          "location": null,
+          "start": "2015",
+          "end": "2017",
+          "bulletCount": 0,
+          "descriptionLines": 0,
+          "lines": []
+        }
+      ],
+      "education": [
+        {
+          "institution": "Boston College",
+          "degree": "BA",
+          "field": "Communication",
+          "year": "2017"
+        }
+      ],
+      "skills": [
+        "Event planning",
+        "POS systems",
+        "TIPS certified"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "07-school-bus-driver.txt",
+      "name": "Hank Dombrowski",
+      "email": "hank.d@example.com",
+      "phone": "(570) 555-0134",
+      "location": [
+        "Scranton, PA 18503",
+        "Scranton, PA"
+      ],
+      "headings": [
+        "Objective:",
+        "Jobs I have had",
+        "Licenses",
+        "Education"
+      ],
+      "jobs": [
+        {
+          "title": "School Bus Driver",
+          "employer": "Lackawanna Trail School District",
+          "location": null,
+          "start": "2015",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Drive route 12, about 50 students, morning and afternoon",
+            "No accidents in nine years"
+          ]
+        },
+        {
+          "title": "Tow Truck Operator",
+          "employer": "Keystone Towing",
+          "location": null,
+          "start": "2009",
+          "end": "2015",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Light and medium duty tows, nights and weekends"
+          ]
+        },
+        {
+          "title": "Stock Clerk",
+          "employer": "Gerrity's Supermarket",
+          "location": null,
+          "start": "2004",
+          "end": "2009",
+          "bulletCount": 0,
+          "descriptionLines": 0,
+          "lines": []
+        }
+      ],
+      "education": [
+        {
+          "institution": "West Scranton High School",
+          "degree": null,
+          "field": null,
+          "year": "2003"
+        }
+      ],
+      "skills": [],
+      "licenses": [
+        "CDL Class B with passenger and school bus endorsements"
+      ],
+      "languages": [],
+      "summary": [
+        "Steady work as a school bus driver or shuttle driver."
+      ]
+    },
+    {
+      "file": "08-nail-technician.txt",
+      "name": "Linh Tran",
+      "email": "linh.tran@example.com",
+      "phone": "408-555-0167",
+      "location": "San Jose, CA",
+      "headings": [
+        "EXPERIENCE",
+        "EDUCATION",
+        "LANGUAGES"
+      ],
+      "jobs": [
+        {
+          "title": "Nail Technician",
+          "employer": "Lotus Nail Lounge",
+          "location": "San Jose, CA",
+          "start": "2020",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Serve 10 to 14 clients daily; 70% request me by name",
+            "Keep the salon's sanitation log for state inspections"
+          ]
+        },
+        {
+          "title": "Receptionist",
+          "employer": "Bright Smiles Dental",
+          "location": "Milpitas, CA",
+          "start": "2017",
+          "end": "2020",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Booked 60 appointments a day and verified insurance"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Milpitas Beauty College",
+          "degree": "Manicurist License Program",
+          "field": null,
+          "year": "2020"
+        },
+        {
+          "institution": "Independence High School",
+          "degree": null,
+          "field": null,
+          "year": "2016"
+        }
+      ],
+      "skills": [],
+      "licenses": [],
+      "languages": [
+        {
+          "language": "Vietnamese",
+          "fluency": "native"
+        },
+        {
+          "language": "English",
+          "fluency": "fluent"
+        }
+      ],
+      "summary": []
+    }
+  ]
+}

@@ -534,6 +534,31 @@ const AWAY = /\b(?:(?:career|employment|work)\s+(?:break|gap)|gap\s+in\s+(?:my\s
 const FAMILY = /\b(?:family|mother|mom|father|dad|parents?|grand(?:mother|father|ma|pa|parents?)|child(?:ren)?|kids?|son|daughter|twins|baby|newborn|husband|wife|spouse|brother|sister|relative|aunt|uncle)\b/i;
 const CARING = /\b(?:car(?:e|ed|ing)\s+(?:for|of)|look(?:ed|ing)\s+after|rais(?:e|ed|ing)|help(?:ed|ing)?|tak(?:e|ing)\s+care|took\s+care|care(?:giver|taker)|with)\b/i;
 
+/** The same words with the years between them, or put another way. Only for a sentence that stands alone between two jobs. */
+const AWAY_ALONE = /\b(?:(?:was|been|were|stayed)\s+(?:off|away)|(?:took|taken|taking)(?:\s+\p{L}+){0,2}\s+(?:off|away)|(?:put|placed)\s+(?:\p{L}+\s+){0,2}(?:work|career|job|jobs|employment)\s+on\s+(?:hold|pause)|(?:paused|stopped)\s+(?:\p{L}+\s+){0,2}(?:work|working|career|employment))\b/iu;
+const RAISING = /\b(?:car(?:ed|ing)\s+for|look(?:ed|ing)\s+after|rais(?:ed|ing)|help(?:ed|ing)|took\s+care|taking\s+care)\b/i;
+/** "from early 2021 until late 2022", with every word that belongs to the years. */
+const YEARS = /\s*\b(?:(?:from|since|between|in|during|for|until|till|to|through|thru|and|by|the)\s+)*(?:(?:early|mid|late|spring|summer|fall|autumn|winter|end|start|beginning|jan\p{L}*|feb\p{L}*|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug\p{L}*|sep\p{L}*|oct\p{L}*|nov\p{L}*|dec\p{L}*)\.?(?:[\s-]+of)?[\s-]+)?(?:19|20)\d{2}\b(?:\s*[-–—]\s*(?=(?:19|20)\d{2}))?/giu;
+
+/**
+ * A whole sentence with years of its own, set apart between the text of one job and the header of the next. Years
+ * that lie within the job above belong to it: "Looked after two children from 2019 to 2021" is a nanny's duty there.
+ */
+function explainsGapAlone(text: string, lines: readonly SourceLine[], from: number, end: number): boolean {
+  const years = [...text.matchAll(/\b(?:19|20)\d{2}\b/g)].map(match => Number(match[0]));
+  if (!years.length || !/^\p{Lu}.*[.!]$/u.test(text) || wordCount(text) > 40 || /[|:]/.test(text) || lines[from]!.kind !== "text") return false;
+  const above = lines.slice(0, from).findLast(isContentLine), below = lines.slice(end).findIndex(isContentLine);
+  const next = below < 0 ? [] : lines.slice(end + below, end + below + 3);
+  if (!above || above === lines[from - 1] || below < 1 || above.kind !== "bullet" && !/[.!?]$/.test(above.text) || !next.some(line => line.kind !== "bullet" && hasDateRange(line.text))) return false;
+  const job = lines.slice(0, from).findLast(line => line.kind !== "bullet" && hasDateRange(line.text));
+  const period = job && findDateRange(job.text)?.range;
+  const start = period?.start?.year, last = period?.end?.isPresent ? Infinity : period?.end?.year;
+  if (start == null || last == null || Math.min(...years) >= start && Math.max(...years) <= last) return false;
+  const words = text.replace(YEARS, "").replace(/\s+/g, " ");
+  if (words.split(" ").filter(word => /^\p{Ll}/u.test(word)).length < 3 || roleScore(words.split(/[,|]/)[0]!)) return false;
+  return AWAY.test(words) || AWAY_ALONE.test(words) || FAMILY.test(words) && RAISING.test(words);
+}
+
 /** "2019 to 2021: home caring for my mother": dated, but nobody's job. "Stay at Home Parent" is a title someone chose. */
 function explainsGap(text: string): boolean {
   const dates = findDateRange(text);
@@ -566,7 +591,7 @@ function takeGapRemarks(section: RawSection): SourceLine[] {
       (/^[\p{Ll}\d]/u.test(lines[end]!.text) && (!hasDateRange(lines[end]!.text) || /^(?:from|since|until|between)\b/.test(lines[end]!.text)) || wordCount(lines[end - 1]!.text) > 9 && isProse(joined() + " " + lines[end]!.text) && !hasDateRange(lines[end]!.text))) end++;
     const text = joined();
     const alone = !above || !isContentLine(above) || above.kind === "bullet" || line.text.startsWith("(") || hasDateRange(line.text);
-    if (!alone || !hasAnyDate(text) && !(line.kind === "text" && (!above || !isContentLine(above)) && !isContentLine(lines[end] ?? blankFor(line))) || !explainsGap(text)) continue;
+    if (!alone || !hasAnyDate(text) && !(line.kind === "text" && (!above || !isContentLine(above)) && !isContentLine(lines[end] ?? blankFor(line))) || !explainsGap(text) && !explainsGapAlone(text, lines, i, end)) continue;
     // Bullets under a dated job are that job's, even when one mentions leave.
     if (line.kind === "bullet" && !hasDateRange(text)) continue;
     const wrapped = end;

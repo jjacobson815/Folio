@@ -56,6 +56,12 @@ const GLUED_BEFORE = new RegExp(`(?<=[\\p{Ll}),]|\\p{L}\\.|(?<!\\b(?:FY|CY|SY))(
 const GLUED_TO = new RegExp(`(${YEAR})(to|until)(?=\\s*(?:${DATE}|${NOW}))|(${YEAR}\\s+)(to|until)(?=(?:${DATE}|${NOW}))`, "gu");
 const GLUED_AFTER = new RegExp(`^(.*?${RANGE})(?=[\\p{Lu}][\\p{Ll}])(\\S.*)$`, "u");
 
+/** "Hood River, ORSummer 2021": a region with a season or month and its year stuck to it. */
+const SEASON = "(?:Spring|Summer|Fall|Autumn|Winter)";
+const GLUED_PLACE = new RegExp(`(?<=\\p{L},\\s?)(\\p{Lu}{2})(?=(?:${SEASON}|${MONTH})\\s+${YEAR}(?!\\d))`, "u");
+/** "Hood River, OR  Summer 2021": the second line of a job header, though it names no range. */
+const PLACE_AND_DATE = new RegExp(`\\p{L},\\s?\\p{Lu}{2}\\s+(?:${SEASON}|${MONTH})\\s+${YEAR}\\s*$`, "u");
+
 /** Known titles that also begin the names of companies, or are too general to split off a longer word. */
 export const TITLE_IN_NAMES = /^(?:career|social|socials|links|online|elsewhere|bio|portfolio|overview|about|contact|expertise|recognition|projects)$/i;
 
@@ -296,7 +302,7 @@ function splitGlued(lines: RepairedLine[]): RepairedLine[] {
   }
   /** Whether a bullet's text goes on in the line below this one. */
   const wrapsBelow = (index: number) => { const next = lines[index + 1]?.raw ?? ""; return owned[index] === true && owned[index + 1] === true && !isBullet(next) && !isBlank(next); };
-  const owned = lines.some(line => TIGHT_SIGN.test(line.raw)) ? bulletLines(lines) : [];
+  const owned = lines.some(line => TIGHT_SIGN.test(line.raw) || line.raw.search(STOPPED_SIGN) >= 0) ? bulletLines(lines) : [];
   return lines.flatMap((line, index) => {
     if (isBlank(line.raw)) return [line];
     const glued = headed ? gluedTitle(line.raw) : null;
@@ -307,7 +313,8 @@ function splitGlued(lines: RepairedLine[]): RepairedLine[] {
       const own = [{ ...line, raw: "" }, { ...line, raw: glued.title }];
       return [...own, ...splitDates({ ...line, raw: glued.rest }, lines[index + 1])];
     }
-    return splitDates(line, lines[index + 1]).flatMap(splitBullets).flatMap(piece => splitHyphens(piece, wrapsBelow(index), wrapsBelow(index - 1)));
+    return splitDates(line, lines[index + 1]).flatMap(splitBullets).flatMap(piece => splitStopped(piece, wrapsBelow(index), wrapsBelow(index - 1)))
+      .flatMap(piece => splitHyphens(piece, wrapsBelow(index), wrapsBelow(index - 1)));
   });
 }
 
@@ -325,7 +332,7 @@ function gluedTitle(raw: string): { title: string; rest: string } | null {
 function splitDates(line: RepairedLine, below: RepairedLine | undefined): RepairedLine[] {
   if (!/(?:19|20)\d{2}/.test(line.raw)) return [line];
   let raw = line.raw.replace(GLUED_TO, (_match, year = "", to = "", spaced = "", other = "") => `${year}${spaced.trim()} ${to}${other} `);
-  if (!isBullet(raw)) raw = raw.replace(GLUED_BEFORE, "  ");
+  if (!isBullet(raw)) raw = raw.replace(GLUED_BEFORE, "  ").replace(GLUED_PLACE, region => isRegionName(region) ? region + "  " : region);
   const after = isBullet(raw) ? null : GLUED_AFTER.exec(raw);
   if (!after) return raw === line.raw ? [line] : [{ ...line, raw }];
   const rest = after[2]!;
@@ -361,6 +368,19 @@ function splitHyphens(line: RepairedLine, below: boolean, above: boolean): Repai
   return [{ ...line, raw: sign ? `${sign} ${first}` : first! }, ...duties.map(piece => ({ ...line, raw: `${sign ?? signs[0]} ${piece}` }))];
 }
 
+/** The next duty's sign behind the full stop of the one before: "older homes. - Photograph". Not "Mon. - Fri." or "Dock A. - Dock B". */
+const STOPPED_SIGN = /(?<=[.!?][)"”]?)(?<!(?<!\p{L})\p{Lu}\p{L}{0,3}\.|(?<!\p{L})(?:dept|approx|no|vs)\.)\s+([-–])\s+(?=\p{Lu})/gu;
+/** Hyphen bullets whose line break became a space. The full stops are the evidence, so all but the last have to have one. */
+function splitStopped(line: RepairedLine, below: boolean, above: boolean): RepairedLine[] {
+  const text = content(line.raw), sign = /^([-–])\s/.exec(text)?.[1] ?? null;
+  if (!sign && !(above && !isBullet(line.raw))) return [line];
+  const [first, ...rest] = text.replace(/^[-–]\s+/, "").split(STOPPED_SIGN);
+  const duties = rest.filter((_, i) => i % 2), signs = rest.filter((_, i) => i % 2 === 0);
+  if (!duties.length || sign && wordCount(first!) < 4 || signs.some(other => other !== (sign ?? signs[0]))) return [line];
+  if (!duties.every((piece, i) => below && i === duties.length - 1 || wordCount(piece) >= 4 && !hasDateRange(piece))) return [line];
+  return [{ ...line, raw: sign ? `${sign} ${first}` : first! }, ...duties.map(piece => ({ ...line, raw: `${sign ?? signs[0]} ${piece}` }))];
+}
+
 /** Words for somebody's place in a business, whatever the business is, beyond the ones that name a job by themselves. */
 const TITLE_NOUN = /^(?:helper|clerk|attendant|representative|agent|worker|supervisor|trainee|aide|assistant|tech|associate)$/i;
 /** These also end the names of products and companies. */
@@ -392,7 +412,7 @@ function splitWords(lines: RepairedLine[]): RepairedLine[] {
     if (hasDateRange(text)) return true;
     const above = spaced[i - 1]?.raw ?? "", next = spaced[i + 1]?.raw ?? "", after = spaced[i + 2]?.raw ?? "";
     if (hasDateRange(above) && !isBullet(above) && wordCount(above) <= 10) return true;
-    return !isBlank(next) && !isBullet(next) && (hasDateRange(next) || !isBullet(after) && hasDateRange(after));
+    return !isBlank(next) && !isBullet(next) && (hasDateRange(next) || PLACE_AND_DATE.test(next) || !isBullet(after) && hasDateRange(after));
   });
   let glue = false;
   const first = spaced.map((line, i) => {
@@ -405,7 +425,9 @@ function splitWords(lines: RepairedLine[]): RepairedLine[] {
         (!rest.trim() || /^\s*(?:[,|(]|[-–—]\s)|^\s+(?:at|for|@)\s|^\s{2,}/.test(rest) || findDateRange(rest.trim())?.index === 0);
       // "Cook, MasterBaker": the title is there already.
       const others = whole.slice(0, at).split(/[,|]|\s[-–—]\s/).slice(0, -1);
-      if (!title || others.some(part => hasRoleEnding(part))) return word;
+      // "Payments Tester    Harborline MediTech": so it is in the column before.
+      const cells = whole.slice(0, at).split(/\s*\|\s*|\s{3,}/).slice(0, -1).filter(cell => !isLocationLike(cell) && !looksLikeOrganization(cell));
+      if (!title || others.some(part => hasRoleEnding(part)) || cells.some(endsLikeTitle)) return word;
       glue = true;
       return split;
     });
@@ -777,6 +799,9 @@ function joinWrapped(lines: RepairedLine[]): RepairedLine[] {
       result[result.length - 1] = { number: previous.number, last: line.last, raw: previous.raw.trimEnd() + " " + text };
       return;
     }
+    // "work order man-" / "agement": a list says nothing of what goes on below it, but a hyphen does.
+    const halved = !bullet && !above && inSkills && previous !== undefined && !isBullet(previous.raw) && /\p{Ll}-$/u.test(previous.raw.trimEnd()) && /^\p{Ll}/u.test(text);
+    if (halved) above = { bullet: false, printed: previous.raw };
     if (bullet || !above || !previous) {
       result.push(line);
       above = startsSection(line.raw) ? null : bullet ? { bullet: true, printed: line.raw } : running(text) && !hasDateRange(text) && !/^#/.test(text) ? { bullet: false, printed: line.raw } : null;
@@ -789,7 +814,7 @@ function joinWrapped(lines: RepairedLine[]): RepairedLine[] {
       return;
     }
     result[result.length - 1] = { number: previous.number, last: line.last, raw: joined === "" ? previous.raw.trimEnd().slice(0, -1) + text : previous.raw.trimEnd() + (joined === "-" ? "" : " ") + text };
-    above = { bullet: above.bullet, printed: line.raw };
+    above = halved ? null : { bullet: above.bullet, printed: line.raw };
   });
   for (const { after, line } of asides.toReversed()) result.splice(after, 0, line);
   return result;

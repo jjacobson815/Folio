@@ -1,0 +1,198 @@
+import { describe, expect, it } from "vitest";
+import { parseResume } from "./index";
+import type { DateValue } from "./types";
+
+/**
+ * A fourth round of shapes that were misread, clean ones first (U) and then damage from copy and paste (D). Every
+ * résumé here is invented. "reads" gives their right reading; "keeps" are look-alikes that must read as they always did.
+ */
+
+const date = (value: DateValue | null | undefined) => !value ? "" : value.isPresent ? "now" : String(value.year ?? value.raw);
+const plain = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim();
+
+type Job = [title: string, employer: string, ...duties: string[]];
+interface Reading {
+  name?: string;
+  phone?: string | null;
+  city?: string | null;
+  summary?: string[];
+  jobs?: Job[];
+  dates?: string[];
+  places?: (string | null)[];
+  skills?: string[];
+  schools?: [school: string, degree: string | null, year: string][];
+  papers?: string[];
+  languages?: string[];
+  extras?: string[];
+  unsure?: number;
+}
+type Case = [name: string, source: string, expected: Reading];
+
+const HEAD = "Ada Quill\nada.quill@example.test | 555-0142\n\n";
+const work = (body: string, tail = "") => `${HEAD}Experience\n${body}\n${tail}`;
+
+function read(source: string, wanted: Reading): Reading {
+  const result = parseResume(source);
+  const { resume } = result;
+  const all: Required<Reading> = {
+    name: resume.basics.name,
+    phone: resume.basics.contact.phone,
+    city: resume.basics.contact.location,
+    summary: resume.basics.summary,
+    // A summary counts as one more duty, so that nothing can hide in it.
+    jobs: resume.experience.map((job): Job => [job.role, job.company, ...(job.summary ? [plain(job.summary)] : []), ...job.highlights.map(plain)]),
+    dates: resume.experience.map(job => `${date(job.period?.start)}-${date(job.period?.end)}`),
+    places: resume.experience.map(job => job.location),
+    skills: resume.skills.filter(group => !group.inferred).flatMap(group => group.items).toSorted(),
+    schools: resume.education.map(entry => [entry.institution, [entry.degree, entry.field].filter(Boolean).join(", ") || null, date(entry.period?.end)]),
+    papers: resume.certifications.map(entry => entry.name),
+    languages: resume.languages.map(entry => entry.language),
+    extras: resume.extras.flatMap(extra => [extra.title, ...extra.items]),
+    unsure: result.diagnostics.filter(item => item.code === "job-title-employer-unsure").length,
+  };
+  return Object.fromEntries((Object.keys(wanted) as (keyof Reading)[]).map(key => [key, all[key]]));
+}
+const table = (cases: Case[]) => it.each(cases)("%s", (_name, source, expected) => {
+  expect(read(source, expected)).toEqual({ ...expected, ...(expected.skills ? { skills: expected.skills.toSorted() } : {}) });
+});
+
+describe("U2 a row of columns without dates", () => {
+  describe("reads", () => table([
+    ["below a dated row", work("Lift Operator    Powder Saddle Resort    2023-Present\nLoad riders onto the quad chair and watch for loose straps.\n\nSnow Shoveler    Alpine Roof Crew\nCleared cabin roofs and chipped ice from walkways."),
+      { jobs: [["Lift Operator", "Powder Saddle Resort", "Load riders onto the quad chair and watch for loose straps."], ["Snow Shoveler", "Alpine Roof Crew", "Cleared cabin roofs and chipped ice from walkways."]], dates: ["2023-now", "-"] }],
+    ["with tabs", work("Ticket Seller\tOrpheum Arcade\t2022-Present\nCount the float and stamp wrist bands at the gate.\n\nCoat Checker\tVelvet Room\nTagged coats and returned them at closing."),
+      { jobs: [["Ticket Seller", "Orpheum Arcade", "Count the float and stamp wrist bands at the gate."], ["Coat Checker", "Velvet Room", "Tagged coats and returned them at closing."]], dates: ["2022-now", "-"] }],
+    ["between two dated rows", work("Ferry Deckhand    Corbel Island Line    2022 - Present\nHandle lines at both landings through the winter.\n\nNet Mender    Gullwing Fishery\nPatched torn seine panels before each opener.\n\nCrab Picker    Tolland Seafood    2016 - 2018\nPicked and packed crab for the morning trucks."),
+      { jobs: [["Ferry Deckhand", "Corbel Island Line", "Handle lines at both landings through the winter."], ["Net Mender", "Gullwing Fishery", "Patched torn seine panels before each opener."], ["Crab Picker", "Tolland Seafood", "Picked and packed crab for the morning trucks."]], dates: ["2022-now", "-", "2016-2018"] }],
+    ["two in a row", work("Bell Ringer    Carillon Tower    2021 - Present\nRing the noon peal and oil the headstocks.\n\nRope Splicer    Northgate Cordage\nSpliced mooring eyes and whipped rope ends.\n\nPew Polisher    Hollow Creek Chapel\nWaxed the oak pews before each feast day."),
+      { jobs: [["Bell Ringer", "Carillon Tower", "Ring the noon peal and oil the headstocks."], ["Rope Splicer", "Northgate Cordage", "Spliced mooring eyes and whipped rope ends."], ["Pew Polisher", "Hollow Creek Chapel", "Waxed the oak pews before each feast day."]] }],
+  ]));
+  describe("keeps", () => table([
+    ["a description in two columns", work("Dock Hand    Pell Marina    2020 - Present\nMove boats between the slips every morning.\n\nForklift    pallet jack\nUsed both daily on the pier."), { dates: ["2020-now"] }],
+    ["a row with no gap above it", work("Dock Hand    Pell Marina    2020 - Present\nMove boats between the slips every morning.\nNight Crew    West Pier\nUsed both cranes on the pier."), { dates: ["2020-now"] }],
+    ["a line that is no row", work("Dock Hand    Pell Marina    2020 - Present\nMove boats between the slips every morning.\n\nWest Pier and Fuel Dock\nKept both open through the storm season."), { dates: ["2020-now"] }],
+    ["a row that nothing follows", work("Dock Hand    Pell Marina    2020 - Present\nMove boats between the slips every morning.\n\nForklift    Pallet Jack"), { dates: ["2020-now"] }],
+  ]));
+});
+
+describe("U3 a remark about time away", () => {
+  const gap = (remark: string) => work(`Florist Assistant        2023 - Present
+Petal & Stem, Macon, GA
+- Condition cut stems and fill standing orders.
+
+${remark}
+
+Greenhouse Helper        2018 - 2021
+Dogwood Nursery, Macon, GA
+- Potted seedlings and hauled flats.`);
+  const jobs: Job[] = [["Florist Assistant", "Petal & Stem", "Condition cut stems and fill standing orders."], ["Greenhouse Helper", "Dogwood Nursery", "Potted seedlings and hauled flats."]];
+  const kept = (remark: string): Reading => ({ jobs, extras: ["Additional information", remark] });
+  describe("reads", () => table([
+    "Was off from early 2021 until late 2022 while my uncle got well.",
+    "Put paid work on hold from 2021 to 2022 while our daughter was small.",
+    "Stayed away from mid-2021 through late 2022 while a knee healed.",
+    "Took from 2021 until early 2023 off to finish building a house.",
+    "Raised a newborn and helped a grandmother move from 2021 to 2022.",
+    "Paused paid work between spring 2021 and 2022 for a family illness.",
+  ].map((remark): Case => [remark, gap(remark), kept(remark)])));
+  describe("keeps", () => table([
+    ["a duty with its years", work("Nanny        2018 - 2023\nPell Family, Macon, GA\n- Cook and plan the week.\n\nLooked after two children and their cousin from 2019 to 2021.\n\nCamp Aide        2015 - 2018\nDogwood Camp, Macon, GA\n- Led hikes."),
+      { extras: [] }],
+    ["a bullet about away games", work("Team Driver        2018 - 2023\nPell Hockey Club, Macon, GA\n- Was away with the junior team from 2019 to 2021 for every match.\n- Washed the bus."),
+      { jobs: [["Team Driver", "Pell Hockey Club", "Was away with the junior team from 2019 to 2021 for every match.", "Washed the bus."]], extras: [] }],
+    ["a job caring for a relative", work("Florist Assistant        2023 - Present\nPetal & Stem, Macon, GA\n- Condition cut stems.\n\nFamily Caregiver        2021 - 2022\nPrivate Home, Macon, GA\n- Cooked and drove for a grandmother."),
+      { dates: ["2023-now", "2021-2022"], extras: [] }],
+  ]));
+});
+
+describe("U4 a job headed \"Promoted from\"", () => {
+  describe("reads", () => table([
+    ["employer first", work("Marlin Cove Marina - Dock Supervisor\n05/2022 to Present | Destin, FL\n- Schedule the fuel dock crew.\nPromoted from Slip Steward\n03/2020 to 04/2022 | Destin, FL\n- Tied off visiting boats and pumped fuel."),
+      { jobs: [["Dock Supervisor", "Marlin Cove Marina", "Schedule the fuel dock crew."], ["Slip Steward", "Marlin Cove Marina", "Tied off visiting boats and pumped fuel."]], dates: ["2022-now", "2020-2022"], places: ["Destin, FL", "Destin, FL"] }],
+    ["with years", work("Pinecrest Stables - Yard Manager\n2023 to Present | Ocala, FL\n- Plan turnout for twenty horses.\nPromoted from Groom\n2020 to 2023 | Ocala, FL\n- Brushed and tacked lesson ponies."),
+      { jobs: [["Yard Manager", "Pinecrest Stables", "Plan turnout for twenty horses."], ["Groom", "Pinecrest Stables", "Brushed and tacked lesson ponies."]] }],
+    ["with a gap, and another job below", work("Shift Baker, Larkin Bread Co\nMarch 2021 - Present\n- Run the deck ovens.\n\nPromoted from Bread Slicer\nJune 2019 - March 2021\n- Sliced and bagged rye.\n\nDish Room Aide, Alder House\n2017 - 2019\n- Ran the dish line."),
+      { jobs: [["Shift Baker", "Larkin Bread Co", "Run the deck ovens."], ["Bread Slicer", "Larkin Bread Co", "Sliced and bagged rye."], ["Dish Room Aide", "Alder House", "Ran the dish line."]] }],
+    ["twice", work("Tarn Quarry - Pit Foreman\n2022 - Present | Barre, VT\n- Plan the blasts.\nPromoted from Drill Operator\n2019 - 2022 | Barre, VT\n- Drilled bench holes.\nPromoted from Stone Sorter\n2017 - 2019 | Barre, VT\n- Graded slabs."),
+      { jobs: [["Pit Foreman", "Tarn Quarry", "Plan the blasts."], ["Drill Operator", "Tarn Quarry", "Drilled bench holes."], ["Stone Sorter", "Tarn Quarry", "Graded slabs."]] }],
+  ]));
+  describe("keeps", () => table([
+    ["a bullet that says so", work("Pinecrest Stables - Yard Manager\n2020 to Present | Ocala, FL\n- Promoted from Groom after six months\n- Plan turnout."), { jobs: [["Yard Manager", "Pinecrest Stables", "Promoted from Groom after six months", "Plan turnout."]] }],
+    ["a line of text that says so", work("Pinecrest Stables - Yard Manager\n2020 to Present | Ocala, FL\nPromoted from Groom after six months.\n- Plan turnout."), { jobs: [["Yard Manager", "Pinecrest Stables", "Promoted from Groom after six months.", "Plan turnout."]] }],
+  ]));
+  it("does not reach back over years between", () => {
+    const [, second] = parseResume(work("Pinecrest Stables - Yard Manager\n2023 to Present | Ocala, FL\n- Plan turnout.\nPromoted from Groom\n2012 to 2014 | Boise, ID\n- Brushed ponies.")).resume.experience;
+    expect(second!.company).not.toBe("Pinecrest Stables");
+  });
+});
+
+describe("D8 hyphen bullets behind a full stop on one line", () => {
+  describe("reads", () => table([
+    ["three", work("Chimney Sweep - Copperbeck Hearth Service\n2021 to Present\n- Brush flues and vacuum smoke shelves in older homes. - Photograph cracked liners for the written estimate. - Seal masonry crowns before the first hard frost."),
+      { jobs: [["Chimney Sweep", "Copperbeck Hearth Service", "Brush flues and vacuum smoke shelves in older homes.", "Photograph cracked liners for the written estimate.", "Seal masonry crowns before the first hard frost."]] }],
+    ["two below a row of columns", work("Wick Trimmer    Tallowmere Candle Co    Ames, IA    2022-Present\n- Trim and center wicks on every poured jar. - Pack gift sets into crates for the holiday market."),
+      { jobs: [["Wick Trimmer", "Tallowmere Candle Co", "Trim and center wicks on every poured jar.", "Pack gift sets into crates for the holiday market."]] }],
+    ["and wrapped", work("Tailor, Hem House, 2019 - Present\n- Fit suits for forty clients a month. - Order thread and buttons\nfrom two mills. - Closed the shop on weekend nights.\n- Press every finished suit twice."),
+      { jobs: [["Tailor", "Hem House", "Fit suits for forty clients a month.", "Order thread and buttons from two mills.", "Closed the shop on weekend nights.", "Press every finished suit twice."]] }],
+    ["the last without its stop", work("Tailor, Hem House, 2019 - Present\n- Fit suits for forty clients a month. - Closed the shop on weekend nights"),
+      { jobs: [["Tailor", "Hem House", "Fit suits for forty clients a month.", "Closed the shop on weekend nights"]] }],
+  ]));
+  describe("keeps", () => table([
+    ["a short note", work("Porter, Hem House, 2019 - Present\n- Ran the desk most evenings. - Note: nights only."), { jobs: [["Porter", "Hem House", "Ran the desk most evenings. - Note: nights only."]] }],
+    ["days of the week", work("Porter, Hem House, 2019 - Present\n- Ran the front desk alone Mon. - Fri. and trained the new night staff."), { jobs: [["Porter", "Hem House", "Ran the front desk alone Mon. - Fri. and trained the new night staff."]] }],
+    ["an initial", work("Porter, Hem House, 2019 - Present\n- Kept the stores on Dock A. - Dock B was closed for the whole of that year."), { jobs: [["Porter", "Hem House", "Kept the stores on Dock A. - Dock B was closed for the whole of that year."]] }],
+  ]));
+});
+
+describe("D10 a space lost before a season and its year", () => {
+  describe("reads", () => table([
+    ["summer", work("Berry Picker,Thistledown Farm\nHood River, ORSummer 2021\n- Picked marionberries into shallow flats."), { jobs: [["Berry Picker", "Thistledown Farm", "Picked marionberries into shallow flats."]], dates: ["2021-2021"], places: ["Hood River, OR"] }],
+    ["fall", work("Trail Builder,Larchmont Parks\nBend, ORFall 2019\n- Cut switchbacks with hand tools."), { jobs: [["Trail Builder", "Larchmont Parks", "Cut switchbacks with hand tools."]], dates: ["2019-2019"], places: ["Bend, OR"] }],
+    ["winter, below another job", work("Baker, Alder Mill\nBend, OR 2020 - Present\n- Shape loaves by hand.\n\nLift Attendant,Powder Saddle Resort\nBend, ORWinter 2019\n- Bumped chairs for beginners."), { jobs: [["Baker", "Alder Mill", "Shape loaves by hand."], ["Lift Attendant", "Powder Saddle Resort", "Bumped chairs for beginners."]], dates: ["2020-now", "2019-2019"] }],
+  ]));
+  describe("keeps", () => table([
+    ["a name with capitals inside", work("Nurse Aide, MDSpring Clinic, 2019 - 2021\n- Took vitals."), { jobs: [["Nurse Aide", "MDSpring Clinic", "Took vitals."]] }],
+  ]));
+});
+
+describe("D11 a skill divided by a hyphen at the end of its line", () => {
+  const skills = (list: string) => `${HEAD}Skills\n${list}\n`;
+  describe("reads", () => table([
+    ["once", skills("Rope access, rigging checks, anchor testing, work order man-\nagement"), { skills: ["Rope access", "rigging checks", "anchor testing", "work order management"] }],
+    ["on two lines", skills("Soldering, cable splicing, fault find-\ning, site safety brief-\nings"), { skills: ["Soldering", "cable splicing", "fault finding", "site safety briefings"] }],
+    ["under bullets", skills("• Hoof trim-\nming\n• Hay bal-\ning"), { skills: ["Hoof trimming", "Hay baling"] }],
+    ["and the list goes on", skills("Knife skills, inven-\ntory counts, menu writing\nPlating"), { skills: ["Knife skills", "inventory counts", "menu writing", "Plating"] }],
+  ]));
+  describe("keeps", () => table([
+    ["a hyphen of its own", skills("Knife skills, menu writing, cross-\ntraining, full-\ntime scheduling"), { skills: ["Knife skills", "menu writing", "cross-training", "full-time scheduling"] }],
+    ["one that is written elsewhere", skills("Pre-shift meetings, menu writing, pre-\nshift tastings"), { skills: ["Pre-shift meetings", "menu writing", "pre-shift tastings"] }],
+  ]));
+});
+
+describe("D12 duties that lost their signs but not their indent", () => {
+  describe("reads", () => table([
+    ["three", work("Clock Winder, Meridian Tower Trust\nKingston, NY\nMarch 2022 - Present\n Wind the tower movement every Monday and record its drift.\n Oil the strike train and check the suspension spring for wear.\n Set the four dials after each daylight saving change."),
+      { jobs: [["Clock Winder", "Meridian Tower Trust", "Wind the tower movement every Monday and record its drift.", "Oil the strike train and check the suspension spring for wear.", "Set the four dials after each daylight saving change."]] }],
+    ["two", work("Street Sweeper, Borough of Larkspur\nTrenton, NJ\nJune 2021 - Present\n Sweep the market square before the stalls open.\n Empty the litter bins along the river walk."),
+      { jobs: [["Street Sweeper", "Borough of Larkspur", "Sweep the market square before the stalls open.", "Empty the litter bins along the river walk."]] }],
+    ["in two jobs", work("Toll Collector, Pell Bridge Authority\n2021 - Present\n Make change and log every wide load.\n Close the lanes when wind passes the limit.\n\nFerry Usher, Corbel Island Line\n2018 - 2021\n Count walk-on riders at each landing.\n Hand out vests before rough crossings."),
+      { jobs: [["Toll Collector", "Pell Bridge Authority", "Make change and log every wide load.", "Close the lanes when wind passes the limit."], ["Ferry Usher", "Corbel Island Line", "Count walk-on riders at each landing.", "Hand out vests before rough crossings."]] }],
+  ]));
+  it("keeps a description as one", () => {
+    const read = (body: string) => parseResume(work(`Clock Winder, Meridian Tower Trust\nMarch 2022 - Present\n${body}`)).resume.experience.map(job => job.highlights.length);
+    expect(read("Wind the tower movement every Monday.\nOil the strike train each spring.")).toEqual([0]);
+    expect(read(" Wind the tower movement every Monday and record\n its drift. Oil the strike train and check the spring\n for wear.")).toEqual([0]);
+    expect(read(" Tends the clock for a trust that owns four towers in town.\n The work is seasonal and shared with two others.\n- Oil the strike train.\n- Set the dials.")).toEqual([2]);
+  });
+});
+
+describe("a brand written with a capital inside", () => {
+  describe("reads", () => table([
+    ["in a column of its own", work("Payments Tester    Harborline MediTech    March 2023 - Present\n- Run the nightly regression suite."), { jobs: [["Payments Tester", "Harborline MediTech", "Run the nightly regression suite."]] }],
+    ["the same behind a bar", work("Night Cleaner | Alder BioTech | 2019 - 2021\n- Mopped the labs."), { jobs: [["Night Cleaner", "Alder BioTech", "Mopped the labs."]] }],
+  ]));
+  describe("keeps", () => table([
+    ["a title that lost its space", work("BinderyHelper    Oak Mill    March 2023 - Present\n- Fold signatures."), { jobs: [["Bindery Helper", "Oak Mill", "Fold signatures."]] }],
+  ]));
+});
+

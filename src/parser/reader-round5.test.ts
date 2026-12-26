@@ -149,6 +149,324 @@ Produce department
   ]));
 });
 
+describe("P1 a wrapped bullet is not a side-column item", () => {
+  /** Short bullets whose signs differ. */
+  const crew = (one: string, two = "", tail = "") => work(`Rigger, Harbor Hoist, 2018 - 2022
+• Inspect slings and shackles before the first lift of every working day
+${one}
+§ Signal the crane from the deck
+${two}■ Keep the load log`, tail);
+  const LISTED = "\nSkills\nKnots, Splicing\n";
+  const lines: [name: string, first: string, tail: string][] = [
+    ["a preposition", "Move steel plate", "for crews of three"],
+    ["a preposition and two words", "Move steel plate", "across the yard"],
+    ["a conjunction", "Move steel plate", "and pipe"],
+    ["an article", "Climb and grease", "the tower sheaves weekly"],
+    ["a link in the middle", "Move steel plate and pipe", "bundles to the barge"],
+    ["five words", "Move steel plate", "from the barge to shore"],
+    ["a noun after a number", "Set up lifts for six", "barge crews"],
+    ["a noun after a figure", "Move and stack about 180,000", "steel plates"],
+    ["a noun after a preposition", "Set the anchors for", "barge crews"],
+    ["a comma", "Move steel plate, chain,", "pipe bundles"],
+    ["a number", "Move steel plate for", "3 barge crews"],
+    ["a number after a noun", "Move steel plate at", "99 percent accuracy"],
+    ["a name after a preposition", "Move steel plate for", "Cascade barge crews"],
+    ["a name after a figure", "Set up lifts across 9", "European yards"],
+  ];
+  describe.each([["with a list of skills", LISTED, ["Knots", "Splicing"]], ["without one", "", []]] as const)("%s", (_name, tail, skills) => {
+    it.each(lines)("%s", (_kind, first, rest) => {
+      for (const sign of ["•", "§", "➢", "\uf0b7", "-"]) {
+        expect(read(crew(`${sign} ${first}\n${rest}`, "", tail), { jobs: [], skills: [], languages: [] })).toEqual({
+          jobs: [["Rigger", "Harbor Hoist", "Inspect slings and shackles before the first lift of every working day", `${first} ${rest}`, "Signal the crane from the deck", "Keep the load log"]], skills: [...skills], languages: [],
+        });
+      }
+    });
+  });
+  const wrapped = ["Inspect slings and shackles before the first lift of every working day", "Move steel plate for crews of three", "Signal the crane from the deck", "Keep the load log"];
+  describe("reads", () => table([
+    ["nothing shows but small letters, and no list they could come from", crew("• Move and stack\nsteel plates"), { jobs: [["Rigger", "Harbor Hoist", wrapped[0]!, "Move and stack steel plates", ...wrapped.slice(2)]], skills: [] }],
+    ["one sentence broken early makes the others doubtful", crew("• Move steel plate\nfor crews of three", "barge winches\n", LISTED), { jobs: [["Rigger", "Harbor Hoist", wrapped[0]!, wrapped[1]!, "Signal the crane from the deck barge winches", wrapped[3]!]], skills: ["Knots", "Splicing"] }],
+    ["a true item beside a wrapped bullet still moves", crew("• Move steel plate\nfor crews of three", "Load charts and tables\n", LISTED), { jobs: [["Rigger", "Harbor Hoist", ...wrapped]], skills: ["Knots", "Splicing", "Load charts and tables"] }],
+    ["true items beside mixed signs still move", crew("➢ Move steel plate every morning", "Wire rope splicing\n", LISTED), { jobs: [["Rigger", "Harbor Hoist", wrapped[0]!, "Move steel plate every morning", ...wrapped.slice(2)]], skills: ["Knots", "Splicing", "Wire rope splicing"] }],
+  ]));
+  describe("keeps", () => table([
+    ["an undated job below a bullet that ends in a figure", work("Cook, Copper Pot, 2019 - 2022\n• Grew dinner covers to 60\nDishwasher, Harbor Fish House\n• Washed pots"), { jobs: [["Cook", "Copper Pot", "Grew dinner covers to 60"], ["Dishwasher", "Harbor Fish House", "Washed pots"]] }],
+  ]));
+});
+
+/** Invented résumés, each clean and as a paste of it with several kinds of damage at once. */
+const PAIRS: [name: string, clean: string, ...damaged: string[]][] = [
+  ["aide", `Marisol Quintero
+Tucson, AZ | 520-555-0144 | marisol.quintero@example.com
+
+Summary
+Home health aide with nine years of experience caring for older adults in their homes, including dementia care and medication reminders.
+
+Experience
+
+Home Health Aide
+Saguaro Home Care, Tucson, AZ
+March 2019 – Present
+• Care for four regular clients each week, including bathing, meals and light housekeeping
+• Record vital signs and report changes to the supervising nurse the same day
+• Trained six new aides on safe lifting and transfer techniques
+
+Caregiver
+Desert Bloom Assisted Living, Tucson, AZ
+June 2015 – February 2019
+• Helped twelve residents with daily routines on the evening shift
+• Led a weekly music hour that families asked to keep going
+
+Education
+Pima Community College
+Certificate, Nursing Assistant, 2015
+
+Skills
+Dementia care, Safe transfers, CPR, Meal preparation, Spanish
+`, `Marisol Quintero
+Tucson, AZ | 520-555-0144 |
+marisol.quintero@example.com
+
+Summary
+Home health aide with nine years of experience
+caring for older adults in their homes,
+including dementia care and medication
+reminders.
+
+Experience
+
+Home Health Aide
+Saguaro Home Care, Tucson, AZ
+March 2019 –\u00a0Present
+\uf0b7 Care for four regular clients each week,
+including bathing, meals and light housekeeping
+\uf0b7 Record vital signs and report changes to the
+supervising nurse the same day
+\uf0b7 Trained six new aides on safe lifting and
+transfer techniques
+
+Caregiver
+Desert Bloom Assisted Living, Tucson, AZ
+June 2015 –\u00a0February 2019
+\uf0b7 Helped twelve residents with daily routines on
+Marisol Quintero
+Page 2 of 2
+the evening shift
+\uf0b7 Led a weekly music hour that families asked to
+keep going
+
+Education
+Pima Community College
+Certificate, Nursing Assistant, 2015
+
+Skills
+Dementia care, Safe transfers, CPR, Meal
+preparation, Spanish
+`],
+  ["driver", `DEVON ABARA
+Columbus, Ohio
+614-555-0188
+devon.abara@example.com
+
+WORK HISTORY
+
+Forklift Operator, Buckeye Freight Depot
+2021 - Present
+- Load and unload about forty trailers per shift
+- Keep a clean safety record across three years
+
+Warehouse Associate, Northgate Supply
+2018 - 2021
+- Picked and packed orders at 99 percent accuracy
+- Ran the weekly cycle counts for two aisles
+
+EDUCATION
+Westland High School, Diploma, 2017
+
+SKILLS
+Sit-down forklift, Reach truck, RF scanner, Pallet jack
+`, `DEVON ABARA
+Columbus, Ohio
+614-555-0188
+devon.abara@example.com
+
+W O R K   H I S T O R Y
+_______________
+
+Forklift Operator, Buckeye Freight Depot2021 — Present
+o Load and unload about forty trailers per shift
+o Keep a clean safety record across three years
+
+Warehouse Associate, Northgate Supply
+2018 - 2021
+•
+Picked and packed orders at 99 percent accu-
+racy
+•
+Ran the weekly cycle counts for two aisles
+
+EDUCATION:
+==========
+Westland High School, Diploma, 2017
+
+SKILLSSit-down forklift, Reach truck, RF scanner, Pallet jack
+`],
+  ["cook", `Priya Raman
+Line Cook
+Portland, OR · priya.raman@example.com · 503-555-0102
+
+Experience
+Line Cook
+The Copper Ladle
+Portland, OR
+2022 – Present
+• Run the grill station for 180 covers on weekend nights
+• Cut food waste by a fifth by reworking prep lists
+
+Prep Cook
+Alder Street Diner
+Portland, OR
+2019 – 2022
+• Prepared sauces, stocks and vegetables for two services a day
+
+Dishwasher
+Alder Street Diner
+Portland, OR
+2018 – 2019
+• Kept the dish pit moving through Sunday brunch rushes
+
+Education
+Oregon Culinary Institute, Diploma in Culinary Arts, 2018
+
+Skills
+Grill, Sauté, Knife work, Inventory, ServSafe
+`, `Priya Raman
+Line Cook
+Portland, OR · priya.raman@example.com · 503-555-0102
+
+Experience
+Line Cook
+The Copper Ladle
+Portland, OR
+• Run the grill station for 180 covers on weekend nights
+• Cut food waste by a fifth by reworking prep lists
+
+Prep Cook
+Alder Street Diner
+Portland, OR
+• Prepared sauces, stocks and vegetables for two services a day
+
+Dishwasher
+Alder Street Diner
+Portland, OR
+• Kept the dish pit moving through Sunday brunch rushes
+
+2022 – Present
+2019 – 2022
+2018 – 2019
+
+Education
+Oregon Culinary Institute, Diploma in Culinary Arts, 2018
+
+Skills
+Grill, Sauté, Knife work, Inventory, ServSafe
+`],
+  ["electrician", `Tomasz Wierzbicki
+Electrician
+Buffalo, NY | 716-555-0170
+
+Experience
+Journeyman Electrician | Lakefront Electric | 2017 – Present
+• Wire new homes and small offices from rough-in to final inspection
+• Read blueprints and plan conduit runs for crews of three
+• Mentor two apprentices through their state hours
+
+Apprentice Electrician | Niagara Power Services | 2013 – 2017
+• Installed lighting, panels and outlets under a master electrician
+
+Licenses
+New York Journeyman Electrician License
+OSHA 30
+
+Education
+Erie Trade School, Electrical Technology Certificate, 2013
+`, `Tomasz Wierzbicki
+Electrician
+Buffalo, NY | 716-555-0170
+
+Experience
+
+- 1 -
+
+Journeyman Electrician | Lakefront Electric\t2017‑Present
+• Wire new homes and small of\ufb01ces from rough-in to \ufb01nal
+inspection
+• Read blueprints and plan conduit runs
+for crews of three
+§ Mentor two apprentices through their state hours
+
+Apprentice Electrician | Niagara Power Services | 2013 – 2017
+➢ Installed lighting, panels and outlets under a master electrician
+
+Licenses
+New York Journeyman Electrician License
+OSHA 30
+
+Education
+Erie Trade School, Electrical Technology Certificate, 2013
+`],
+];
+const SIDEBAR = `Contact
+503-555-0102
+priya.raman@example.com
+Portland, OR
+Skills
+Grill
+Sauté
+Knife work
+Inventory
+ServSafe
+Priya Raman
+Line Cook
+
+Experience
+Line Cook
+The Copper Ladle
+Portland, OR
+2022 – Present
+• Run the grill station for 180 covers on weekend nights
+• Cut food waste by a fifth by reworking prep lists
+
+Prep Cook
+Alder Street Diner
+Portland, OR
+2019 – 2022
+• Prepared sauces, stocks and vegetables for two services a day
+
+Dishwasher
+Alder Street Diner
+Portland, OR
+2018 – 2019
+• Kept the dish pit moving through Sunday brunch rushes
+
+Education
+Oregon Culinary Institute, Diploma in Culinary Arts, 2018
+`;
+
+describe("a damaged paste reads like the clean résumé", () => {
+  const everything = { jobs: [], dates: [], places: [], schools: [], papers: [], skills: [], languages: [] };
+  it.each(PAIRS)("%s", (_name, clean, damaged) => {
+    const wanted = read(clean, everything);
+    expect(wanted.jobs!.length).toBeGreaterThan(1);
+    expect(read(damaged!, everything)).toEqual(wanted);
+  });
+  it("cook, with a side column first: only the name and headline join the skills", () => {
+    const { skills, ...wanted } = read(PAIRS[2]![1], everything), got = read(SIDEBAR, everything);
+    expect(got).toMatchObject(wanted);
+    expect(got.skills!.filter(item => !["Priya Raman", "Line Cook"].includes(item))).toEqual(skills);
+  });
+});
+
 describe("P2 glued words", () => {
   describe("reads", () => table([
     ["a title of two words", work("BinderyLead, Oak Mill Printing\n2019 to Present\n• Set up the binder"), { jobs: [["Bindery Lead", "Oak Mill Printing", "Set up the binder"]] }],

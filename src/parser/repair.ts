@@ -493,12 +493,18 @@ const SMALL_WORD = /^(?:a|an|and|at|by|de|del|for|in|la|of|on|the|to|with|&)$/;
 /** "Key projects" and "Main duties" head a part of the job itself. */
 const OWN_LABEL = /^(?:key|main|major|selected|notable)\b|\b(?:projects?|duties|responsibilit(?:y|ies)|achievements?|accomplishments?|highlights?|tasks?)$/i;
 
+/** Words that hold a sentence together. In small letters they show that a line goes on from the one above. */
+const LINK_WORD = "a|an|the|and|or|but|nor|so|of|for|to|with|within|without|in|on|at|by|from|as|that|which|who|whose|their|our|his|her|its|my|this|these|those|into|onto|over|under|between|among|through|throughout|during|per|via|including|using|while|when|where|than|then|across|after|before|until|upon|toward|towards|against|along|around|about|above|below|behind|beside|beyond|near|plus|if|because|is|are|was|were|be|been|not";
+const LINKED = new RegExp(`(?:^|\\s)(?:${LINK_WORD}|&)(?=\\s|$)`, "u");
+/** After these a noun must follow: "across", "for several", "six", "180,000". A bare year ends a sentence as well as anything. */
+const WANTS_NOUN = new RegExp(`(?:^|\\s)(?:${LINK_WORD}|&|every|both|several|many|other|new|two|three|four|five|six|seven|eight|nine|ten|twelve|\\d{1,3}(?:,\\d{3})*)$`, "u");
+
 /** "Night shift", "Produce department" and "Employee of the month" tell something about the job. */
 const OWN_REMARK = /\b(?:shifts?|department|division|section|season|seasonal|months?|years?|awards?|employees?|location|position|role|team|crew)\b|^\p{L}+[^e\s]ed\s/iu;
 
 /** A few words that name something, with nothing of a sentence, a place, a title or a business about them. */
 function isFragment(text: string): boolean {
-  return text.length <= 40 && wordCount(text) <= 4 && /^\p{L}/u.test(text) && !/[.!?:;,–—-]$|[|@:/]|\d{3}|,\s*\p{Lu}/u.test(text) && !(isAllCaps(text) && text.length > 6) &&
+  return text.length <= 40 && wordCount(text) <= 4 && /^\p{L}/u.test(text) && !/[.!?:;,–—-]$|[|@:/%$]|\d{3}|,\s*\p{Lu}/u.test(text) && !(isAllCaps(text) && text.length > 6) &&
     !hasAnyDate(text) && !classifySectionTitle(text) && !isPortfolioExtraSectionTitle(text) && !OWN_LABEL.test(text) && !employmentTypeOf(text) &&
     !isLocationLike(text) && !isRegionName(text) && !looksLikeOrganization(text) && !hasRoleEnding(text) && !TITLE_NOUN.test(text.split(/\s+/).at(-1)!);
 }
@@ -513,14 +519,16 @@ function markAsides(lines: RepairedLine[]): RepairedLine[] {
   const owned = bulletLines(lines);
   /** A whole sentence does for a bullet in a job written without them. */
   const isDuty = (raw: string) => isBullet(raw) || wordCount(raw) >= 6 && /^\s*\p{Lu}.*[.!?]$/u.test(raw.trimEnd()) && !hasDateRange(raw);
-  const texts = lines.filter((line, i) => owned[i] || isDuty(line.raw)).map(line => line.raw.trimEnd().length);
+  const signed = lines.some(line => isBullet(line.raw));
+  // A paragraph above the jobs says nothing about how wide the bullets run.
+  const texts = lines.filter((line, i) => signed ? owned[i] : isDuty(line.raw)).map(line => line.raw.trimEnd().length);
   const width = Math.max(0, ...texts);
   const bullets = lines.filter(line => isBullet(line.raw)).map(line => line.raw.trimEnd());
   const stopped = bullets.length >= 3 && bullets.filter(raw => /[.!?]$/.test(raw)).length >= bullets.length * 0.8;
   // Someone who writes everything in small letters leaves no way to tell.
   const lowers = bullets.filter(raw => /^\W*\s+\p{Ll}/u.test(raw)).length <= bullets.length * 0.2;
   const edged = texts.filter(length => length >= width * 0.85).length >= 4;
-  const unfinished = (end: string) => OPEN_END.test(end) || /[\p{L}\d]-$/u.test(end) || /\([^()]*$/.test(end) || stopped && !/[.!?]$/.test(end);
+  const unfinished = (end: string) => OPEN_END.test(end) || WANTS_NOUN.test(end) || /[\p{L}\d]-$/u.test(end) || /\([^()]*$/.test(end) || stopped && !/[.!?]$/.test(end);
   /** A line is full when the next word would not have fitted on it. */
   const reach = (end: string, next: string) => (end.length + 1 + next.split(/\s/)[0]!.length) / width;
   const wraps = lines.some((line, i) => owned[i] && !isBullet(line.raw) && isLower(content(line.raw)) && (wordCount(line.raw) > 4 || unfinished(lines[i - 1]!.raw.trimEnd())));
@@ -529,6 +537,11 @@ function markAsides(lines: RepairedLine[]): RepairedLine[] {
   // Text broken twice, at two widths, has short lines in the middle of all its sentences.
   const rewrapped = lines.some((line, i) => owned[i] && !isBullet(line.raw) && !!lines[i + 1] && isLower(content(lines[i + 1]!.raw)) && !isBullet(lines[i + 1]!.raw) &&
     isRemnant(content(line.raw)) && reach(line.raw.trimEnd(), content(lines[i + 1]!.raw)) < 0.6);
+  /** Small letters that lean on the line above, or complete it: the rest of a sentence, wherever it was broken. */
+  const goesOn = (end: string, text: string) => isLower(text) && !/[.!?]$/.test(end) && (LINKED.test(text) || /[\d%$]/.test(text) || wordCount(text) < 2 || unfinished(end));
+  // Where one sentence was broken long before the edge, any other can be, and a short line in small letters proves nothing.
+  const loose = lines.some((line, i) => i > 0 && owned[i] && owned[i - 1] && !isBullet(line.raw) && !(!isBullet(lines[i - 1]!.raw) && isFragment(content(lines[i - 1]!.raw))) &&
+    goesOn(lines[i - 1]!.raw.trimEnd(), content(line.raw)) && reach(lines[i - 1]!.raw.trimEnd(), content(line.raw)) <= 0.75);
   const complete = (index: number) => {
     let named = 0;
     for (let i = index; i >= 0 && i > index - 3 && !isBlank(lines[i]!.raw) && !isBullet(lines[i]!.raw) && !startsSection(lines[i]!.raw); i--) {
@@ -554,7 +567,7 @@ function markAsides(lines: RepairedLine[]): RepairedLine[] {
     if (!dated || kind !== null && kind !== "experience" || above === null && heading < 0) { above = null; continue; }
     const fits = (at: number, start = at) => {
       const value = content(lines[at]?.raw ?? "");
-      return !!value && !isDuty(value) && isFragment(value) && (!isLower(value) || lowers && (above === null || /[.!?]$/.test(above) || width >= 40 && reach(above, value) <= 0.75 || at > start && !wraps));
+      return !!value && !isDuty(value) && isFragment(value) && (!isLower(value) || lowers && !loose && !(above !== null && goesOn(above, value)) && (above === null || /[.!?]$/.test(above) || width >= 40 && reach(above, value) <= 0.75 || at > start && !wraps));
     };
     const next = lines[i + 1];
     if (above !== null && !unfinished(above) || above === null && complete(heading)) {
@@ -574,7 +587,7 @@ function markAsides(lines: RepairedLine[]): RepairedLine[] {
       if (above !== null && isLower(text) && fits(i) && (!next || isBlank(next.raw) || startsSection(next.raw))) { found.push({ index: i, sure: true, lower: true, support: true }); continue; }
     }
     // A sentence does not stop short in its middle: the short line there is not part of it.
-    if (above !== null && next && !rewrapped && isFragment(text) && !isRemnant(text) && width >= 40 && isLower(content(next.raw)) && !isBullet(next.raw) && !hasDateRange(next.raw) &&
+    if (above !== null && next && !rewrapped && !loose && isFragment(text) && !isRemnant(text) && width >= 40 && isLower(content(next.raw)) && !isBullet(next.raw) && !hasDateRange(next.raw) &&
         (unfinished(above) || reach(above, text) > 0.75) && reach(raw.trimEnd(), content(next.raw)) < 0.6) { found.push({ index: i, sure: !isLower(text), lower: isLower(text), inside: true }); continue; }
     if (above !== null) above = isLower(text) || unfinished(above) ? raw.trimEnd() : null;
     else heading = i;
@@ -589,6 +602,8 @@ function markAsides(lines: RepairedLine[]): RepairedLine[] {
   for (const item of found) {
     if (item.inside && !item.sure && !certain) continue;
     const { index, sure, lower, support } = item;
+    // Small letters alone, in a résumé with no list they could come from, are the end of the sentence above.
+    if (lower && !item.inside && !listed && between.length < 2) continue;
     // One that proves nothing by itself follows what the others show.
     const skill = item.inside || lower && !support || column && !remarks(item) && (support ? between.some(other => other.sure) : sure || several);
     if (skill) marks.set(index, { aside: "skill" });
@@ -698,6 +713,8 @@ function joinWrapped(lines: RepairedLine[]): RepairedLine[] {
     const below = lines.slice(index + 1, index + 3);
     const gap = below.findIndex(other => isBlank(other.raw) || isBullet(other.raw));
     const dated = below.slice(0, gap < 0 ? below.length : gap).some(other => hasDateRange(other.raw));
+    // "links across 9" / "European installations"
+    if (!open && before.bullet && WANTS_NOUN.test(end) && !dated && !(isNameLike(text) && text.includes(",")) && roleScore(text.split(/[,|]/)[0]!) === 0 && !looksLikeOrganization(text) && !isLocationLike(text)) return " ";
     if (open) return isNameLike(text) && roleScore(text.split(/[,|]/)[0]!) > 0 ? null : dated && (roleScore(text) > 0 || isNameLike(text)) ? null : " ";
     if (!edge || !before.bullet || !signed || dated || roleScore(text) > 0 && wordCount(text) <= 6 || looksLikeOrganization(text)) return null;
     return findDateRange(text)?.index === 0 && wordCount(text) <= 3 ? null : " ";

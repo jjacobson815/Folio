@@ -87,6 +87,14 @@ function formatLimit(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${Math.round(bytes / (1024 * 1024))} MB` : `${Math.round(bytes / 1024)} KB`;
 }
 
+/** The editor's import: a file that fills an empty résumé also brings a phone visitor to their website. */
+export async function importIntoEditor(previous: ImportState, file: File): Promise<ImportState> {
+  const wasEmpty = !usePortfolioStore.getState().source.trim();
+  const next = await importResumeFile(previous, file);
+  if (wasEmpty && next.status === "success") usePortfolioStore.getState().setMobilePane("preview");
+  return next;
+}
+
 /**
  * React 19 action for `useActionState`: reads a dropped / picked file (including `.pdf` and `.docx`)
  * and swaps the extracted source into the editor.

@@ -70,11 +70,35 @@ afterEach(async () => {
 });
 
 describe("boot", () => {
-  it("opens the sample on first run and remembers it", async () => {
+  it("starts empty on first run and remembers it", async () => {
     const repository = await boot();
-    expect(state()).toMatchObject({ status: "ready", source: DEFAULT_SAMPLE, storage: { mode: "memory", problem: null } });
+    expect(state()).toMatchObject({ status: "ready", source: "", storage: { mode: "memory", problem: null } });
     expect(await repository.list()).toHaveLength(1);
     expect(await repository.getActiveId()).toBe(state().activeDocumentId);
+  });
+
+  it("leaves a returning visitor's saved documents exactly as they were, including an untouched sample", async () => {
+    for (const source of ["# Jordan Alvarez\nElectrician", DEFAULT_SAMPLE]) {
+      const repository = createMemoryRepository();
+      const saved = createDocumentRecord({ source }, 5);
+      await repository.put(saved);
+      await repository.setActiveId(saved.id);
+      await boot({ repository });
+      await flushWorkspace();
+      expect(state()).toMatchObject({ activeDocumentId: saved.id, source });
+      expect(await repository.list()).toHaveLength(1);
+      expect(await repository.get(saved.id)).toEqual(saved);
+      await disposeWorkspace();
+    }
+  });
+
+  it("keeps the sample for a returning visitor whose listed document can't be opened", async () => {
+    const inner = createMemoryRepository();
+    const lost = createDocumentRecord({ source: "# Lost" });
+    await inner.put(lost);
+    await boot({ repository: { ...inner, get: async (id) => (id === lost.id ? null : inner.get(id)) } });
+    expect(state().source).toBe(DEFAULT_SAMPLE);
+    expect(state().documents).toHaveLength(2);
   });
 
   it("reopens the document that was open last", async () => {
@@ -115,7 +139,7 @@ describe("boot", () => {
       },
     };
     await boot({ repository: broken });
-    expect(state()).toMatchObject({ status: "ready", source: DEFAULT_SAMPLE, storage: { mode: "memory" } });
+    expect(state()).toMatchObject({ status: "ready", source: "", storage: { mode: "memory" } });
     expect(state().storage.problem).toMatch(/another Folio tab/);
   });
 
@@ -149,7 +173,7 @@ describe("autosave", () => {
     const repository = await boot({ saveDelayMs: 20, requestPersistence });
     const id = state().activeDocumentId ?? "";
     state().setSource("# Edited");
-    expect((await repository.get(id))?.source).toBe(DEFAULT_SAMPLE);
+    expect((await repository.get(id))?.source).toBe("");
     await vi.waitFor(async () => expect((await repository.get(id))?.source).toBe("# Edited"));
     state().setSource("# Edited again");
     await flushWorkspace();
@@ -214,7 +238,7 @@ describe("autosave", () => {
     control.failures = 1;
     saveBeforeUnload();
     await disposeWorkspace();
-    expect((await inner.get(id))?.source).toBe(DEFAULT_SAMPLE);
+    expect((await inner.get(id))?.source).toBe("");
     expect(storage.getItem("folio-unsaved")).not.toBeNull();
 
     // Reopen, and make the first attempt to save the replayed edits fail as well.
@@ -319,7 +343,7 @@ describe("documents", () => {
     await deleteDocument(doomedId);
     await flushWorkspace();
     expect(await repository.get(doomedId)).toBeNull();
-    expect(state()).toMatchObject({ activeDocumentId: firstId, source: DEFAULT_SAMPLE });
+    expect(state()).toMatchObject({ activeDocumentId: firstId, source: "" });
     expect(state().documents.map((document) => document.id)).toEqual([firstId]);
   });
 
@@ -351,6 +375,7 @@ describe("undo", () => {
 
   it("drops the snapshot when switching documents", async () => {
     await boot();
+    state().setSource("MY RESUME");
     state().loadSample("json");
     expect(state().undo).not.toBeNull();
     await createDocument();

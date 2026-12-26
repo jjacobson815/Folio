@@ -73,8 +73,10 @@ export const PreviewPanel = memo(function PreviewPanel({ result, isStale, editJo
 
   return (
     <section
+      id="website-preview"
+      tabIndex={-1}
       aria-label="Portfolio preview"
-      className="flex h-full min-h-0 w-full flex-col bg-canvas bg-[radial-gradient(var(--canvas-dot)_1px,transparent_1px)] bg-size-[20px_20px] print:block print:h-auto print:bg-none"
+      className="flex h-full min-h-0 w-full flex-col bg-canvas bg-[radial-gradient(var(--canvas-dot)_1px,transparent_1px)] bg-size-[20px_20px] outline-none print:block print:h-auto print:bg-none"
     >
       <div className="flex h-12 shrink-0 items-center gap-3 border-b bg-background/70 px-3 backdrop-blur sm:px-4 print:hidden">
         <div className="flex h-7 min-w-0 items-center rounded-md bg-muted px-2.5 text-xs font-medium text-muted-foreground">

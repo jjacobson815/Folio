@@ -146,8 +146,8 @@ export function StatusBar({ result, importState, importReview, open, onOpenChang
       >
         <StatusIcon aria-hidden="true" className={cn("size-3.5 shrink-0", result.isEmpty ? "text-muted-foreground" : hasError ? "text-destructive" : problems.length ? "text-warning" : "text-success")} />
         <span className="truncate font-medium">
-          {result.isEmpty ? "Waiting for input" : `Parsed as ${FORMAT_LABELS[result.format]}`}
-          <span className="font-normal text-muted-foreground"> · {result.elapsedMs.toFixed(1)} ms</span>
+          {result.isEmpty ? "No résumé yet" : `Parsed as ${FORMAT_LABELS[result.format]}`}
+          {result.isEmpty ? null : <span className="font-normal text-muted-foreground"> · {result.elapsedMs.toFixed(1)} ms</span>}
         </span>
         {!result.isEmpty ? (
           <span className="hidden truncate text-muted-foreground @md/editor:inline">
@@ -156,7 +156,7 @@ export function StatusBar({ result, importState, importReview, open, onOpenChang
         ) : null}
         <span className="ml-auto flex shrink-0 items-center gap-2 text-muted-foreground">
           {problems.length ? <span className="tabular-nums">{plural(problems.length, "issue")}</span> : null}
-          <StrengthRing score={result.completeness.score} />
+          {result.isEmpty ? null : <StrengthRing score={result.completeness.score} />}
           <svg viewBox="0 0 12 12" aria-hidden="true" className={cn("size-3 transition-transform duration-300", open && "rotate-180")}>
             <path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>

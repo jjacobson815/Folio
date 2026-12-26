@@ -76,6 +76,7 @@ export function EditorToolbar({ result, onImport, isImporting }: { result: Parse
 
           <input
             ref={fileInputRef}
+            id="resume-file"
             type="file"
             accept={ACCEPTED_FILE_TYPES}
             className="sr-only"

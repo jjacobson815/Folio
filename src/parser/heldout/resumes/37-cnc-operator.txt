@@ -1,0 +1,24 @@
+Shane Kowalczyk
+Kalamazoo, MI | 269-555-0136 | shane.kowalczyk@example.com
+
+
+EXPERIENCE
+----------
+06/2021-Present: CNC Setup Operator at Kalamazoo Precision Tool
+- Set up Haas VF-2 and Mazak 3-axis vertical mills, touch off tools, and adjust G-code offsets
+- Hold +/-0.0005-inch tolerances on stainless medical valve bodies verified with bore gauges
+- Train new first-shift operators on fixture clamping and chip-conveyor maintenance
+
+
+05/2018-05/2021: CNC Machine Operator at Kalamazoo Precision Tool
+- Loaded aluminum billets, deburred finished parts, and logged SPC measurements every 20 pieces
+
+
+EDUCATION
+---------
+Kalamazoo Valley Community College — CNC Machining Certificate, 2018
+
+
+SKILLS
+------
+Haas & Mazak controls, Fanuc G-code edits, GD&T blueprint reading, micrometers, CMM basics

@@ -428,7 +428,7 @@ export function WorkflowsConsole({ initialConfigured, initialAllowedRepos }: Wor
               void loadRepoData(selectedRepo);
             }}
           >
-            <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`size-3.5 ${loading ? "animate-spin motion-reduce:animate-none" : ""}`} />
             Refresh
           </Button>
           <Button

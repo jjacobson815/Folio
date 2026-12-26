@@ -103,7 +103,7 @@ function HydratedWorkspace() {
 
   return (
     <TooltipProvider delayDuration={350} skipDelayDuration={150}>
-      <div className="flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
+      <div className="flex h-dvh flex-col overflow-x-hidden overflow-y-auto print:block print:h-auto print:overflow-visible">
         <TopBar result={result} websiteDownload={websiteDownload} />
         {JOB_AD_MATCH_ENABLED ? <JobAdMatchPanel result={result} /> : null}
         {undoMode !== "hidden" ? (

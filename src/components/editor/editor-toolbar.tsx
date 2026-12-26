@@ -48,6 +48,8 @@ export function EditorToolbar({ result, pending = null, nameIsStale = false, onI
             <Tooltip content={`Auto-detected with ${Math.round(detected.confidence * 100)}% confidence`}>
               <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-brand/10 px-2 text-[0.6875rem] font-medium text-foreground">
                 {FORMAT_LABELS[detected.format]}
+                {/* The tooltip alone is out of reach of keyboard and screen reader users. */}
+                <span className="sr-only">{`, auto-detected with ${Math.round(detected.confidence * 100)}% confidence`}</span>
               </span>
             </Tooltip>
           ) : null}
@@ -103,7 +105,7 @@ export function EditorToolbar({ result, pending = null, nameIsStale = false, onI
               className="h-8 gap-1 px-2 text-xs"
             >
               {isImporting ? (
-                <LoaderCircle aria-hidden="true" className="size-3.5 shrink-0 animate-spin" />
+                <LoaderCircle aria-hidden="true" className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" />
               ) : (
                 <Upload aria-hidden="true" className="size-3.5 shrink-0" />
               )}
@@ -133,17 +135,18 @@ export function EditorToolbar({ result, pending = null, nameIsStale = false, onI
             className="h-8 gap-1 px-2 text-xs lg:hidden"
           >
             <span>More options</span>
-            <ChevronDown aria-hidden="true" className={cn("size-3 shrink-0 opacity-60 transition-transform", moreOpen && "rotate-180")} />
+            <ChevronDown aria-hidden="true" className={cn("size-3 shrink-0 opacity-60 transition-transform motion-reduce:transition-none", moreOpen && "rotate-180")} />
           </Button>
         </div>
       </div>
 
-      <div id="editor-more-options" className={cn("h-10 items-center gap-3 px-3 sm:px-4 lg:flex", moreOpen ? "flex" : "hidden")}>
+      <div id="editor-more-options" className={cn("min-h-10 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1 sm:px-4 lg:flex", moreOpen ? "flex" : "hidden")}>
         <ToggleGroup
           type="single"
           value={formatPreference}
           onValueChange={(value) => value && setFormatPreference(value as FormatPreference)}
           aria-label="Input format"
+          className="max-w-full flex-wrap"
         >
           {FORMAT_OPTIONS.map((option) => (
             <ToggleGroupItem key={option.value} value={option.value} className="h-6 px-2 text-[0.6875rem]">
@@ -151,7 +154,7 @@ export function EditorToolbar({ result, pending = null, nameIsStale = false, onI
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        <span className="ml-auto font-mono text-[0.6875rem] tabular-nums text-muted-foreground">{characters.toLocaleString()} chars</span>
+        <span className="ml-auto font-mono text-[0.6875rem] tabular-nums whitespace-nowrap text-muted-foreground">{characters.toLocaleString()} chars</span>
       </div>
     </div>
   );

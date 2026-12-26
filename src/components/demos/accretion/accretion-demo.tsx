@@ -512,7 +512,7 @@ export function AccretionDemo() {
         {/* Loading / Error State */}
         {!wasmHandle && !loadError ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#030711]/95 text-slate-200">
-            <div className="size-8 animate-spin rounded-full border-2 border-teal-400 border-t-transparent" />
+            <div className="size-8 animate-spin motion-reduce:animate-none rounded-full border-2 border-teal-400 border-t-transparent" />
             <p className="font-mono text-xs tracking-wide text-slate-300">
               Booting Accretion.Core (.NET 8 WebAssembly)…
             </p>
@@ -564,7 +564,7 @@ export function AccretionDemo() {
         {wasmHandle && hud.autopilotActive && hud.outcome === MatchOutcome.Ongoing ? (
           <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-slate-950/80 px-3.5 py-1.5 text-xs font-medium text-emerald-300 shadow-md backdrop-blur-md">
-              <span className="size-2 animate-pulse rounded-full bg-emerald-400" />
+              <span className="size-2 animate-pulse motion-reduce:animate-none rounded-full bg-emerald-400" />
               <span>AI Autopilot Active — Click or press any key to take control</span>
             </div>
           </div>

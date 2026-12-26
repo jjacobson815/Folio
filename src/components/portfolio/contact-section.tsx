@@ -82,7 +82,7 @@ export function ContactSection({ basics }: { basics: Basics }) {
             >
               <Mail aria-hidden="true" className="size-5 shrink-0" />
               {contact.email}
-              <ArrowRight aria-hidden="true" className="size-4 shrink-0 transition-transform group-hover:translate-x-1" />
+              <ArrowRight aria-hidden="true" className="size-4 shrink-0 transition-transform motion-reduce:transition-none group-hover:translate-x-1" />
             </ExternalLink>
           ) : null}
 

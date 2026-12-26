@@ -14,7 +14,7 @@ export function TooltipContent({ className, sideOffset = 6, children, ...props }
         sideOffset={sideOffset}
         className={cn(
           "z-50 max-w-64 rounded-md bg-primary px-2.5 py-1.5 text-xs text-primary-foreground shadow-md",
-          "origin-(--radix-tooltip-content-transform-origin) transition-[opacity,scale] duration-150 starting:scale-95 starting:opacity-0",
+          "origin-(--radix-tooltip-content-transform-origin) transition-[opacity,scale] duration-150 starting:scale-95 starting:opacity-0 motion-reduce:transition-none",
           className,
         )}
         {...props}

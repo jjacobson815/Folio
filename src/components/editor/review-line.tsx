@@ -15,7 +15,9 @@ export function ReviewLine({ count, onOpen, onDismiss, expanded, className }: {
   return (
     <div className={cn("flex min-h-10 shrink-0 items-center gap-2 border-b bg-warning/10 px-3 py-1 text-xs", className)}>
       <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0 text-warning" />
-      <span role="status" className="min-w-0 flex-1">
+      {/* Announced on its own: a button does not belong inside a live region. */}
+      <span role="status" className="sr-only">Check {count} {count === 1 ? "thing" : "things"} Folio wasn&apos;t sure about</span>
+      <span className="min-w-0 flex-1">
         <button type="button" onClick={onOpen} aria-controls={expanded === undefined ? undefined : "parse-report"} aria-expanded={expanded}
           className="rounded-sm text-left font-medium underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring">
           Check {count} {count === 1 ? "thing" : "things"} Folio wasn&apos;t sure about

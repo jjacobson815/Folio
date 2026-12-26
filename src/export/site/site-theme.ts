@@ -94,7 +94,7 @@ body { background-image: linear-gradient(to right,rgba(11,11,11,.06) 1px,transpa
 nav { border-bottom:3px solid var(--rule); font: bold .875rem ui-monospace, monospace; text-transform:uppercase; }
 .hero-block { display:grid; border:3px solid var(--rule); box-shadow:6px 6px 0 var(--rule); background:var(--card); }
 .hero-identity { padding:clamp(1.25rem,4vw,2.5rem); }
-.hero-identity h1 { font-weight:900; text-transform:uppercase; line-height:1.2; --name-preferred:clamp(2.4rem,8vw,6rem); }
+.hero-identity h1 { font-weight:900; text-transform:uppercase; line-height:1.1; --name-preferred:clamp(2.4rem,8vw,6rem); }
 .hero-identity .eyebrow { display:inline-block; padding:.25rem .5rem; background:var(--brand); color:var(--ink); border:2px solid var(--rule); font-weight:700; }
 .hero-identity .headline { display:inline-block; background:var(--ink); color:var(--page); padding:.4rem .6rem; font:bold .95rem ui-monospace,monospace; text-transform:uppercase; }
 .hero-stats { gap:3px; background:var(--rule); border:0; padding:0; margin-top:0; }

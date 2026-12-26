@@ -102,7 +102,7 @@ describe("offline website export", () => {
   if (theme === "brutalist") {
     it("leaves room for capitals with accents above and below adjacent name lines", () => {
       const css = renderSite(fixture());
-      expect(css.match(/^\.hero-identity h1 \{[^}]*\}/m)?.[0]).toContain("line-height:1.2");
+      expect(css.match(/^\.hero-identity h1 \{[^}]*\}/m)?.[0]).toContain("line-height:1.1");
     });
   }
 

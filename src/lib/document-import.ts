@@ -600,6 +600,8 @@ function isAlignedDateColumn(left: readonly PositionedItem[], right: readonly Po
 const EXPLICIT_BULLET = /^\s*(?:[-*+•●○◦▪▫■□▸▹►▻‣⁃∙·➢➤➔→✓✔✗☐✅–—]|\d{1,2}[.)])\s+/u;
 const SPOKEN_PROFICIENCY = /[-–—:,(]\s*(?:native|fluent|conversational|bilingual|proficient|intermediate|beginner|basic|professional working|full professional|limited working|[ABC][12])\s*\)?[.!]?\s*$/i;
 
+const SKILL_LEVEL = /^\s*(?:native|fluent|expert|advanced|proficient|intermediate|beginner|basic|familiar|working knowledge|\d+\+?\s*(?:years?|yrs?|%|\/))/i;
+
 interface PdfEntryState { section: string | null; entryX: number | null; employerSeen: boolean }
 function newPdfEntryState(): PdfEntryState { return { section: null, entryX: null, employerSeen: false }; }
 
@@ -707,7 +709,11 @@ function linesToParagraphText(input: readonly PdfLine[], state = newPdfEntryStat
       const date = findDateRange(text);
       const title = date ? removeDateText(text, date).trim() : text;
       // An inline title/employer pair already supplies the employer; no second header line is required.
-      employerSeen = /^[^,]+,\s*[^,]+$/.test(title);
+      // A date on a line of its own, straight above an indented line, closes a header whose employer came before it.
+      const next = lines[i + 1];
+      const indent = next ? next.x - curr.x : 0;
+      employerSeen = /^[^,]+,\s*[^,]+$/.test(title) ||
+        (i > 0 && dateOnly(text) && Math.abs(lines[i - 1]!.x - curr.x) <= 3 && indent >= Math.max(6, curr.height * .6) && indent <= 60);
     } else if (entryX !== null && EXPLICIT_BULLET.test(text)) {
       lastBulletIndex = output.length;
     } else if (entryX !== null) {
@@ -723,7 +729,9 @@ function linesToParagraphText(input: readonly PdfLine[], state = newPdfEntryStat
     }
     // A genuine three-column skills grid has another row at the same
     // column positions. Split cells, not ordinary internal word spaces.
-    const alignedGrid = section === "skills" && curr.chunks.length >= 3 &&
+    // Two columns are a grid only if neither cell reads as a label, a list or a level.
+    const alignedGrid = section === "skills" && (curr.chunks.length >= 3 ||
+      (curr.chunks.length === 2 && !/[:,;|]/.test(text) && !SKILL_LEVEL.test(curr.chunks[1]!.text))) &&
       !curr.text.includes("](") && [lines[i - 1], lines[i + 1]].some(other =>
         other && other.chunks.length === curr.chunks.length &&
         other.chunks.every((chunk, index) => Math.abs(chunk.x - curr.chunks[index]!.x) <= 3));
@@ -733,73 +741,147 @@ function linesToParagraphText(input: readonly PdfLine[], state = newPdfEntryStat
   return output.join("\n");
 }
 
+interface PageColumns {
+  header: PositionedItem[];
+  left: PositionedItem[];
+  right: PositionedItem[];
+  /** The empty band between the columns. */
+  gutter: { left: number; right: number };
+}
+
+interface TextSegment { x: number; endX: number; y: number; items: PositionedItem[] }
+
+/** Narrowest empty band that can separate two columns; wider than any word space at résumé text sizes. */
+const MIN_GUTTER = 6;
+
+/** Joins the runs of one line that are only a word space apart, so a line cut into words still counts as one line.
+ * Nothing is joined across `columnStart`, the left edge of a known right-hand column. */
+function textSegments(items: readonly PositionedItem[], columnStart = Infinity): TextSegment[] {
+  const rows: Array<{ y: number; items: PositionedItem[] }> = [];
+  for (const item of items.toSorted((a, b) => b.y - a.y || a.x - b.x)) {
+    const row = rows.at(-1);
+    if (row && Math.abs(row.y - item.y) <= Math.max(2.5, item.height * 0.4)) row.items.push(item);
+    else rows.push({ y: item.y, items: [item] });
+  }
+  return rows.flatMap(row => {
+    const segments: TextSegment[] = [];
+    for (const item of row.items.toSorted((a, b) => a.x - b.x)) {
+      const last = segments.at(-1);
+      const startsColumn = item.x >= columnStart - 1 && last !== undefined && last.x < columnStart - 1;
+      if (last && !startsColumn && item.x - last.endX <= item.height * 0.5) {
+        last.items.push(item);
+        last.endX = Math.max(last.endX, item.x + item.width);
+      } else segments.push({ x: item.x, endX: item.x + item.width, y: row.y, items: [item] });
+    }
+    return segments;
+  });
+}
+
+function isSectionLine(line: PdfLine): boolean {
+  const text = line.text.trim();
+  return text.split(/\s+/).length <= 4 && classifySectionTitle(text) !== null;
+}
+
+function hasExperienceHeading(lines: readonly PdfLine[]): boolean {
+  return lines.some(line => isSectionLine(line) && classifySectionTitle(line.text.trim())?.kind === "experience");
+}
+
+/** Everything above the lowest line that crosses the band is a full-width header; the rest must fall on one side. */
+function splitAtGutter(segments: readonly TextSegment[], gutterLeft: number, gutterRight: number): PageColumns {
+  const onLeft = (segment: TextSegment) => segment.endX <= gutterLeft;
+  const onRight = (segment: TextSegment) => segment.x >= gutterRight;
+  const lowestCrossingY = Math.min(...segments.filter(segment => !onLeft(segment) && !onRight(segment)).map(segment => segment.y));
+  const body = segments.filter(segment => segment.y < lowestCrossingY - 2);
+  const left = body.filter(onLeft);
+  const right = body.filter(onRight);
+  return {
+    header: segments.filter(segment => segment.y >= lowestCrossingY - 2).flatMap(segment => segment.items),
+    left: left.flatMap(segment => segment.items),
+    right: right.flatMap(segment => segment.items),
+    gutter: { left: Math.max(...left.map(segment => segment.endX)), right: Math.min(...right.map(segment => segment.x)) },
+  };
+}
+
+/**
+ * Dates cut off from the titles they belong to: they share a line with text on the left and do not start at the
+ * right column's own margin. A main column whose date line merely sits level with a sidebar line is not cut off.
+ */
+function countOrphanDates(left: readonly PdfLine[], right: readonly PdfLine[]): number {
+  return right.filter(line => {
+    if (!dateOnly(line.chunks[0]!.text) || !hasDateRange(line.chunks[0]!.text)) return false;
+    if (!left.some(title => Math.abs(title.y - line.y) <= Math.max(3, line.height * 0.4))) return false;
+    const sameMargin = right.filter(other => Math.abs(other.x - line.x) <= 3 && !dateOnly(other.text));
+    return !sameMargin.some(isSectionLine) && sameMargin.length < right.length / 2;
+  }).length;
+}
+
+/** Text without a heading that begins below the other side's first heading is part of that section: dates, places, list cells. */
+function startsInsideSection(lines: readonly PdfLine[], other: readonly PdfLine[]): boolean {
+  const heading = other.find(isSectionLine);
+  return !!heading && !lines.some(isSectionLine) && lines[0]!.y < heading.y - heading.height;
+}
+
+/** A short block at the foot of a one-column résumé (skills, references), rather than the layout of the page. */
+function isBlockWithinSection(header: readonly PdfLine[], left: readonly PdfLine[], right: readonly PdfLine[]): boolean {
+  return hasExperienceHeading(header) || ![...left, ...right].some(isSectionLine);
+}
+
 /**
  * Detects a clear two-column page layout (optionally below a full-width header) while leaving
  * single-column resumes with right-aligned dates intact.
  */
-function splitTwoColumnItems(
-  items: readonly PositionedItem[],
-): { header: PositionedItem[]; left: PositionedItem[]; right: PositionedItem[] } | null {
+function splitTwoColumnItems(items: readonly PositionedItem[]): PageColumns | null {
   if (items.length < 10) return null;
   const minX = Math.min(...items.map((item) => item.x));
   const maxX = Math.max(...items.map((item) => item.x + item.width));
   const span = maxX - minX;
   if (span < 200) return null;
 
-  // Try candidate vertical gutters across the middle region of the page.
-  const searchStart = minX + span * 0.20;
-  const searchEnd = minX + span * 0.82;
-  const gutterHalfWidth = 8;
+  const segments = textSegments(items);
+  let best: { columns: PageColumns; cost: number } | null = null;
 
-  let bestGutter: { x: number; splitY: number; left: PositionedItem[]; right: PositionedItem[]; header: PositionedItem[]; orphanDates: number } | null = null;
-
-  for (let candidateX = searchStart; candidateX <= searchEnd; candidateX += 4) {
-    const gLeft = candidateX - gutterHalfWidth;
-    const gRight = candidateX + gutterHalfWidth;
-
-    const crossing = items.filter((item) => item.x < gLeft && item.x + item.width > gRight);
-    // Allow full-width header items only near the top of the page (above all column items).
-    const lowestCrossingY = crossing.length ? Math.min(...crossing.map((item) => item.y)) : Number.POSITIVE_INFINITY;
-    const bodyItems = crossing.length ? items.filter((item) => item.y < lowestCrossingY - 2) : items;
-    const headerItems = crossing.length ? items.filter((item) => item.y >= lowestCrossingY - 2) : [];
-
-    const left = bodyItems.filter((item) => item.x + item.width <= gLeft + 2);
-    const right = bodyItems.filter((item) => item.x >= gRight - 2);
-    if (left.length + right.length !== bodyItems.length) continue;
+  // Every column gap starts where some piece of text ends. Two section headings above each other also mark a
+  // column's left edge, which finds columns that all but touch.
+  const headings = items.filter(item => item.str.trim().split(/\s+/).length <= 4 && classifySectionTitle(item.str.trim()));
+  const candidates = [
+    ...[...new Set(segments.map(segment => Math.ceil(segment.endX)))]
+      .map(edge => splitAtGutter(segments, edge, edge + MIN_GUTTER)),
+    ...[...new Set(headings.map(item => item.x))]
+      .filter(x => headings.filter(item => Math.abs(item.x - x) <= 1).length > 1 && headings.some(item => item.x < x - 100))
+      .map(x => splitAtGutter(textSegments(items, x), x - 2, x - 1)),
+  ];
+  for (const columns of candidates) {
+    const { left, right, gutter } = columns;
     if (left.length < 4 || right.length < 4) continue;
+    if (gutter.right < minX + span * 0.20 || gutter.left > minX + span * 0.82) continue;
 
-    const leftChars = left.reduce((sum, item) => sum + item.str.trim().length, 0);
-    const rightChars = right.reduce((sum, item) => sum + item.str.trim().length, 0);
-    if (leftChars < 30 || rightChars < 50) continue;
+    const leftLines = groupItemsIntoLines(left, []);
+    const rightLines = groupItemsIntoLines(right, []);
+    if (leftLines.length < 4 || rightLines.length < 4) continue;
+    const characters = (column: readonly PositionedItem[]) => column.reduce((sum, item) => sum + item.str.trim().length, 0);
+    if (characters(left) < 30 || characters(right) < (rightLines.some(isSectionLine) ? 30 : 50)) continue;
 
-    const leftYs = new Set(left.map((item) => Math.round(item.y / 3)));
-    const rightYs = new Set(right.map((item) => Math.round(item.y / 3)));
-    if (leftYs.size < 4 || rightYs.size < 4) continue;
-
-    const leftMinY = Math.min(...left.map((item) => item.y));
-    const leftMaxY = Math.max(...left.map((item) => item.y));
-    const rightMinY = Math.min(...right.map((item) => item.y));
-    const rightMaxY = Math.max(...right.map((item) => item.y));
-    const overlap = Math.min(leftMaxY, rightMaxY) - Math.max(leftMinY, rightMinY);
-    const shorterHeight = Math.max(1, Math.min(leftMaxY - leftMinY, rightMaxY - rightMinY));
+    const overlap = Math.min(leftLines[0]!.y, rightLines[0]!.y) - Math.max(leftLines.at(-1)!.y, rightLines.at(-1)!.y);
+    const shorterHeight = Math.max(1, Math.min(leftLines[0]!.y - leftLines.at(-1)!.y, rightLines[0]!.y - rightLines.at(-1)!.y));
     if (overlap / shorterHeight < 0.4 || isAlignedDateColumn(left, right) || isAlignedDateColumn(right, left)) continue;
 
-    // A sidebar can share a baseline with the title's right-aligned date. Prefer the
-    // gutter that keeps those date items in the main column, even if the earlier candidate
-    // also separates two dense text regions.
-    const orphanDates = right.filter(item => {
-      const value = item.str.trim();
-      const date = findDateRange(value);
-      return Boolean(date && date.index === 0 && date.text.length === value.length && hasDateRange(value) &&
-        left.some(title => Math.abs(title.y - item.y) <= Math.max(3, item.height * .4)));
-    }).length;
-    if (!bestGutter || orphanDates < bestGutter.orphanDates ||
-        (orphanDates === bestGutter.orphanDates && headerItems.length < bestGutter.header.length)) {
-      bestGutter = { x: candidateX, splitY: lowestCrossingY, left, right, header: headerItems, orphanDates };
+    const headerLines = groupItemsIntoLines(columns.header, []);
+    const orphanDates = countOrphanDates(leftLines, rightLines);
+    if (isBlockWithinSection(headerLines, leftLines, rightLines)) {
+      // Dates and places at the right margin belong to the entries on their left.
+      const details = rightLines.filter(line => /,\s*[A-Z]{2}$/.test(line.text.trim()) || findDateRange(line.text)).length;
+      if (orphanDates > 0 || details >= rightLines.length / 2) continue;
     }
+
+    if (startsInsideSection(leftLines, rightLines) || startsInsideSection(rightLines, leftLines)) continue;
+
+    // The real gap leaves the least text above the columns and keeps each date with its title. An overlong
+    // sidebar line that crosses a wrongly placed gap would otherwise pull both columns into the header.
+    const cost = headerLines.length + orphanDates * 3;
+    if (!best || cost < best.cost) best = { columns, cost };
   }
 
-  return bestGutter ? { header: bestGutter.header, left: bestGutter.left, right: bestGutter.right } : null;
+  return best?.columns ?? null;
 }
 
 /** Drop only a matching page-number line in the physical footer; a single-page PDF requires an explicit page label and total.
@@ -848,21 +930,141 @@ function removeRunningResumeHeaders(pages: readonly { items: PositionedItem[]; t
   }
 }
 
-function startsWithSidebarSection(lines: readonly PdfLine[]): boolean {
-  return /^(?:contact(?: information| details)?|skills|languages)\s*:?$/i.test(lines[0]?.text.trim() ?? "");
+/** A large name broken over several lines in a narrow column is still one name. */
+function joinWrappedName(lead: readonly PdfLine[]): PdfLine[] {
+  const end = lead.findIndex(line => Math.abs(line.height - lead[0]!.height) > 0.5);
+  const rest = lead.slice(end);
+  if (end < 2 || rest.some(line => line.height * 1.25 > lead[0]!.height)) return [...lead];
+  const text = lead.slice(0, end).map(line => line.text.trim()).join(" ").replace(/(\p{L}-) (?=\p{L})/gu, "$1");
+  return text.split(/\s+/).length > 5 ? [...lead] : [{ ...lead[0]!, text }, ...rest];
 }
 
-/** In a clear sidebar-first layout, emit the main column first when it has
- * an identity/title before its experience section. A left-side name stays first. */
-function columnText(columns: { header: PositionedItem[]; left: PositionedItem[]; right: PositionedItem[] }, links: readonly LinkBox[]): string {
-  const header = groupItemsIntoLines(columns.header, links);
-  const left = groupItemsIntoLines(columns.left, links);
-  const right = groupItemsIntoLines(columns.right, links);
-  const experienceIndex = right.findIndex(line => classifySectionTitle(line.text.trim())?.kind === "experience");
-  const mainFirst = !header.length && startsWithSidebarSection(left) && experienceIndex > 0 &&
-    !classifySectionTitle(right[0]?.text.trim() ?? "");
-  return [header, ...(mainFirst ? [right, left] : [left, right])]
-    .map(lines => linesToParagraphText(lines)).filter(Boolean).join("\n\n");
+/** Reads a header that sets the name on one side and the contact lines on the other one side at a time, name first. */
+function headerBlocks(items: readonly PositionedItem[], links: readonly LinkBox[]): PdfLine[][] {
+  const segments = textSegments(items);
+  let best: { sides: PositionedItem[][]; below: PositionedItem[]; count: number } | null = null;
+  for (const edge of new Set(segments.map(segment => Math.ceil(segment.endX)))) {
+    const crossing = segments.filter(segment => segment.endX > edge && segment.x < edge + MIN_GUTTER * 3);
+    const highest = Math.max(...crossing.map(segment => segment.y));
+    const above = segments.filter(segment => segment.y > highest + 2);
+    const sides = [above.filter(segment => segment.endX <= edge), above.filter(segment => segment.endX > edge)];
+    if (sides.some(side => new Set(side.map(segment => segment.y)).size < 2) || above.length <= (best?.count ?? 0)) continue;
+    best = {
+      sides: sides.map(side => side.flatMap(segment => segment.items)),
+      below: segments.filter(segment => segment.y <= highest + 2).flatMap(segment => segment.items),
+      count: above.length,
+    };
+  }
+  if (!best) return [groupItemsIntoLines(items, links)];
+  const tallest = (side: readonly PositionedItem[]) => Math.max(...side.map(item => item.height));
+  const [left, right] = best.sides as [PositionedItem[], PositionedItem[]];
+  const ordered = tallest(right) > tallest(left) ? [right, left] : [left, right];
+  return [...ordered, best.below].map(part => groupItemsIntoLines(part, links));
+}
+
+/** Lines above the first section heading, and the sections themselves. */
+function splitAtFirstSection(lines: readonly PdfLine[]): { lead: PdfLine[]; sections: PdfLine[] } {
+  const index = lines.findIndex(isSectionLine);
+  return index < 0 ? { lead: [...lines], sections: [] } : { lead: lines.slice(0, index), sections: lines.slice(index) };
+}
+
+function mainColumnIsLeft(left: readonly PdfLine[], right: readonly PdfLine[]): boolean {
+  const leftHasJobs = hasExperienceHeading(left);
+  if (leftHasJobs !== hasExperienceHeading(right)) return leftHasJobs;
+  const count = (lines: readonly PdfLine[]) => lines.filter(line => hasDateRange(line.text)).length;
+  if (count(left) !== count(right)) return count(left) > count(right);
+  const length = (lines: readonly PdfLine[]) => lines.reduce((sum, line) => sum + line.text.length, 0);
+  return length(left) > length(right);
+}
+
+/**
+ * Puts the pages in reading order. On a two-column résumé each column is read on its own, over all pages, so that
+ * a job continued on page two follows its first half and no sidebar line lands inside it.
+ */
+function readPages(pages: readonly { items: PositionedItem[]; links: LinkBox[] }[]): string[] {
+  const intro: string[] = [];
+  const main: string[] = [];
+  const side: string[] = [];
+  const mainState = newPdfEntryState();
+  const sideState = newPdfEntryState();
+  let layout: { gutter: PageColumns["gutter"]; mainIsLeft: boolean; sideFirst: boolean; introLines: Set<string> } | null = null;
+
+  for (const { items, links } of pages) {
+    const lines = (part: readonly PositionedItem[]) => groupItemsIntoLines(part, links);
+
+    if (layout) {
+      const { gutter, mainIsLeft, introLines } = layout;
+      let columns: PageColumns | null = splitAtGutter(textSegments(items, gutter.right), gutter.left + 1, gutter.right - 1);
+      // Later pages keep page one's columns, however few lines are left in one of them. A line across the gap
+      // below a running header means that this page has a layout of its own.
+      if (lines(columns.header).some(line => !introLines.has(line.text.trim()))) {
+        columns = splitTwoColumnItems(items);
+        if (columns && isBlockWithinSection(lines(columns.header), lines(columns.left), lines(columns.right))) {
+          for (const part of [columns.header, columns.left, columns.right]) main.push(linesToParagraphText(lines(part), mainState));
+          continue;
+        }
+      }
+      if (columns) {
+        // A name repeated at the top of a later page is pagination, not part of the job it interrupts.
+        const withoutRepeats = (part: PdfLine[]) => {
+          const start = part.findIndex(line => !introLines.has(line.text.trim()));
+          return start < 0 ? [] : part.slice(start);
+        };
+        main.push(linesToParagraphText(withoutRepeats(lines(columns.header)), mainState));
+        main.push(linesToParagraphText(withoutRepeats(lines(mainIsLeft ? columns.left : columns.right)), mainState));
+        side.push(linesToParagraphText(withoutRepeats(lines(mainIsLeft ? columns.right : columns.left)), sideState));
+        continue;
+      }
+      main.push(linesToParagraphText(lines(items), mainState));
+      continue;
+    }
+
+    const columns = splitTwoColumnItems(items);
+    if (!columns) {
+      main.push(linesToParagraphText(lines(items), mainState));
+      continue;
+    }
+
+    const header = lines(columns.header);
+    const left = lines(columns.left);
+    const right = lines(columns.right);
+    if (isBlockWithinSection(header, left, right)) {
+      main.push([header, left, right].map(part => linesToParagraphText(part)).filter(Boolean).join("\n\n"));
+      Object.assign(mainState, newPdfEntryState());
+      continue;
+    }
+
+    const mainIsLeft = mainColumnIsLeft(left, right);
+    const mainColumn = splitAtFirstSection(mainIsLeft ? left : right);
+    const sideColumn = splitAtFirstSection(mainIsLeft ? right : left);
+    // A main column without any heading is body text, not an introduction.
+    if (!mainColumn.sections.length) mainColumn.sections = mainColumn.lead.splice(0);
+    const tallest = (part: readonly PdfLine[]) => Math.max(0, ...part.map(line => line.height));
+    const nameInMain = !header.length && tallest(mainColumn.lead) > tallest(sideColumn.lead);
+    // The lines just below the lowest crossing line can still belong to a header with a name side and a contact side.
+    const firstSectionY = Math.max(mainColumn.sections[0]!.y, sideColumn.sections[0]?.y ?? -Infinity);
+    const wholeHeader = headerBlocks(items.filter(item => item.y > firstSectionY + 2), links);
+    const opening = nameInMain
+      ? [joinWrappedName(mainColumn.lead), sideColumn.lead]
+      : !header.length
+        ? [joinWrappedName(sideColumn.lead), mainColumn.lead]
+        : wholeHeader.length > 1 && !wholeHeader.at(-1)!.length && [mainColumn, sideColumn].every(column => column.lead.every(line => line.y > firstSectionY + 2))
+          ? wholeHeader
+          : [...headerBlocks(columns.header, links), sideColumn.lead, mainColumn.lead];
+    // Text before this page keeps its place; otherwise the opening goes above both columns.
+    const target = main.length ? main : intro;
+    for (const part of opening) target.push(linesToParagraphText(part));
+    main.push(linesToParagraphText(mainColumn.sections, mainState));
+    side.push(linesToParagraphText(sideColumn.sections, sideState));
+    layout = {
+      gutter: columns.gutter,
+      mainIsLeft,
+      sideFirst: target === intro && !mainIsLeft && !nameInMain && isSectionLine(mainColumn.sections[0]!),
+      introLines: new Set(opening.flat().map(line => line.text.trim())),
+    };
+  }
+
+  return [...intro, ...(layout?.sideFirst ? [...side, ...main] : [...main, ...side])].filter(Boolean);
 }
 
 /** A repeated compact contact header is pagination, not a new job.
@@ -925,16 +1127,7 @@ export async function extractTextFromPdf(buffer: ArrayBuffer): Promise<string> {
     }
 
     removeRunningResumeHeaders(pages);
-    let state = newPdfEntryState();
-    const pageTexts = pages.map(({ items, links }) => {
-      const columns = splitTwoColumnItems(items);
-      if (columns) {
-        state = newPdfEntryState();
-        return columnText(columns, links);
-      }
-      return linesToParagraphText(groupItemsIntoLines(items, links), state);
-    }).filter(Boolean);
-    const joined = removeRepeatedContactHeaders(pageTexts).join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
+    const joined = removeRepeatedContactHeaders(readPages(pages)).join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
     if (!joined) {
       throw new DocumentImportError("no-text", "No selectable text found in PDF.");
     }

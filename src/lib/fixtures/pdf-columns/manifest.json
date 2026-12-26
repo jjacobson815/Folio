@@ -1,0 +1,393 @@
+[
+  {
+    "file": "level-rows.pdf",
+    "layout": "left sidebar level with the job rows",
+    "name": "Marlowe Quillfeather",
+    "email": "marlowe.quillfeather@example.com",
+    "phone": "828-555-0142",
+    "location": "Asheville, NC",
+    "skills": [
+      "Staff scheduling",
+      "Food safety",
+      "Inventory",
+      "Budgeting",
+      "Vendor relations"
+    ],
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "jobs": [
+      {
+        "role": "General Manager",
+        "company": "Copper Kettle Kitchen",
+        "start": "April 2021",
+        "end": "Present",
+        "bullets": [
+          "Run a 90-seat restaurant with 28 staff across two shifts.",
+          "Cut food waste by 18% with a daily prep sheet."
+        ]
+      },
+      {
+        "role": "Assistant Manager",
+        "company": "Bluebird Diner",
+        "start": "June 2017",
+        "end": "March 2021",
+        "bullets": [
+          "Trained 35 new servers and line cooks.",
+          "Handled weekly orders with 12 local suppliers."
+        ]
+      }
+    ],
+    "education": [
+      "Pinecrest Community College"
+    ]
+  },
+  {
+    "file": "coloured-sidebar.pdf",
+    "layout": "coloured left sidebar opening with contact lines that have no heading, name in the main column",
+    "name": "Tamsin Okorovale",
+    "email": "tamsin.okorovale@example.com",
+    "phone": "937-555-0118",
+    "location": "Dayton, OH",
+    "skills": [
+      "Triage",
+      "Wound care",
+      "IV therapy",
+      "Patient education",
+      "Care planning"
+    ],
+    "languages": [
+      "English",
+      "Yoruba"
+    ],
+    "jobs": [
+      {
+        "role": "Charge Nurse",
+        "company": "Larkmead Hospital",
+        "start": "May 2020",
+        "end": "Present",
+        "bullets": [
+          "Led a team of 12 nurses on a 30-bed surgical ward.",
+          "Cut medication errors by 22% with a double-check routine.",
+          "Trained eight new graduates in their first year."
+        ]
+      },
+      {
+        "role": "Staff Nurse",
+        "company": "Fennel Street Clinic",
+        "start": "June 2015",
+        "end": "April 2020",
+        "bullets": [
+          "Cared for up to six patients on each shift.",
+          "Wrote the discharge checklist the clinic still uses."
+        ]
+      }
+    ],
+    "education": [
+      "Harrowgate State University"
+    ]
+  },
+  {
+    "file": "name-and-contact-header.pdf",
+    "layout": "header with the name on the left and contact lines on the right",
+    "name": "Imogen Farrowdale-Castellanos",
+    "email": "imogen.farrowdale@example.com",
+    "phone": "(918) 555-0163",
+    "location": "Tulsa, OK",
+    "skills": [
+      "Lesson planning",
+      "Classroom management",
+      "Lab safety",
+      "Curriculum design",
+      "Parent communication",
+      "Google Classroom"
+    ],
+    "languages": [
+      "English",
+      "Portuguese"
+    ],
+    "jobs": [
+      {
+        "role": "Science Teacher",
+        "company": "Copperfield Middle School",
+        "start": "August 2018",
+        "end": "Present",
+        "bullets": [
+          "Taught five classes of 28 students in grades six to eight and raised the state test pass rate from 61% to 79% in three years.",
+          "Started a robotics club that now has 34 members.",
+          "Wrote a shared lab safety guide for the department."
+        ]
+      },
+      {
+        "role": "Substitute Teacher",
+        "company": "Ridgewell School District",
+        "start": "September 2016",
+        "end": "June 2018",
+        "bullets": [
+          "Covered classes in nine schools at short notice.",
+          "Left clear notes for each returning teacher."
+        ]
+      }
+    ],
+    "education": [
+      "Willowmere College"
+    ]
+  },
+  {
+    "file": "two-pages-both.pdf",
+    "layout": "left sidebar and jobs both continuing on page two",
+    "name": "Bo Tern",
+    "email": "bo.tern@example.com",
+    "phone": "208-555-0177",
+    "location": "Boise, ID",
+    "skills": [
+      "Conduit bending",
+      "Panel upgrades",
+      "Blueprint reading",
+      "Motor controls"
+    ],
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "jobs": [
+      {
+        "role": "Journeyman Electrician",
+        "company": "Saltbrush Electric",
+        "start": "March 2019",
+        "end": "Present",
+        "bullets": [
+          "Wired 40 homes a year from rough-in to final check.",
+          "Ran a crew of three on two school jobs."
+        ]
+      },
+      {
+        "role": "Apprentice Electrician",
+        "company": "Quarry Lane Power",
+        "start": "August 2014",
+        "end": "February 2019",
+        "bullets": [
+          "Pulled cable and set boxes on shop fit-outs.",
+          "Kept the van stock count right each week."
+        ]
+      },
+      {
+        "role": "Warehouse Associate",
+        "company": "Pallet and Pine Supply",
+        "start": "May 2012",
+        "end": "July 2014",
+        "bullets": [
+          "Picked 200 orders a day.",
+          "Drove the forklift on the late shift."
+        ]
+      },
+      {
+        "role": "Shift Lead",
+        "company": "Bramble & Co",
+        "start": "January 2009",
+        "end": "December 2010",
+        "bullets": [
+          "Handled the opening checklist and the daily count of stock.",
+          "Answered questions from visitors and staff.",
+          "Kept a written log of faults and repairs.",
+          "Helped plan the rota for a team of 5.",
+          "Filed the weekly report on time."
+        ]
+      },
+      {
+        "role": "Team Member",
+        "company": "Otterbank Services",
+        "start": "January 2007",
+        "end": "December 2008",
+        "bullets": [
+          "Handled the opening checklist and the daily count of stock.",
+          "Answered questions from visitors and staff.",
+          "Kept a written log of faults and repairs.",
+          "Helped plan the rota for a team of 6.",
+          "Filed the weekly report on time."
+        ]
+      },
+      {
+        "role": "Trainee",
+        "company": "Tidewell Group",
+        "start": "January 2005",
+        "end": "December 2006",
+        "bullets": [
+          "Handled the opening checklist and the daily count of stock.",
+          "Answered questions from visitors and staff.",
+          "Kept a written log of faults and repairs.",
+          "Helped plan the rota for a team of 7.",
+          "Filed the weekly report on time."
+        ]
+      },
+      {
+        "role": "Kitchen Porter",
+        "company": "Nettlefold Trust",
+        "start": "January 2003",
+        "end": "December 2004",
+        "bullets": [
+          "Handled the opening checklist and the daily count of stock.",
+          "Answered questions from visitors and staff.",
+          "Kept a written log of faults and repairs.",
+          "Helped plan the rota for a team of 8.",
+          "Filed the weekly report on time."
+        ]
+      }
+    ],
+    "education": [
+      "Sagebluff High School"
+    ]
+  },
+  {
+    "file": "two-pages-right.pdf",
+    "layout": "right sidebar on page one only, right-aligned dates, jobs continuing on page two",
+    "name": "Tamsin Okorovale",
+    "email": "tamsin.okorovale@example.com",
+    "phone": "937-555-0118",
+    "location": "Dayton, OH",
+    "skills": [
+      "Triage",
+      "Wound care",
+      "IV therapy",
+      "Patient education",
+      "Care planning"
+    ],
+    "languages": [
+      "English",
+      "Yoruba"
+    ],
+    "jobs": [
+      {
+        "role": "Charge Nurse",
+        "company": "Larkmead Hospital",
+        "start": "May 2020",
+        "end": "Present",
+        "bullets": [
+          "Led a team of 12 nurses on a 30-bed surgical ward.",
+          "Cut medication errors by 22% with a double-check routine.",
+          "Trained eight new graduates in their first year."
+        ]
+      },
+      {
+        "role": "Staff Nurse",
+        "company": "Fennel Street Clinic",
+        "start": "June 2015",
+        "end": "April 2020",
+        "bullets": [
+          "Cared for up to six patients on each shift.",
+          "Wrote the discharge checklist the clinic still uses."
+        ]
+      },
+      {
+        "role": "Shift Lead",
+        "company": "Bramble & Co",
+        "start": "January 2009",
+        "end": "December 2010",
+        "bullets": [
+          "Handled the opening checklist and the daily count of stock.",
+          "Answered questions from visitors and staff.",
+          "Kept a written log of faults and repairs.",
+          "Helped plan the rota for a team of 5.",
+          "Filed the weekly report on time."
+        ]
+      },
+      {
+        "role": "Team Member",
+        "company": "Otterbank Services",
+        "start": "January 2007",
+        "end": "December 2008",
+        "bullets": [
+          "Handled the opening checklist and the daily count of stock.",
+          "Answered questions from visitors and staff.",
+          "Kept a written log of faults and repairs.",
+          "Helped plan the rota for a team of 6.",
+          "Filed the weekly report on time."
+        ]
+      },
+      {
+        "role": "Trainee",
+        "company": "Tidewell Group",
+        "start": "January 2005",
+        "end": "December 2006",
+        "bullets": [
+          "Handled the opening checklist and the daily count of stock.",
+          "Answered questions from visitors and staff.",
+          "Kept a written log of faults and repairs.",
+          "Helped plan the rota for a team of 7.",
+          "Filed the weekly report on time."
+        ]
+      },
+      {
+        "role": "Kitchen Porter",
+        "company": "Nettlefold Trust",
+        "start": "January 2003",
+        "end": "December 2004",
+        "bullets": [
+          "Handled the opening checklist and the daily count of stock.",
+          "Answered questions from visitors and staff.",
+          "Kept a written log of faults and repairs.",
+          "Helped plan the rota for a team of 8.",
+          "Filed the weekly report on time."
+        ]
+      }
+    ],
+    "education": [
+      "Harrowgate State University"
+    ]
+  },
+  {
+    "file": "one-column-lookalike.pdf",
+    "layout": "one column with right-aligned dates, a two-column skills block and side-by-side references",
+    "name": "Bo Tern",
+    "email": "bo.tern@example.com",
+    "phone": "208-555-0177",
+    "location": "Boise, ID",
+    "skills": [
+      "Conduit bending",
+      "Panel upgrades",
+      "Blueprint reading",
+      "Motor controls",
+      "Record keeping",
+      "Stock control",
+      "Report writing",
+      "Site safety"
+    ],
+    "languages": [],
+    "jobs": [
+      {
+        "role": "Journeyman Electrician",
+        "company": "Saltbrush Electric",
+        "start": "March 2019",
+        "end": "Present",
+        "bullets": [
+          "Wired 40 homes a year from rough-in to final check.",
+          "Ran a crew of three on two school jobs."
+        ]
+      },
+      {
+        "role": "Apprentice Electrician",
+        "company": "Quarry Lane Power",
+        "start": "August 2014",
+        "end": "February 2019",
+        "bullets": [
+          "Pulled cable and set boxes on shop fit-outs.",
+          "Kept the van stock count right each week."
+        ]
+      },
+      {
+        "role": "Warehouse Associate",
+        "company": "Pallet and Pine Supply",
+        "start": "May 2012",
+        "end": "July 2014",
+        "bullets": [
+          "Picked 200 orders a day.",
+          "Drove the forklift on the late shift."
+        ]
+      }
+    ],
+    "education": [
+      "Sagebluff High School"
+    ]
+  }
+]

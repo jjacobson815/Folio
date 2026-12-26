@@ -369,12 +369,22 @@ function labelledFields(header: readonly EntryLine[]): { header: EntryLine[] } |
   }
 }
 
+/** "Library Page, Ashgrove Library" beside "Library Page": the title is written twice, and the employer once. */
+function dropRepeatedTitle(lines: string[][]): void {
+  const all = lines.flat();
+  for (const line of lines) for (const [at, part] of line.entries()) {
+    const title = all.find(other => other !== part && part.toLowerCase().startsWith(other.toLowerCase() + ", "));
+    if (title && !isLocationLike(part) && !isLocationLike(title)) line[at] = part.slice(title.length + 1).trim();
+  }
+}
+
 function readHeaderOnly(entry: RawEntry): { reading: JobReading; parts: string[][] } {
   const labels = labelledFields(entry.header);
   const extracted = extractPeriod(labels?.header ?? entry.header, true);
   // "Bixby Packing: Trimmer" on a line of its own; "Project Manager: Payments" is one title.
   const colon = extracted.texts.length === 1 ? /^([^:|]{2,60}):\s+([^:|]+)$/.exec(extracted.texts[0]!) : null;
   const parts = colon && !roleScore(colon[1]!) && !/\s[-–—]\s/.test(colon[0]) ? [colon.slice(1).map(trimDecorations)] : extracted.texts.map(headerParts);
+  dropRepeatedTitle(parts);
   return { reading: readJobHeader(entry, extracted.period && wholePeriod(extracted.period), parts), parts };
 }
 
@@ -545,8 +555,28 @@ export function isCredentialEntry(entry: RawEntry, sectionTitle: string): boolea
       text.split(/\s*[,(|]\s*|\s+[-–—]\s+/).some(piece => /\bcards?\)?$/i.test(piece)));
 }
 
+const PROGRESS = /\b(?:in progress|on track|expect(?:ed|ing)|anticipat\w+|graduat\w+|finish\w*|complet\w+|currently|ongoing|pursuing|enrolled|attending|to go|left|remaining|due|done)\b/i;
+
+/** "(on track to finish 2028)": a remark in brackets about when the study ends, taken out whole. A lone date is not one. */
+function takeProgressNote(header: readonly EntryLine[]): { header: readonly EntryLine[]; note: string | null; bare: boolean } {
+  let note: string | null = null, bare = false;
+  const lines = header.map(line => {
+    const match = note === null ? /\s*\(([^()]+)\)/.exec(line.text) : null;
+    if (!match || !PROGRESS.test(match[1]!)) return line;
+    const dates = findDateRange(match[1]!);
+    // "expected May 2027" says no more than the date.
+    note = match[1]!.trim();
+    bare = dates !== null && wordCount(removeDateText(note, dates)) < 2;
+    const text = (line.text.slice(0, match.index) + line.text.slice(match.index + match[0].length)).trim();
+    return { ...line, text, raw: text };
+  });
+  return { header: lines, note, bare };
+}
+
 export function interpretEducation(entry: RawEntry): Draft<Education> {
-  const { period: found, texts } = extractPeriod(entry.header, true);
+  const { header, note, bare } = takeProgressNote(entry.header);
+  const { period: own, texts } = extractPeriod(header, true);
+  const found = own ?? (note ? findDateRange(note)?.range ?? null : null);
   // A single date on an education entry is almost always the graduation date.
   const period: DateRange | null = found && found.start && !found.end ? { start: null, end: found.start } : found;
   let institution = "";
@@ -615,7 +645,7 @@ export function interpretEducation(entry: RawEntry): Draft<Education> {
   if (!institution && leftovers.length) institution = leftovers.shift() ?? "";
   if (!field && degree && leftovers.length && wordCount(leftovers[0] ?? "") <= 6) field = leftovers.shift() ?? null;
   if (!degree && leftovers.length && wordCount(leftovers[0] ?? "") <= 8) degree = leftovers.shift() ?? null;
-  details.push(...leftovers);
+  details.push(...leftovers, ...(note && !bare ? [note] : []));
 
   for (const line of [...entry.body, ...entry.bullets]) {
     const gpa = GPA_RE.exec(line.text);
@@ -700,10 +730,14 @@ export function interpretCertifications(section: RawSection): Array<Draft<Certif
     })
     .map((item) => {
       const found = findDateRange(item.text);
+      const link = item.links[0];
+      // "Confined Space Card - issued 2022 (does not lapse)": a remark, not an issuer in capitals. Taking the year out would leave the note without its sentence.
+      if (found && !link && found.index > 0 && /^\s*\(\p{Ll}{2}[^()\p{Lu}\d]+\)$/u.test(item.text.slice(found.index + found.text.length))) {
+        return { name: item.text, issuer: ISSUER_HINTS.find(([pattern]) => pattern.test(item.text))?.[1] ?? null, date: found.range.end ?? found.range.start, url: null };
+      }
       const text = trimDecorations(found ? removeDateText(item.text, found) : item.text);
       const { name, issuer } = splitNameIssuer(removeLinkText(text, item.links) || text, item.fromPipeList);
       const inferred = issuer ?? ISSUER_HINTS.find(([pattern]) => pattern.test(name))?.[1] ?? null;
-      const link = item.links[0];
       return {
         name: trimDecorations(name),
         issuer: inferred,
@@ -941,7 +975,7 @@ function recoverLinkedInGroups(entries: RawEntry[]): void {
  * "Rialto Inn / Bell captain, 2021 - 2023 / - Led the crew / Bellhop, 2019 - 2021": a title and dates written
  * straight below the text of a job with its employer on the line above belong to the same employer.
  */
-function inheritEmployer(entries: readonly RawEntry[]): void {
+function inheritEmployer(entries: readonly RawEntry[]): Map<RawEntry, RawEntry> {
   const titleAndDates = (line: EntryLine | undefined) => {
     const text = line ? datedColumns(line) : "";
     const dates = findDateRange(text);
@@ -950,18 +984,24 @@ function inheritEmployer(entries: readonly RawEntry[]): void {
     return headerParts(title).length === 1 && !/,\s|\s(?:at|for|@|with|\/)\s|:\s/i.test(title);
   };
   let owner: { company: string; location: string | null } | null = null;
+  /** Each later job, with the one that names their employer. */
+  const heirs = new Map<RawEntry, RawEntry>();
+  let from: RawEntry | null = null;
   let lastLine = 0;
   for (const entry of entries) {
     const [first, second] = entry.header;
     if (entry.groupedEmployer) owner = null;
     else if (first && second && entry.header.length === 2 && !findDateRange(first.text) && titleAndDates(second)) {
       const { value, location } = peelLocationSuffix(first.text);
-      owner = roleScore(value) ? null : { company: value, location };
+      owner = roleScore(peelStreetAddress(value)?.value ?? value) ? null : { company: value, location };
+      from = entry;
     } else if (owner && first && entry.header.length === 1 && titleAndDates(first) && first.line === lastLine + 1 && !looksLikeOrganization(first.text)) {
       entry.groupedEmployer = { ...owner, employmentType: "" };
+      heirs.set(entry, from!);
     } else owner = null;
-    lastLine = Math.max(...[...entry.header, ...entry.body, ...entry.bullets].map(line => line.line));
+    lastLine = Math.max(...[...entry.header, ...entry.body, ...entry.bullets].map(line => line.last ?? line.line));
   }
+  return heirs;
 }
 
 export function interpretEntrySection(section: RawSection, mode: "experience" | "projects" | "education"): RawEntry[] {
@@ -980,7 +1020,7 @@ export function interpretEntrySection(section: RawSection, mode: "experience" | 
   const entries = explodeBulletEntries(groupEntries(section.lines, mode, inspectWorkHeader), mode);
   if (mode === "experience") {
     recoverLinkedInGroups(entries);
-    inheritEmployer(entries);
+    const heirs = inheritEmployer(entries);
     // An employer on its own line can own a series of indented, column-dated
     // roles. Require that physical layout, not merely a missing employer.
     let indentedOwner: { company: string; indent: number } | null = null;
@@ -1017,6 +1057,10 @@ export function interpretEntrySection(section: RawSection, mode: "experience" | 
       } else owner = null;
     }
     applyJobPatterns(entries);
+    // The first job's reading has set the address and place apart from the name they share.
+    for (const [entry, { reading, header }] of heirs) {
+      if (reading?.company && entry.reading && header[0]!.text.startsWith(reading.company)) entry.reading = { ...entry.reading, company: reading.company, location: entry.reading.location && !header[0]!.text.includes(entry.reading.location) ? entry.reading.location : reading.location };
+    }
   }
   return entries;
 }

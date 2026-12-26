@@ -13,6 +13,8 @@ export interface EntryLine {
   line: number;
   strong: boolean;
   raw?: string;
+  /** The last original line it takes in, when that is not `line`. */
+  last?: number;
 }
 
 /** A titled block inside a section: header lines (title, org, dates), prose body and highlight bullets. */
@@ -35,7 +37,7 @@ export const META_LINE_RE =
 export const LINK_LINE_RE = /^(links?|repo(?:sitory)?|source|source code|code|demo|live|live demo|website|url|site|app)\s*[:\-–—]\s*(.+)$/i;
 
 export function toEntryLine(line: SourceLine): EntryLine {
-  return { text: line.text, links: line.links, line: line.number, strong: line.strong, raw: line.raw };
+  return { text: line.text, links: line.links, line: line.number, strong: line.strong, raw: line.raw, ...(line.last ? { last: line.last } : {}) };
 }
 
 /** Narrative sentences rather than title-like fragments. */
@@ -146,6 +148,7 @@ export function datedRoleColumn(line: Pick<EntryLine, "raw"> | undefined): numbe
 function appendText(target: EntryLine, line: SourceLine) {
   target.text = `${target.text} ${line.text}`.trim();
   target.links = [...target.links, ...line.links];
+  target.last = line.last ?? line.number;
 }
 
 /**
@@ -225,13 +228,17 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
   /** What was written above a row of columns, added to its job once the job is read. */
   const remarks = new Map<RawEntry, EntryLine>();
   /** A date range, or in a job list what stands in for one: a note that there is none, or one year where the job above has its own. */
-  const opensDated = (text: string): boolean => {
+  const opensDated = (text: string, line?: SourceLine): boolean => {
     if (hasDateRange(text)) return true;
     if (mode !== "experience" || !hasAnyDate(text) && splitNoDatesNote(text) === null) return false;
     if (splitNoDatesNote(text) !== null) return true;
-    const style = oneLineStyle(text);
     const above = current as RawEntry | null;
-    return style !== null && above?.header.length === 1 && oneLineStyle(above.header[0]!.text) === style;
+    if (above?.header.length !== 1) return false;
+    const style = oneLineStyle(text);
+    if (style !== null && oneLineStyle(above.header[0]!.text) === style) return true;
+    // The same columns, with the date in the same one.
+    const columns = line && !readsAsSentence(text) ? columnText(line) : text, job = columnText({ ...above.header[0]! });
+    return columns !== text && job !== above.header[0]!.text && columns.split("|").length === job.split("|").length && oneLineStyle(columns) !== null && oneLineStyle(columns) === oneLineStyle(job);
   };
 
   /** Whether the lines from `from` stack up like the header of the job above, with their date in the same place. */
@@ -258,6 +265,13 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       continue;
     }
     const active = current as RawEntry | null;
+    if (line.aside === "name" && active) {
+      active.body.push(toEntryLine(line));
+      active.titleEmployerUnsure = true;
+      placement = "body";
+      gap = false;
+      continue;
+    }
     const activeUndated = active !== null && active === (undatedJob as RawEntry | null);
 
     if (line.kind === "heading") {
@@ -309,11 +323,11 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       };
       const next = nextContentLine(lines, index);
       // Flush below the text above and set off from the text below: the end of a job, not the top of the next.
-      const closesJob = mode === "experience" && !gap && next !== null && describesWork(text) && !opensDated(text) &&
+      const closesJob = mode === "experience" && !gap && next !== null && describesWork(text) && !opensDated(text, line) &&
         (next.number > line.number + 1 || repeatsStack(index + 1) && !repeatsStack(index) ||
           // The next line is a whole header, written like the one-line header of this job.
           active?.header.length === 1 && oneLineStyle(next.text) !== null && oneLineStyle(next.text) === oneLineStyle(active.header[0]!.text));
-      const nextDatedHeader = next?.kind === "text" && !closesJob && opensDated(next.text);
+      const nextDatedHeader = next?.kind === "text" && !closesJob && opensDated(next.text, next);
       const organization = /\b(?:inc|llc|ltd|limited|corp|corporation|company|co|group|hospital|schools?|university|college|logistics|services|systems|solutions|partners|agency|bank|clinic)\.?(?=\s*(?:$|[,|]))/i;
       // A wrapped line can end in an organization word ("billing systems") or sit just above
       // the next dated job. Headers start a new column-aligned line, and not in lowercase.
@@ -326,12 +340,12 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         roleColumn === ownerColumn(active) && dates !== null && /^[A-Z]/.test(text) &&
         roleScore(removeDateText(text, dates)) > 0 && !isProse(removeDateText(text, dates));
       const wrapped = !sameOwnerRole && !gap && (placement === "bullet" || placement === "body") &&
-        (/^[a-z(&%$]/.test(text) && !(text.startsWith("(") && opensDated(text)) || line.indent > entryIndent);
+        (/^[a-z(&%$]/.test(text) && !(text.startsWith("(") && opensDated(text, line)) || line.indent > entryIndent);
       // "Baker at Hill Bakery | 2016 - 2019" is a whole header, so an undated line flush below a bullet
       // and above it can only be that bullet's wrapped text, unless it is the same employer's own line.
       const nextEmployer = !gap && placement === "bullet" && !hasAnyDate(text) ? wholeHeaderEmployer(next?.text ?? "") : null;
       const aboveWholeHeader = nextEmployer !== null && !sameEmployer(nextEmployer, text);
-      const headerEvidence = !wrapped && !aboveWholeHeader && (opensDated(text) || Boolean(nextDatedHeader) ||
+      const headerEvidence = !wrapped && !aboveWholeHeader && (opensDated(text, line) || Boolean(nextDatedHeader) ||
         (!sentence && (organization.test(text) || /[,|]\s*[^,|]+,\s*[A-Z]{2}\s*$/.test(text))));
       const glyphless = mode === "experience" && !!active && headerHasDate(active) && !gap &&
         !meta && !headerEvidence && action(text) && (line.indent >= 2 || placement === "bullet" || anotherAction());
@@ -363,7 +377,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         active.body.push(toEntryLine(line));
         placement = "meta";
       } else if (mode === "experience" && hasContent(active) && headerEvidence &&
-          (opensDated(text) || nextDatedHeader) && !sentence) {
+          (opensDated(text, line) || nextDatedHeader) && !sentence) {
         start(line);
         placement = "header";
       } else if (glyphless || (glyphlessRun && !gap && placement === "bullet" && sentence && !isContinuation(line))) {
@@ -423,7 +437,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
             if (hasDateRange(candidate.text)) { nearbyNewDate = true; break; }
           }
         }
-        if ((!sentence && opensDated(text)) || repeatsStack(index) || undatedLine || upcomingDatedPair || nextOwnDate || undatedEmployerPair || undatedStack || explicitHeader || nearbyNewDate) {
+        if ((!sentence && opensDated(text, line)) || repeatsStack(index) || undatedLine || upcomingDatedPair || nextOwnDate || undatedEmployerPair || undatedStack || explicitHeader || nearbyNewDate) {
           start(line);
           if ((undatedStack || undatedLine) && !nextOwnDate && !upcomingDatedPair && !nearbyNewDate) {
             undatedJob = current;
@@ -483,6 +497,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         placement = "body";
       }
     }
+    if (line.unsure && current) (current as RawEntry).titleEmployerUnsure = true;
     gap = false;
   }
 

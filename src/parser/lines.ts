@@ -1,4 +1,4 @@
-import { repairPaste } from "./repair";
+import { repairPaste, type RepairedLine } from "./repair";
 import { classifySectionTitle } from "./sections";
 import { isAllCaps, isStrongOnly, stripInlineMarkdown, wordCount, type InlineLink } from "./text";
 
@@ -30,6 +30,9 @@ export interface SourceLine {
   links: InlineLink[];
   /** The whole line is wrapped in bold markers. */
   strong: boolean;
+  /** See `RepairedLine`. */
+  aside?: RepairedLine["aside"];
+  unsure?: boolean;
 }
 
 const RULE_RE = /^\s{0,3}([-*_=~])(?:\s*\1){2,}\s*$/;
@@ -80,14 +83,14 @@ export function readLines(source: string): SourceLine[] {
   return tokenizeLines(repairPaste(source));
 }
 
-function tokenizeLines(rawLines: readonly { number: number; last: number; raw: string }[]): SourceLine[] {
+function tokenizeLines(rawLines: readonly RepairedLine[]): SourceLine[] {
   const lines: SourceLine[] = [];
 
   for (let index = 0; index < rawLines.length; index++) {
-    const { number, last, raw } = rawLines[index]!;
+    const { number, last, raw, aside, unsure } = rawLines[index]!;
     const trimmed = raw.trim();
     const indent = raw.length - raw.trimStart().length;
-    const base = { number, ...(last > number ? { last } : {}), raw, indent, links: [] as InlineLink[], strong: false, style: null, level: 0 };
+    const base = { number, ...(last > number ? { last } : {}), ...(aside ? { aside } : {}), ...(unsure ? { unsure } : {}), raw, indent, links: [] as InlineLink[], strong: false, style: null, level: 0 };
 
     if (!trimmed) {
       lines.push({ ...base, text: "", kind: "blank" });

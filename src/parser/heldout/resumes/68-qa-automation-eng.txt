@@ -1,0 +1,39 @@
+Samuel "Sam" O'Connor
+Columbus, OH | 614-555-0199 | sam.oconnor@example.com
+
+
+Summary
+QA automation engineer with eight years writing Playwright end-to-end suites, API regression checks, and CI release gates.
+
+
+Experience
+(04/2022 - Present) Buckeye FinTech Labs — Senior QA Automation Engineer, Columbus, OH
+- Maintain a 340-test Playwright and TypeScript regression suite running on every GitHub Actions pull request
+- Cut flaky test reruns from 14% to under 1% by isolating test database fixtures and network mocks
+
+
+(07/2020 - 03/2022) Cardinal Health IT — QA Automation Engineer, Dublin, OH
+- Automated pharmacy order API checks in Postman/Newman and C# xUnit pipelines
+
+
+(05/2018 - 06/2020) SafeAuto Insurance — Software QA Analyst, Columbus, OH
+- Executed cross-browser quote-flow testing on Chrome, Safari, and mobile iOS before biweekly releases
+
+
+(06/2016 - 04/2018) Olive AI — Manual QA Tester, Columbus, OH
+- Logged reproducible Jira bug tickets with HAR traces and SQL state queries
+
+
+(05/2015 - 05/2016) Ohio State University OCIO — Student IT Lab Assistant, Columbus, OH
+- Monitored 60 lab workstations and assisted students with print queues
+
+
+Education
+The Ohio State University — B.S. in Computer & Information Science, 2016
+
+
+Skills
+Playwright, TypeScript, C#, SQL, GitHub Actions, Postman, Jira
+
+
+References available on request.

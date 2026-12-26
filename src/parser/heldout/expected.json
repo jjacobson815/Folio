@@ -477,6 +477,3722 @@
         }
       ],
       "summary": []
+    },
+    {
+      "file": "09-night-stocker.txt",
+      "name": "Dana Whitfield",
+      "email": "dana.whitfield@example.com",
+      "phone": "937-555-0116",
+      "location": "Dayton, OH",
+      "headings": [
+        "Work History",
+        "Schooling",
+        "Skills"
+      ],
+      "jobs": [
+        {
+          "title": "Night Stocker",
+          "employer": "Kroger",
+          "location": "Dayton, OH",
+          "start": "2021-03",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Stock about 40 cases an hour across dry grocery aisles",
+            "Close and rotate the dairy cooler each night"
+          ]
+        },
+        {
+          "title": "Cashier",
+          "employer": "Dollar Tree",
+          "location": "Dayton, OH",
+          "start": "2019",
+          "end": "2021",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Ran register 2 and bagged orders during evening rush"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Stebbins High School",
+          "degree": "Diploma",
+          "field": null,
+          "year": "2019"
+        }
+      ],
+      "skills": [
+        "Pallet jack",
+        "inventory counts",
+        "box cutter safety"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "10-sandwich-artist.txt",
+      "name": "Trevor Hollis",
+      "email": "trevor.hollis@example.com",
+      "phone": "937.555.0124",
+      "location": "Springfield, OH",
+      "headings": [
+        "Objective",
+        "Experiance",
+        "Education",
+        "Licenses and cards",
+        "Skills"
+      ],
+      "jobs": [
+        {
+          "title": "Sandwich Artist",
+          "employer": "Subway",
+          "location": null,
+          "start": "2021-03",
+          "end": "2023-08",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Made custom subs on the line during lunch rush and kept the sneeze guard spotless",
+            "Baked bread trays at 6 AM and prepped lettuce, onions, and tomatoes",
+            "Counted down the drawer at close and wiped down the toaster oven"
+          ]
+        },
+        {
+          "title": "Crew Member",
+          "employer": "McDonalds",
+          "location": null,
+          "start": "2019-06",
+          "end": "2021-02",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Worked drive-thru window and handed out bags under the 90-second timer",
+            "Filtered fryer oil twice a week"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Springfield High School",
+          "degree": "High School Diploma",
+          "field": null,
+          "year": "2019"
+        }
+      ],
+      "skills": [
+        "Food prep",
+        "POS register",
+        "opening shifts",
+        "cleaning schedules"
+      ],
+      "licenses": [
+        "Ohio Person in Charge Food Safety Certificate"
+      ],
+      "languages": [],
+      "summary": [
+        "Looking for full-time daytime food prep or counter work with steady hours."
+      ]
+    },
+    {
+      "file": "11-forklift-operator.txt",
+      "name": "MARCUS DELGADO",
+      "email": "marcus.delgado@example.com",
+      "phone": "(614) 555-0133",
+      "location": "Columbus, OH",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Training",
+        "Languages"
+      ],
+      "jobs": [
+        {
+          "title": "Forklift Operator",
+          "employer": "Midwest Cold Storage",
+          "location": "Columbus, OH",
+          "start": "2020-01",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Pull pallet orders in -10F freezer aisles using RF wrist scanner and stage loads by dock door before 4 AM carrier cutoff",
+            "Unload inbound 53-foot reefers and verify pallet counts against bills of lading",
+            "Complete daily battery water checks and pre-shift safety logs"
+          ]
+        },
+        {
+          "title": "Order Picker",
+          "employer": "Buckeye Distribution Co.",
+          "location": "Groveport, OH",
+          "start": "2018-04",
+          "end": "2019-12",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Picked case-level grocery orders onto double electric pallet jacks",
+            "Wrapped finished pallets and labeled shrink wrap for store delivery"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [
+        "OSHA Powered Industrial Truck Certification (Sit-down & Reach)"
+      ],
+      "languages": [
+        {
+          "language": "English",
+          "fluency": null
+        },
+        {
+          "language": "Spanish",
+          "fluency": null
+        }
+      ],
+      "summary": [
+        "Dependable warehouse operator with five years on stand-up reach trucks and sit-down forklifts in cold storage."
+      ]
+    },
+    {
+      "file": "12-unit-secretary.txt",
+      "name": "Keisha Bennett",
+      "email": "keisha.bennett@example.com",
+      "phone": "330-555-0148",
+      "location": "Akron, OH",
+      "headings": [
+        "WORK HISTORY",
+        "EDUCATION",
+        "SKILLS"
+      ],
+      "jobs": [
+        {
+          "title": "Unit Secretary",
+          "employer": "RIVERSIDE HEALTH CENTER",
+          "location": "Akron, OH",
+          "start": "2022-03",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Answer the nurses' station phone and route call lights on a 32-bed telemetry floor",
+            "Enter lab orders and discharge packets in Epic for three charge nurses",
+            "Order weekly medical supplies and keep visitor sign-in sheets organized"
+          ]
+        },
+        {
+          "title": "Patient Transport Aide",
+          "employer": "RIVERSIDE HEALTH CENTER",
+          "location": "Akron, OH",
+          "start": "2019-08",
+          "end": "2022-02",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Escorted patients by wheelchair and stretcher to radiology and physical therapy",
+            "Sanitized transport equipment between every trip"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Stark State College",
+          "degree": "Certificate",
+          "field": "Medical Office Procedures",
+          "year": "2019"
+        }
+      ],
+      "skills": [
+        "Epic EHR",
+        "HIPAA privacy",
+        "multi-line phones",
+        "medical terminology",
+        "CPR/BLS"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "13-lot-porter.txt",
+      "name": "Cody Miller",
+      "email": "cody.miller@example.com",
+      "phone": "513-555-0192",
+      "location": "Mason, OH",
+      "headings": [],
+      "jobs": [
+        {
+          "title": "Lot Porter",
+          "employer": "Buckeye Honda",
+          "location": null,
+          "start": "2022",
+          "end": "Present",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Park service vehicles, run cars through the wash tunnel, and shuttle customers within 10 miles."
+          ]
+        },
+        {
+          "title": "Car Wash Attendant",
+          "employer": "Clean Wave Auto Spa",
+          "location": null,
+          "start": "2020",
+          "end": "2022",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Vacuumed interiors, wiped door jambs, and guided drivers onto the conveyor track."
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Mason High School",
+          "degree": null,
+          "field": null,
+          "year": "2020"
+        }
+      ],
+      "skills": [
+        "manual transmission",
+        "reliable attendance"
+      ],
+      "licenses": [
+        "Clean Ohio driver's license"
+      ],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "14-cna-caregiver.txt",
+      "name": "Brenda Kowalczyk",
+      "email": "brenda.kowalczyk@example.com",
+      "phone": "419-555-0161",
+      "location": "Toledo, OH",
+      "headings": [
+        "Summary",
+        "Where I've worked",
+        "Licenses and cards",
+        "Education"
+      ],
+      "jobs": [
+        {
+          "title": "Certified Nursing Assistant",
+          "employer": "Meadowbrook Care Center",
+          "location": "Toledo, OH",
+          "start": "2020-05",
+          "end": "2022-12",
+          "bulletCount": 0,
+          "descriptionLines": 2,
+          "lines": [
+            "Assisted 12 to 14 residents daily with bathing, dressing, grooming, and transfers using Hoyer lifts.",
+            "Recorded vital signs, meal intake, and skin checks in PointClickCare each shift."
+          ]
+        },
+        {
+          "title": "Home Health Aide",
+          "employer": "Great Lakes Senior Care",
+          "location": "Maumee, OH",
+          "start": "2018-09",
+          "end": "2020-04",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Prepared low-sodium meals, managed laundry, and reminded clients to take prescribed medications on schedule."
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Owens Community College",
+          "degree": null,
+          "field": "STNA Training Program",
+          "year": "2018"
+        }
+      ],
+      "skills": [],
+      "licenses": [
+        "Ohio STNA (Active)",
+        "AHA Basic Life Support (BLS)"
+      ],
+      "languages": [],
+      "summary": [
+        "Compassionate State Tested Nursing Assistant with experience in memory care and long-term rehab.",
+        "Took 2023 off to care for a sick parent at home and am ready to return to full-time day shift."
+      ]
+    },
+    {
+      "file": "15-lead-hand-factory.txt",
+      "name": "Robert \"Bob\" Kowalski",
+      "email": "bob.kowalski@example.com",
+      "phone": "440-555-0177",
+      "location": "Lorain, OH",
+      "headings": [
+        "EXPERIENCE",
+        "WHAT I'M GOOD AT",
+        "EDUCATION"
+      ],
+      "jobs": [
+        {
+          "title": "Lead Hand",
+          "employer": "Great Lakes Stamping",
+          "location": null,
+          "start": "2018",
+          "end": "2024",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Supervised a crew of 8 press operators on second shift and assigned daily die changes",
+            "Checked first-piece parts with calipers and micrometers before releasing production runs",
+            "Filled in on 400-ton transfer press whenever an operator was out"
+          ]
+        },
+        {
+          "title": "Press Operator",
+          "employer": "Great Lakes Stamping",
+          "location": null,
+          "start": "2014",
+          "end": "2018",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Loaded steel coils, cleared scrap chutes, and packed finished brackets into returnable bins",
+            "Kept scrap rate below 1% across four consecutive quarters"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Lorain High School",
+          "degree": "Diploma",
+          "field": null,
+          "year": "2013"
+        }
+      ],
+      "skills": [
+        "Blueprint reading",
+        "calipers and micrometers",
+        "lockout/tagout",
+        "forklift",
+        "die setup"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "16-hotel-night-auditor.txt",
+      "name": "Hannah Osei",
+      "email": "hannah.osei@example.com",
+      "phone": "419-555-0182",
+      "location": "Findlay, OH",
+      "headings": [
+        "Objective",
+        "Work History:",
+        "Education:",
+        "Skills:"
+      ],
+      "jobs": [
+        {
+          "title": "Front Desk Night Auditor",
+          "employer": "Pinecrest Inn",
+          "location": "Findlay, OH",
+          "start": "2022-06",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Run nightly Opera PMS audit reports, balance credit card batches, and post room tax",
+            "Check in late arrivals and handle noise complaints calmly on 11 PM - 7 AM shift",
+            "Set up the continental breakfast bar at 5:30 AM before morning staff arrives"
+          ]
+        },
+        {
+          "title": "Delivery Driver (Part-time)",
+          "employer": "DoorDash",
+          "location": "Findlay, OH",
+          "start": "2021-10",
+          "end": "Present",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Complete weekend lunch deliveries with a 4.95 customer rating"
+          ]
+        },
+        {
+          "title": "Front Desk Clerk",
+          "employer": "Red Roof Inn",
+          "location": "Findlay, OH",
+          "start": "2020-03",
+          "end": "2022-05",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Checked guests in and out, answered phones, and coordinated room turns with housekeeping"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "University of Findlay",
+          "degree": "Associate of Arts",
+          "field": "Business",
+          "year": "2021"
+        }
+      ],
+      "skills": [
+        "Opera PMS",
+        "cash handling",
+        "night audit reconciliation",
+        "customer de-escalation"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": [
+        "Seeking a daytime hotel front desk supervisor role or office coordinator position."
+      ]
+    },
+    {
+      "file": "17-budtender.txt",
+      "name": "Devon Alvarez",
+      "email": "devon.alvarez@example.com",
+      "phone": "734-555-0109",
+      "location": "Ann Arbor, MI",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Education",
+        "Skills"
+      ],
+      "jobs": [
+        {
+          "title": "Budtender",
+          "employer": "Greenleaf Dispensary",
+          "location": "Ann Arbor, MI",
+          "start": "2022-04",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Verify customer IDs at check-in and enforce Michigan state purchase limits using Dutchie POS",
+            "Explain flower, edibles, and topical options to first-time and returning shoppers",
+            "Reconcile vault inventory counts against METRC tags at shift close"
+          ]
+        },
+        {
+          "title": "Crew Member",
+          "employer": "Trader Joe's",
+          "location": "Ann Arbor, MI",
+          "start": "2019-09",
+          "end": "2022-03",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Worked register, stocked produce, and built seasonal endcap displays"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Washtenaw Community College",
+          "degree": "Some College",
+          "field": null,
+          "year": "2020"
+        }
+      ],
+      "skills": [
+        "Dutchie POS",
+        "METRC compliance",
+        "cash drawer balancing",
+        "retail merchandising"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": [
+        "Knowledgeable cannabis retail specialist focused on compliance, ID verification, and friendly customer guidance."
+      ]
+    },
+    {
+      "file": "18-deckhand.txt",
+      "name": "Garrett Boone",
+      "email": "garrett.boone@example.com",
+      "phone": "419-555-0155",
+      "location": "Sandusky, OH",
+      "headings": [
+        "Jobs I have had",
+        "Training"
+      ],
+      "jobs": [
+        {
+          "title": "Deckhand",
+          "employer": "North Star Charters",
+          "location": null,
+          "start": "2023",
+          "end": "2023",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Tied mooring lines, baited hooks, filleted walleye, and hosed down the deck after every trip"
+          ]
+        },
+        {
+          "title": "Marina Fuel Dock Attendant",
+          "employer": "Harbor View Marina",
+          "location": null,
+          "start": "2022",
+          "end": "2022",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Pumped marine gas, sold ice and bait, and helped boaters dock in high wind"
+          ]
+        },
+        {
+          "title": "Busser",
+          "employer": "Pier 9 Grill",
+          "location": null,
+          "start": "2021",
+          "end": "2021",
+          "bulletCount": 0,
+          "descriptionLines": 0,
+          "lines": []
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [
+        "Ohio Boater Education Certificate",
+        "First Aid/CPR"
+      ],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "19-para-school.txt",
+      "name": "Miriam Sato",
+      "email": "miriam.sato@example.com",
+      "phone": "330-555-0112",
+      "location": "Canton, OH",
+      "headings": [
+        "Summary",
+        "Work History",
+        "Volunteer Work",
+        "Education",
+        "Licenses and cards"
+      ],
+      "jobs": [
+        {
+          "title": "Para",
+          "employer": "Oakwood Elementary School",
+          "location": "Canton, OH",
+          "start": "2020-08",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Support four third-grade students during math and reading blocks using visual schedules",
+            "Track daily behavior charts and share brief handoff notes with the lead teacher",
+            "Supervise lunchroom and afternoon bus dismissal in all weather"
+          ]
+        },
+        {
+          "title": "Assistant Teacher",
+          "employer": "Little Acorn Preschool",
+          "location": "North Canton, OH",
+          "start": "2018-09",
+          "end": "2020-05",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Led circle time songs, prepared snack trays, and sanitized classroom toys daily"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Kent State University at Stark",
+          "degree": "Associate of Arts",
+          "field": null,
+          "year": "2018"
+        }
+      ],
+      "skills": [],
+      "licenses": [
+        "Ohio Educational Aide Permit (ESEA Qualified)",
+        "Pediatric CPR"
+      ],
+      "languages": [],
+      "summary": [
+        "Patient special-education paraprofessional with five school years supporting K-5 students with IEPs and reading intervention groups."
+      ]
+    },
+    {
+      "file": "20-roofer.txt",
+      "name": "Dale Zimmerman",
+      "email": "dale.zimmerman@example.com",
+      "phone": "419 555 0144",
+      "location": "Mansfield, OH",
+      "headings": [
+        "Work History",
+        "Eduction",
+        "Training"
+      ],
+      "jobs": [
+        {
+          "title": "Roofer",
+          "employer": "Summit Roofing LLC",
+          "location": "Mansfield, OH",
+          "start": "2020",
+          "end": "2024",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Tear off old asphalt shingles, replace rotted OSB decking, and lay synthetic underlayment",
+            "Nail architectural shingles and flash chimneys and pipe boots cleanly",
+            "Sweep yards with rolling magnets and haul tear-off trailers to the transfer station"
+          ]
+        },
+        {
+          "title": "Laborer",
+          "employer": "Buckeye Siding & Gutters",
+          "location": "Ashland, OH",
+          "start": "",
+          "end": "",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Carried siding bundles, set up pump jacks, and kept job sites clean"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Madison Comprehensive High School",
+          "degree": null,
+          "field": null,
+          "year": "2017"
+        }
+      ],
+      "skills": [],
+      "licenses": [
+        "OSHA 10-Hour Construction",
+        "Fall Protection Training"
+      ],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "21-barista.txt",
+      "name": "Chloe Navarro",
+      "email": "chloe.navarro@example.com",
+      "phone": "513-555-0181",
+      "location": "Cincinnati, OH",
+      "headings": [
+        "experience",
+        "skills"
+      ],
+      "jobs": [
+        {
+          "title": "Barista",
+          "employer": "Common Grounds Coffee",
+          "location": "Cincinnati, OH",
+          "start": "2023-05",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Dial in espresso shots each morning and steam oat, almond, and whole milk drinks",
+            "Open the shop at 5:30 AM and stock the pastry case"
+          ]
+        },
+        {
+          "title": "Server",
+          "employer": "Maple Street Diner",
+          "location": "Cincinnati, OH",
+          "start": "2022",
+          "end": "2022",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Managed a 6-table breakfast section on weekends"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [
+        "La Marzocco espresso machines",
+        "Square POS",
+        "latte art",
+        "cash handling"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "22-hair-stylist.txt",
+      "name": "Vanessa Cho",
+      "email": "vanessa.cho@example.com",
+      "phone": "614-555-0197",
+      "location": "Westerville, OH",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Education",
+        "Licenses and cards",
+        "Languages"
+      ],
+      "jobs": [
+        {
+          "title": "Hair Stylist",
+          "employer": "Studio 14 Salon",
+          "location": null,
+          "start": "2021-01",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Consult with clients on color formulas, root touch-ups, and keratin smoothing treatments",
+            "Maintain a 78% rebooking rate and manage my own Vagaro appointment calendar",
+            "Keep color bowls, capes, and Barbicide jars compliant with Ohio State Board rules"
+          ]
+        },
+        {
+          "title": "Bridal Hair Stylist (Freelance)",
+          "employer": "Self-Employed",
+          "location": null,
+          "start": "2022-04",
+          "end": "Present",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Style on-location updos and waves for bridal parties on Saturdays"
+          ]
+        },
+        {
+          "title": "Salon Assistant",
+          "employer": "Great Clips",
+          "location": null,
+          "start": "2019-07",
+          "end": "2020-12",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Shampooed clients, swept stations, folded towels, and checked in walk-ins"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Paul Mitchell The School Columbus",
+          "degree": null,
+          "field": "Cosmetology Program",
+          "year": "2019"
+        }
+      ],
+      "skills": [],
+      "licenses": [
+        "Ohio State Board of Cosmetology License"
+      ],
+      "languages": [
+        {
+          "language": "English",
+          "fluency": null
+        },
+        {
+          "language": "Korean",
+          "fluency": null
+        }
+      ],
+      "summary": [
+        "Licensed cosmetologist specializing in lived-in color, balayage, and textured women's cuts with a loyal repeat book."
+      ]
+    },
+    {
+      "file": "23-security-officer.txt",
+      "name": "Raymond \"Ray\" Mercer",
+      "email": "ray.mercer@example.com",
+      "phone": "216-555-0138",
+      "location": "Cleveland, OH",
+      "headings": [
+        "Summary",
+        "Work History",
+        "Licenses and cards"
+      ],
+      "jobs": [
+        {
+          "title": "Overnight Security Officer",
+          "employer": "Allied Universal (at Lakeview Medical)",
+          "location": "Cleveland, OH",
+          "start": "2023-03",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Patrol six parking decks and emergency department entrances on foot and log rounds with GuardTour checkpoints every 45 minutes",
+            "Write incident reports and coordinate with Cleveland Police when trespass warnings are issued"
+          ]
+        },
+        {
+          "title": "Gatehouse Guard",
+          "employer": "Securitas",
+          "location": "Parma, OH",
+          "start": "2021-02",
+          "end": "2023-02",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Verified driver IDs and seal numbers for 120 inbound and outbound trucks per shift",
+            "Monitored 24 CCTV cameras and controlled badge access at the main employee turnstile"
+          ]
+        },
+        {
+          "title": "Event Security Guard",
+          "employer": "CSC Event Staff",
+          "location": "Cleveland, OH",
+          "start": "2019-06",
+          "end": "2021-01",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Checked bags at stadium gates and escorted disorderly fans calmly to the concourse"
+          ]
+        },
+        {
+          "title": "Loss Prevention Associate",
+          "employer": "Walmart",
+          "location": "Brook Park, OH",
+          "start": "2017-08",
+          "end": "2019-05",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Monitored self-checkout cameras and recovered unpaid merchandise following store policy"
+          ]
+        },
+        {
+          "title": "Military Police (31B)",
+          "employer": "U.S. Army",
+          "location": "Fort Campbell, KY",
+          "start": "2013-06",
+          "end": "2017-06",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Conducted base patrol, traffic enforcement, and gate access control; Honorable Discharge"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [
+        "Ohio Unarmed Security Registration",
+        "First Aid/CPR/AED",
+        "De-escalation Certificate"
+      ],
+      "languages": [],
+      "summary": [
+        "Former Army MP with ten years of hospital, industrial gatehouse, and event security experience."
+      ]
+    },
+    {
+      "file": "24-dental-assistant.txt",
+      "name": "Nadia Haddad",
+      "email": "nadia.haddad@example.com",
+      "phone": "313-555-0166",
+      "location": "Dearborn, MI",
+      "headings": [
+        "Objective",
+        "Experience",
+        "Education",
+        "Licenses and cards",
+        "Languages"
+      ],
+      "jobs": [
+        {
+          "title": "Dental Assistant",
+          "employer": "CEDAR FAMILY DENTAL",
+          "location": "Dearborn, MI",
+          "start": "2022-01",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Assist two dentists chairside during fillings, crown preps, and root canals",
+            "Capture digital bitewing and panoramic X-rays using Dexis sensors",
+            "Run autoclave sterilization cycles and document spore tests weekly"
+          ]
+        },
+        {
+          "title": "Sterilization Tech",
+          "employer": "BRIGHT SMILE ORTHODONTICS",
+          "location": "Livonia, MI",
+          "start": "2020-05",
+          "end": "2021-12",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Cleaned and bagged instruments, turned over operatories in under 5 minutes, and stocked bibs and gloves"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Wayne County Community College District",
+          "degree": "Certificate",
+          "field": "Dental Assisting",
+          "year": "2020"
+        }
+      ],
+      "skills": [],
+      "licenses": [
+        "Michigan Dental X-Ray Certification",
+        "BLS for Healthcare Providers"
+      ],
+      "languages": [
+        {
+          "language": "English",
+          "fluency": null
+        },
+        {
+          "language": "Arabic",
+          "fluency": null
+        }
+      ],
+      "summary": [
+        "Registered dental assistant looking to join a busy family or pediatric dental practice."
+      ]
+    },
+    {
+      "file": "25-commercial-custodian.txt",
+      "name": "GLORIA VASQUEZ",
+      "email": "gloria.vasquez@example.com",
+      "phone": "330-555-0174",
+      "location": "Youngstown OH",
+      "headings": [
+        "Work History",
+        "Skills",
+        "Languages"
+      ],
+      "jobs": [
+        {
+          "title": "Commercial Custodian",
+          "employer": "CleanSweep Janitorial",
+          "location": null,
+          "start": "2021",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 1,
+          "lines": [
+            "Responsible for three medical office suites on evening shift from 6 PM to 11 PM.",
+            "Strip and wax VCT hallway floors twice a year using rotary buffer",
+            "Restock paper goods, empty bio-safe trash bins, and lock alarm panels before leaving"
+          ]
+        },
+        {
+          "title": "Housekeeper",
+          "employer": "Comfort Inn",
+          "location": null,
+          "start": "2018",
+          "end": "2021",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Cleaned 15 to 17 guest rooms per shift and passed monthly brand inspections."
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Auto-scrubber",
+        "floor buffing",
+        "OSHA chemical labeling",
+        "keyholder"
+      ],
+      "licenses": [],
+      "languages": [
+        {
+          "language": "Spanish",
+          "fluency": null
+        },
+        {
+          "language": "English",
+          "fluency": null
+        }
+      ],
+      "summary": []
+    },
+    {
+      "file": "26-dairy-farmhand.txt",
+      "name": "Caleb Yoder",
+      "email": "caleb.yoder@example.com",
+      "phone": "330-555-0103",
+      "location": "Wooster, OH",
+      "headings": [
+        "Jobs I have had",
+        "What I'm good at"
+      ],
+      "jobs": [
+        {
+          "title": "Dairy Farmhand",
+          "employer": "Clover Ridge Dairy",
+          "location": "Wooster, OH",
+          "start": "2021-03",
+          "end": "Present",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Milked 180 Holsteins on double-12 parlor morning shift, fed calves, and scraped free-stall barns with skid steer."
+          ]
+        },
+        {
+          "title": "Seasonal Hay & Grain Hand",
+          "employer": "Miller Family Farms",
+          "location": "Orrville, OH",
+          "start": "",
+          "end": "",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Drove grain wagons during corn harvest and stacked small square bales in summer."
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Skid steer",
+        "John Deere tractors",
+        "welding repairs",
+        "early 4 AM shifts"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "27-call-center-rep.txt",
+      "name": "Tanya Brooks",
+      "email": "tanya.brooks@example.com",
+      "phone": "614-555-0129",
+      "location": "Columbus, OH",
+      "headings": [
+        "Objective",
+        "Experience",
+        "Education",
+        "Refrences"
+      ],
+      "jobs": [
+        {
+          "title": "Inbound Call Center Rep",
+          "employer": "Buckeye Energy Services",
+          "location": null,
+          "start": "2021-04",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Handle 65 to 80 billing and service-transfer calls per day in Zendesk",
+            "Maintain 92% first-call resolution and 4.8/5 post-call survey average",
+            "Set up payment plans for overdue accounts without escalating to supervisors"
+          ]
+        },
+        {
+          "title": "Customer Support Agent",
+          "employer": "TeleTech Solutions",
+          "location": null,
+          "start": "2018-09",
+          "end": "2021-03",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Assisted retail banking customers with debit card replacements and online login resets"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Columbus State Community College",
+          "degree": "Associate of Applied Science",
+          "field": null,
+          "year": "2018"
+        }
+      ],
+      "skills": [],
+      "licenses": [],
+      "languages": [],
+      "summary": [
+        "Remote or hybrid customer service representative role with daytime hours."
+      ]
+    },
+    {
+      "file": "28-bookkeeper.txt",
+      "name": "Diane Lindholm",
+      "email": "diane.lindholm@example.com",
+      "phone": "412-555-0158",
+      "location": "Pittsburgh, PA",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Education",
+        "Skills"
+      ],
+      "jobs": [
+        {
+          "title": "Full-Charge Bookkeeper",
+          "employer": "Three Rivers Plumbing Co.",
+          "location": "Pittsburgh, PA",
+          "start": "2021-03",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Reconcile 4 operating and credit card accounts monthly in QuickBooks Online",
+            "Process biweekly payroll for 26 field technicians through Gusto and file quarterly PA tax forms",
+            "Prepare year-end trial balance and 1099-NEC filings for external CPA"
+          ]
+        },
+        {
+          "title": "Accounts Payable Specialist",
+          "employer": "Allegheny Lumber Supply",
+          "location": "McKeesport, PA",
+          "start": "2018-06",
+          "end": "2021-02",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Matched 150+ weekly vendor invoices to purchase orders and scheduled ACH runs"
+          ]
+        },
+        {
+          "title": "Accounting Clerk",
+          "employer": "Steel City Auto Group",
+          "location": "Pittsburgh, PA",
+          "start": "2015-08",
+          "end": "2018-05",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Posted daily dealership cash deposits and reconciled floor-plan loan statements"
+          ]
+        },
+        {
+          "title": "Billing Coordinator",
+          "employer": "Keystone Office Interiors",
+          "location": "Pittsburgh, PA",
+          "start": "2013-05",
+          "end": "2015-07",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Issued progress invoices for commercial furniture installs and followed up on 60-day receivables"
+          ]
+        },
+        {
+          "title": "Cash Office Clerk",
+          "employer": "Giant Eagle",
+          "location": "Pittsburgh, PA",
+          "start": "2011-01",
+          "end": "2013-04",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Balanced 14 store registers each morning and prepared armored-car bank deposits"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Community College of Allegheny County",
+          "degree": "Associate of Science",
+          "field": "Accounting",
+          "year": "2013"
+        }
+      ],
+      "skills": [
+        "QuickBooks Online",
+        "QuickBooks Desktop",
+        "Gusto Payroll",
+        "Excel (VLOOKUP, Pivot Tables)",
+        "1099 filing"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": [
+        "Full-charge bookkeeper with 12 years managing AP/AR, payroll, and monthly bank reconciliations for small trades and retail companies."
+      ]
+    },
+    {
+      "file": "29-line-cook.txt",
+      "name": "derek patterson",
+      "email": "derek.patterson@example.com",
+      "phone": "419-555-0131",
+      "location": "Lima, OH",
+      "headings": [
+        "work history",
+        "Licenses and cards"
+      ],
+      "jobs": [
+        {
+          "title": "Line Cook",
+          "employer": "Rusty Bucket Tavern",
+          "location": "Lima, OH",
+          "start": "2022-03",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Work grill and sauté stations during 250-cover Friday dinner rushes while calling ticket times cleanly with the expo window",
+            "Prep sauces, portion steaks, and label walk-in pans with FIFO dates",
+            "Deep clean hood vents and flat-top grill at close"
+          ]
+        },
+        {
+          "title": "Prep Cook",
+          "employer": "Applebees",
+          "location": "Lima, OH",
+          "start": "2019-05",
+          "end": "2022-02",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Chopped produce, portioned pasta bags, and backed up fry station on weekends"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [
+        "ServSafe Food Handler"
+      ],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "30-cdl-driver.txt",
+      "name": "Kenneth \"Ken\" Halvorsen",
+      "email": "ken.halvorsen@example.com",
+      "phone": "814-555-0190",
+      "location": "Erie, PA",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Licenses and cards"
+      ],
+      "jobs": [
+        {
+          "title": "CDL-A Regional Driver",
+          "employer": "Schneider National",
+          "location": null,
+          "start": "2021-04",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Haul 53-foot dry-van freight across PA, OH, NY, and MI averaging 2,400 miles weekly",
+            "Maintain spotless ELD logs, zero DOT inspection violations, and 99% on-time delivery"
+          ]
+        },
+        {
+          "title": "Flatbed Driver",
+          "employer": "Lakefront Steel Transport",
+          "location": null,
+          "start": "2018-06",
+          "end": "2021-03",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Secured steel coils and lumber loads with chains, binders, and 8-foot drop tarps"
+          ]
+        },
+        {
+          "title": "Yard Jockey",
+          "employer": "Great Lakes Logistics",
+          "location": null,
+          "start": "2016-01",
+          "end": "2018-05",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Spotted 60+ trailers per shift into warehouse dock doors using Ottawa yard tractor"
+          ]
+        },
+        {
+          "title": "Local Delivery Driver",
+          "employer": "Sysco Pittsburgh",
+          "location": null,
+          "start": "2014-03",
+          "end": "2015-12",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Hand-trucked frozen and dry restaurant orders down ramps into 18 stops per day"
+          ]
+        },
+        {
+          "title": "Machinist's Mate (MM3)",
+          "employer": "U.S. Navy",
+          "location": null,
+          "start": "2009-07",
+          "end": "2013-07",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Operated and maintained auxiliary steam and diesel systems aboard USS Truxtun"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [
+        "PA CDL Class A (Tanker & Doubles/Triples endorsements)",
+        "Current DOT Medical Card",
+        "TWIC Card"
+      ],
+      "languages": [],
+      "summary": [
+        "Accident-free Class A CDL driver with 11 years of regional dry-van, flatbed, and tanker hauling across the Midwest and Northeast."
+      ]
+    },
+    {
+      "file": "31-room-attendant.txt",
+      "name": "Marisol Reyes",
+      "email": "marisol.reyes@example.com",
+      "phone": "317-555-0122",
+      "location": "Indianapolis, IN",
+      "headings": [
+        "Work History",
+        "Languages"
+      ],
+      "jobs": [
+        {
+          "title": "Room Attendant",
+          "employer": "Hampton Inn Downtown",
+          "location": "Indianapolis, IN",
+          "start": "2021-02",
+          "end": "Present",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Clean 14 to 16 stayover and checkout rooms per day, strip beds, sanitize bathrooms, and restock carts."
+          ]
+        },
+        {
+          "title": "Laundry Attendant",
+          "employer": "La Quinta Inn",
+          "location": "Speedway, IN",
+          "start": "2019",
+          "end": "2021",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Ran commercial washers and folders for sheets and terry cloth and inspected linens for stains."
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [],
+      "languages": [
+        {
+          "language": "Spanish",
+          "fluency": null
+        },
+        {
+          "language": "English",
+          "fluency": null
+        }
+      ],
+      "summary": []
+    },
+    {
+      "file": "32-apprentice-electrician.txt",
+      "name": "Owen Gallagher",
+      "email": "owen.gallagher@example.com",
+      "phone": "502-555-0167",
+      "location": "Louisville, KY",
+      "headings": [
+        "Objective",
+        "Experience",
+        "Education",
+        "Training"
+      ],
+      "jobs": [
+        {
+          "title": "Apprentice Electrician",
+          "employer": "Bluegrass Electric Co.",
+          "location": "Louisville, KY",
+          "start": "2022-06",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Bend and install 1/2-inch and 3/4-inch EMT conduit on retail and warehouse build-outs",
+            "Pull MC cable and THHN wire, mount junction boxes, and wire 20A receptacles and LED troffers",
+            "Read commercial lighting blueprints alongside journeyman electricians"
+          ]
+        },
+        {
+          "title": "Electrical Department Associate",
+          "employer": "Home Depo",
+          "location": "Louisville, KY",
+          "start": "2020-08",
+          "end": "2022-05",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Cut wire to length, helped contractors locate breakers and fittings, and stocked conduit bays"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "IEC Kentuckiana",
+          "degree": null,
+          "field": "Electrical Apprenticeship Program",
+          "year": null
+        }
+      ],
+      "skills": [],
+      "licenses": [
+        "OSHA 10",
+        "Scissor Lift & Boom Lift Certified",
+        "NFPA 70E Awareness"
+      ],
+      "languages": [],
+      "summary": [
+        "Third-year electrical apprentice seeking commercial new-construction or industrial maintenance work."
+      ]
+    },
+    {
+      "file": "33-phlebotomist.txt",
+      "name": "Jasmine Carter",
+      "email": "jasmine.carter@example.com",
+      "phone": "859-555-0143",
+      "location": "Lexington, KY",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Education",
+        "Certifcates"
+      ],
+      "jobs": [
+        {
+          "title": "Phlebotomist",
+          "employer": "Quest Diagnostics",
+          "location": "Lexington, KY",
+          "start": "2021-01",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Perform 45 to 60 venipunctures and capillary draws daily with a 98% first-stick rate",
+            "Centrifuge specimens, verify patient identifiers, and pack courier lockboxes accurately",
+            "Calm anxious patients and log refrigerator temperature checks each morning"
+          ]
+        },
+        {
+          "title": "Donor Phlebotomy Tech",
+          "employer": "Red Cross Blood Services",
+          "location": "Lexington, KY",
+          "start": "2019-06",
+          "end": "2020-12",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Screened whole-blood donors, checked hemoglobin levels, and monitored post-donation recovery"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Bluegrass Community & Technical College",
+          "degree": "Diploma",
+          "field": "Phlebotomy Technician",
+          "year": "2019"
+        }
+      ],
+      "skills": [],
+      "licenses": [
+        "NHA Certified Phlebotomy Technician (CPT)",
+        "AHA BLS"
+      ],
+      "languages": [],
+      "summary": [
+        "Certified phlebotomist skilled in difficult draws, pediatric venipuncture, and high-volume outpatient draw centers."
+      ]
+    },
+    {
+      "file": "34-daycare-teacher.txt",
+      "name": "Alicia Kowal",
+      "email": "alicia.kowal@example.com",
+      "phone": "260-555-0118",
+      "location": "Fort Wayne, IN",
+      "headings": [
+        "Summary",
+        "Work History",
+        "Volunteer",
+        "Licenses and cards"
+      ],
+      "jobs": [
+        {
+          "title": "Daycare Lead Teacher",
+          "employer": "Stepping Stones Childcare",
+          "location": null,
+          "start": "2018-08",
+          "end": "2022-04",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Planned weekly sensory, art, and early literacy activities for 12 two-year-olds",
+            "Logged diaper changes, meals, and nap times in the Brightwheel parent app",
+            "Mentored two new classroom floaters on safe-sleep and state ratio rules"
+          ]
+        },
+        {
+          "title": "Nursery Caregiver",
+          "employer": "First Presbyterian Weekday Preschool",
+          "location": null,
+          "start": "2016-09",
+          "end": "2018-07",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Cared for infants ages 6 weeks to 12 months and sanitized bottles and cribs"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [
+        "Child Development Associate (CDA) Credential",
+        "Pediatric First Aid/CPR"
+      ],
+      "languages": [],
+      "summary": [
+        "Warm early childhood teacher experienced with toddler and pre-K classrooms.",
+        "Stepped away from full-time work in 2022 after my second child was born and am returning for the upcoming fall term."
+      ]
+    },
+    {
+      "file": "35-nail-tech.txt",
+      "name": "Linh Nguyen",
+      "email": "linh.nguyen@example.com",
+      "phone": "614-555-0185",
+      "location": "Dublin, OH",
+      "headings": [],
+      "jobs": [
+        {
+          "title": "Nail Technician",
+          "employer": "Lotus Nail Lounge",
+          "location": "Dublin, OH",
+          "start": "2021-03",
+          "end": "Present",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Gel-X extensions, dip powder manicures, spa pedicures, and strict autoclave sanitation."
+          ]
+        },
+        {
+          "title": "Nail Tech",
+          "employer": "Polished Nails Studio",
+          "location": "Hilliard, OH",
+          "start": "2018",
+          "end": "2021",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Acrylic fills, French tips, and front-desk appointment booking."
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [
+        "Ohio Manicurist License"
+      ],
+      "languages": [
+        {
+          "language": "Vietnamese",
+          "fluency": null
+        },
+        {
+          "language": "English",
+          "fluency": null
+        }
+      ],
+      "summary": []
+    },
+    {
+      "file": "36-greenhouse-worker.txt",
+      "name": "Rosa Delgado",
+      "email": "rosa.delgado@example.com",
+      "phone": "419-555-0172",
+      "location": "Fremont, OH",
+      "headings": [
+        "Where I've worked",
+        "Skills",
+        "Languages"
+      ],
+      "jobs": [
+        {
+          "title": "Greenhouse Worker",
+          "employer": "SUNRISE NURSERY & GREENHOUSES",
+          "location": "Fremont, OH",
+          "start": "2022-03",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Transplant bedding flats, hang fuchsia baskets, and hand-water four 100-foot bays",
+            "Pull retail wholesale orders onto metal rolling racks for garden center trucks"
+          ]
+        },
+        {
+          "title": "Seasonal Apple Packer",
+          "employer": "ERIE ORCHARDS",
+          "location": "Port Clinton, OH",
+          "start": "2021",
+          "end": "2021",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Sorted Gala and Honeycrisp apples on the grading belt and packed 40-pound bushels"
+          ]
+        },
+        {
+          "title": "Garden Center Associate",
+          "employer": "WALMART",
+          "location": "Fremont, OH",
+          "start": "2020",
+          "end": "2020",
+          "bulletCount": 0,
+          "descriptionLines": 0,
+          "lines": []
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Plant watering",
+        "pesticide-safe handling",
+        "pallet wrapping",
+        "bilingual customer help"
+      ],
+      "licenses": [],
+      "languages": [
+        {
+          "language": "Spanish",
+          "fluency": null
+        },
+        {
+          "language": "English",
+          "fluency": null
+        }
+      ],
+      "summary": []
+    },
+    {
+      "file": "37-cnc-operator.txt",
+      "name": "Shane Kowalczyk",
+      "email": "shane.kowalczyk@example.com",
+      "phone": "269-555-0136",
+      "location": "Kalamazoo, MI",
+      "headings": [
+        "EXPERIENCE",
+        "EDUCATION",
+        "SKILLS"
+      ],
+      "jobs": [
+        {
+          "title": "CNC Setup Operator",
+          "employer": "Kalamazoo Precision Tool",
+          "location": null,
+          "start": "2021-06",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Set up Haas VF-2 and Mazak 3-axis vertical mills, touch off tools, and adjust G-code offsets",
+            "Hold +/-0.0005-inch tolerances on stainless medical valve bodies verified with bore gauges",
+            "Train new first-shift operators on fixture clamping and chip-conveyor maintenance"
+          ]
+        },
+        {
+          "title": "CNC Machine Operator",
+          "employer": "Kalamazoo Precision Tool",
+          "location": null,
+          "start": "2018-05",
+          "end": "2021-05",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Loaded aluminum billets, deburred finished parts, and logged SPC measurements every 20 pieces"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Kalamazoo Valley Community College",
+          "degree": "Certificate",
+          "field": "CNC Machining",
+          "year": "2018"
+        }
+      ],
+      "skills": [
+        "Haas & Mazak controls",
+        "Fanuc G-code edits",
+        "GD&T blueprint reading",
+        "micrometers",
+        "CMM basics"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "38-it-help-desk.txt",
+      "name": "Ethan Patel",
+      "email": "ethan.patel@example.com",
+      "phone": "614-555-0164",
+      "location": "Columbus, OH",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Education",
+        "Licenses and cards",
+        "Skills"
+      ],
+      "jobs": [
+        {
+          "title": "Help Desk Technician",
+          "employer": "Heartland Mutual Insurance",
+          "location": "Columbus, OH",
+          "start": "2022-03",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Resolve 30 to 40 daily ServiceNow tickets covering Active Directory password resets, MFA, and Intune laptop imaging",
+            "Wrote 18 plain-English knowledge base articles that reduced repeat printer and VPN tickets",
+            "Provision new-hire laptops, docking stations, and Microsoft Teams phone numbers"
+          ]
+        },
+        {
+          "title": "Geek Squad Consultation Agent",
+          "employer": "Best Buy",
+          "location": "Dublin, OH",
+          "start": "2020-08",
+          "end": "2022-02",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Diagnosed hardware failures, removed malware, and migrated customer data to new PCs"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Columbus State Community College",
+          "degree": "Associate of Applied Science",
+          "field": "IT Support",
+          "year": "2020"
+        }
+      ],
+      "skills": [
+        "Active Directory",
+        "Microsoft 365 Admin",
+        "Intune",
+        "ServiceNow",
+        "PowerShell basics",
+        "TCP/IP troubleshooting"
+      ],
+      "licenses": [
+        "CompTIA A+",
+        "CompTIA Network+"
+      ],
+      "languages": [],
+      "summary": [
+        "Tier 1/2 IT support technician with four years resolving Windows 11, Microsoft 365, and VPN tickets for hybrid staff."
+      ]
+    },
+    {
+      "file": "39-hvac-installer.txt",
+      "name": "Craig Henderson",
+      "email": "craig.henderson@example.com",
+      "phone": "740-555-0152",
+      "location": "Zanesville, OH",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Licenses and cards"
+      ],
+      "jobs": [
+        {
+          "title": "HVAC Installer",
+          "employer": "Buckeye Comfort Heating & Cooling",
+          "location": null,
+          "start": "2021-04",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Install Trane and Carrier split systems, braze copper line sets with nitrogen purge, and pull vacuum below 400 microns before charging",
+            "Fabricate sheet-metal plenums and transitions on site and wire smart thermostats"
+          ]
+        },
+        {
+          "title": "HVAC Helper",
+          "employer": "River Valley Mechanical",
+          "location": null,
+          "start": "2019-06",
+          "end": "2021-03",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Set outdoor condenser pads, ran condensate drains, and recovered old R-22 refrigerant"
+          ]
+        },
+        {
+          "title": "Sheet Metal Fabricator",
+          "employer": "Muskingum Duct Works",
+          "location": null,
+          "start": "2017-05",
+          "end": "2019-05",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Operated Pittsburgh lockformer and press brake to build rectangular trunk duct"
+          ]
+        },
+        {
+          "title": "Maintenance Tech",
+          "employer": "Meadowview Apartments",
+          "location": null,
+          "start": "2015-08",
+          "end": "2017-04",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Turned vacant units, replaced water heaters, and handled on-call furnace no-heat tickets"
+          ]
+        },
+        {
+          "title": "Parts Counter Clerk",
+          "employer": "AutoZone",
+          "location": null,
+          "start": "2013-06",
+          "end": "2015-07",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Looked up replacement parts, tested alternators, and checked engine codes"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [
+        "EPA Section 608 Universal Certification",
+        "Clean Ohio Driver's License"
+      ],
+      "languages": [],
+      "summary": [
+        "EPA 608 Universal HVAC installer with nine years putting in residential furnaces, heat pumps, and mini-split systems."
+      ]
+    },
+    {
+      "file": "40-veterinary-assistant.txt",
+      "name": "Molly Lindquist",
+      "email": "molly.lindquist@example.com",
+      "phone": "616-555-0134",
+      "location": "Grand Rapids, MI",
+      "headings": [
+        "Objective",
+        "Work History",
+        "Volunteer Work",
+        "Education"
+      ],
+      "jobs": [
+        {
+          "title": "Veterinary Assistant",
+          "employer": "Westside Animal Hospital",
+          "location": "Grand Rapids, MI",
+          "start": "2021-02",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 1,
+          "lines": [
+            "Support two veterinarians and three RVTs during wellness exams and outpatient procedures.",
+            "Safely restrain dogs and cats for vaccines, nail trims, and blood draws",
+            "Run IDEXX in-house fecal and heartworm tests and enter notes in Cornerstone"
+          ]
+        },
+        {
+          "title": "Kennel Attendant",
+          "employer": "Bark & Bath Pet Resort",
+          "location": "Kentwood, MI",
+          "start": "2019-06",
+          "end": "2021-01",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Fed up to 40 boarded dogs according to owner instructions, walked playgroups, and disinfected runs"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Grand Rapids Community College",
+          "degree": "Some College",
+          "field": "Biology coursework",
+          "year": "2019"
+        }
+      ],
+      "skills": [],
+      "licenses": [],
+      "languages": [],
+      "summary": [
+        "Veterinary assistant position in a small-animal clinic or emergency hospital."
+      ]
+    },
+    {
+      "file": "41-school-bus-driver.txt",
+      "name": "Patricia \"Trish\" Morales",
+      "email": "trish.morales@example.com",
+      "phone": "937-555-0147",
+      "location": "Kettering, OH",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Licenses and cards"
+      ],
+      "jobs": [
+        {
+          "title": "School Bus Driver",
+          "employer": "Kettering City Schools",
+          "location": "Kettering, OH",
+          "start": "2019-08",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Drive morning and afternoon elementary and high school routes covering 48 stops daily",
+            "Complete thorough pre-trip and post-trip brake, mirror, and child-check inspections",
+            "Drive athletic and band field trips on weekends"
+          ]
+        },
+        {
+          "title": "Seasonal Shuttle Driver",
+          "employer": "Dayton MetroParks",
+          "location": "Dayton, OH",
+          "start": "2022",
+          "end": "Present",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Operate 24-passenger park shuttles during summer concerts and festival weekends"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [
+        "Ohio CDL Class B (Passenger & School Bus endorsements)",
+        "Ohio Pre-Service School Bus Driver Certificate"
+      ],
+      "languages": [],
+      "summary": [
+        "Safety-focused Class B school bus driver with six school years of zero-accident driving and calm student management."
+      ]
+    },
+    {
+      "file": "42-barber.txt",
+      "name": "Darius \"D\" Jenkins",
+      "email": "darius.jenkins@example.com",
+      "phone": "513/555-0194",
+      "location": "Cincinnati, OH",
+      "headings": [
+        "Where I've worked",
+        "Licenses and cards"
+      ],
+      "jobs": [
+        {
+          "title": "Barber",
+          "employer": "Crown & Blade Barbershop",
+          "location": null,
+          "start": "2021-01",
+          "end": "Present",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Skin fades, beard line-ups, hot-towel straight-razor shaves, and Booksy scheduling"
+          ]
+        },
+        {
+          "title": "Apprentice Barber",
+          "employer": "West End Cuts",
+          "location": null,
+          "start": "",
+          "end": "",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Swept stations, disinfected clippers, and handled walk-in buzz cuts"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [
+        "Ohio Licensed Barber (Active)"
+      ],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "43-grounds-crew.txt",
+      "name": "Tanner McCoy",
+      "email": "tanner.mccoy@example.com",
+      "phone": "740-555-0115",
+      "location": "Chillicothe, OH",
+      "headings": [
+        "Work History",
+        "Skils"
+      ],
+      "jobs": [
+        {
+          "title": "Grounds Crew / Mower",
+          "employer": "Scioto Lawn & Landscape",
+          "location": "Chillicothe, OH",
+          "start": "2021-04",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Mow 18 to 22 commercial and HOA properties weekly on 60-inch Exmark zero-turn mowers",
+            "String-trim fence lines, edge sidewalks, lay mulch, and blow clippings off parking lots",
+            "Run plow trucks and salt spreaders during winter snow events"
+          ]
+        },
+        {
+          "title": "Seasonal Park Maintenance Worker",
+          "employer": "City of Chillicothe Parks Dept.",
+          "location": "Chillicothe, OH",
+          "start": "2020",
+          "end": "2020",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Dragged baseball infields, emptied park trash cans, and trimmed low tree limbs"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Zero-turn mowers",
+        "trailer backing",
+        "chainsaw safety",
+        "snowplow operation"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "44-meatpacking-trimmer.txt",
+      "name": "Jean-Luc Ndayishimiye",
+      "email": "jeanluc.ndayishimiye@example.com",
+      "phone": "937-555-0183",
+      "location": "Dayton, OH",
+      "headings": [
+        "Work History",
+        "Languages"
+      ],
+      "jobs": [
+        {
+          "title": "Meatpacking Trimmer",
+          "employer": "Heartland Pork Processing",
+          "location": "Troy, OH",
+          "start": "2022-01",
+          "end": "Present",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Trim shoulder and loin cuts on a chilled 42F processing line while wearing steel-mesh glove and following USDA sanitation rules."
+          ]
+        },
+        {
+          "title": "Box Packer",
+          "employer": "Midwest Packaging Co.",
+          "location": "Vandalia, OH",
+          "start": "2020-05",
+          "end": "2021-12",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Packed sealed trays into 30-pound shipping cartons and stacked pallets by lot code."
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [],
+      "languages": [
+        {
+          "language": "English",
+          "fluency": null
+        },
+        {
+          "language": "French",
+          "fluency": null
+        },
+        {
+          "language": "Swahili",
+          "fluency": null
+        }
+      ],
+      "summary": []
+    },
+    {
+      "file": "45-roadside-dispatcher.txt",
+      "name": "Valerie Novak",
+      "email": "valerie.novak@example.com",
+      "phone": "440-555-0126",
+      "location": "Parma, OH",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Skills"
+      ],
+      "jobs": [
+        {
+          "title": "Roadside Assistance Dispatcher",
+          "employer": "AAA Great Lakes",
+          "location": "Independence, OH",
+          "start": "2020-10",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Answer 50+ stranded-motorist calls per shift and pinpoint highway mile markers using CAD mapping",
+            "Dispatch flatbed tow trucks, lockout techs, and battery vans across Cuyahoga and Lorain counties",
+            "Update members by SMS when winter weather delays exceed 45 minutes"
+          ]
+        },
+        {
+          "title": "Customer Service Rep",
+          "employer": "Spectrum",
+          "location": "Strongsville, OH",
+          "start": "2018-04",
+          "end": "2020-09",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Scheduled home cable installations and resolved monthly bill questions"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [
+        "65 WPM typing",
+        "CAD dispatch software",
+        "multi-line headsets",
+        "calm under pressure"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": [
+        "Calm emergency and roadside dispatcher experienced with GPS mapping, tow-truck routing, and winter storm call spikes."
+      ]
+    },
+    {
+      "file": "46-lpn-nurse.txt",
+      "name": "Denise Okafor",
+      "email": "denise.okafor@example.com",
+      "phone": "614-555-0179",
+      "location": "Columbus, OH",
+      "headings": [
+        "Summary",
+        "Work History",
+        "Education",
+        "Licenses and cards"
+      ],
+      "jobs": [
+        {
+          "title": "Charge LPN",
+          "employer": "Buckeye Rehabilitation & Nursing",
+          "location": null,
+          "start": "2021-05",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Administer medications and IV antibiotics to 28 post-surgical rehab patients on day shift",
+            "Perform sterile dressing changes, wound-vac maintenance, and shift-to-shift handoff reports",
+            "Supervise four STNAs and update physicians on acute changes in patient status"
+          ]
+        },
+        {
+          "title": "Staff LPN",
+          "employer": "Buckeye Rehabilitation & Nursing",
+          "location": null,
+          "start": "2019-03",
+          "end": "2021-04",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Managed med pass cart, blood glucose checks, and admission skin assessments"
+          ]
+        },
+        {
+          "title": "Clinic LPN",
+          "employer": "Central Ohio Family Medicine",
+          "location": null,
+          "start": "2017-06",
+          "end": "2019-02",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Roomed 25+ patients daily, gave childhood and flu immunizations, and triaged portal messages"
+          ]
+        },
+        {
+          "title": "Home Health LPN",
+          "employer": "Visiting Nurse Association",
+          "location": null,
+          "start": "2015-08",
+          "end": "2017-05",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Provided in-home trach care and G-tube feedings for pediatric and adult clients"
+          ]
+        },
+        {
+          "title": "STNA",
+          "employer": "Scioto Senior Living",
+          "location": null,
+          "start": "2013-01",
+          "end": "2015-07",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Assisted assisted-living residents with daily hygiene, ambulation, and mealtime support"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Hondros College of Nursing",
+          "degree": "Diploma",
+          "field": "Practical Nursing",
+          "year": "2015"
+        }
+      ],
+      "skills": [],
+      "licenses": [
+        "Ohio LPN License (Active)",
+        "IV Therapy Certification",
+        "AHA BLS"
+      ],
+      "languages": [],
+      "summary": [
+        "Ohio Licensed Practical Nurse with 10 years across skilled nursing, wound care, and outpatient primary care clinics."
+      ]
+    },
+    {
+      "file": "47-admin-assistant.txt",
+      "name": "Lauren Kowalczyk",
+      "email": "lauren.kowalczyk@example.com",
+      "phone": "419-555-0191",
+      "location": "Toledo, OH",
+      "headings": [
+        "Summary:",
+        "Experience:",
+        "Education:",
+        "Skills:"
+      ],
+      "jobs": [
+        {
+          "title": "Administrative Assistant",
+          "employer": "Maumee Valley Engineering",
+          "location": "Toledo, OH",
+          "start": "2021-03",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Coordinate calendars, board packets, and client lunches for four project directors",
+            "Code corporate Amex receipts in Expensify and track $40K/month in office and field supplies",
+            "Manage front-desk coverage, FedEx shipments, and quarterly fire-drill rosters"
+          ]
+        },
+        {
+          "title": "Office Coordinator",
+          "employer": "Glass City Title Agency",
+          "location": "Sylvania, OH",
+          "start": "2018-07",
+          "end": "2021-02",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Prepared real-estate closing folders, notarized buyer documents, and answered 35+ daily calls"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "University of Toledo",
+          "degree": "Bachelor of Arts",
+          "field": "Communication",
+          "year": "2018"
+        }
+      ],
+      "skills": [
+        "Microsoft Outlook",
+        "Excel",
+        "SharePoint",
+        "Expensify"
+      ],
+      "licenses": [
+        "Ohio Notary Public"
+      ],
+      "languages": [],
+      "summary": [
+        "Organized administrative assistant supporting executive calendars, travel logistics, and vendor billing for mid-sized offices."
+      ]
+    },
+    {
+      "file": "48-inside-sales-rep.txt",
+      "name": "Jordan Vance",
+      "email": "jordan.vance@example.com",
+      "phone": "513-555-0106",
+      "location": "Cincinnati, OH",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Education",
+        "Skills"
+      ],
+      "jobs": [
+        {
+          "title": "Inside Sales Representative",
+          "employer": "MIDWEST FASTENER & SUPPLY",
+          "location": "Blue Ash, OH",
+          "start": "2021-04",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Manage 95 active manufacturing accounts across OH and KY generating $1.4M in annual orders",
+            "Hit 114% of annual quota in 2023 by converting quote-only accounts to recurring VMI bins",
+            "Log calls, quotes, and renewal reminders daily in Salesforce"
+          ]
+        },
+        {
+          "title": "Sales Development Rep",
+          "employer": "CINTAS CORPORATION",
+          "location": "Mason, OH",
+          "start": "2019-09",
+          "end": "2021-03",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Made 60 outbound cold calls daily to book uniform-rental demos for territory managers"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "University of Cincinnati",
+          "degree": "B.B.A.",
+          "field": "Marketing",
+          "year": "2019"
+        }
+      ],
+      "skills": [
+        "Salesforce CRM",
+        "HubSpot",
+        "outbound prospecting",
+        "B2B quoting",
+        "contract renewals"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": [
+        "B2B inside sales rep with a consistent record of exceeding quarterly pipeline and revenue quotas in industrial supply."
+      ]
+    },
+    {
+      "file": "49-drywall-finisher.txt",
+      "name": "HECTOR RAMIREZ",
+      "email": "hector.ramirez@example.com",
+      "phone": "740-555-0139",
+      "location": "Newark OH",
+      "headings": [
+        "Work History",
+        "Skills",
+        "Languages"
+      ],
+      "jobs": [
+        {
+          "title": "Drywall Finisher",
+          "employer": "Licking Valley Interiors",
+          "location": null,
+          "start": "2020",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Tape, mud, and sand Level 4 and Level 5 drywall joints on custom homes and office build-outs",
+            "Run automatic bazooka taper, flat boxes, and corner rollers cleanly with minimal sanding dust",
+            "Match orange-peel and knockdown ceiling textures on repair jobs"
+          ]
+        },
+        {
+          "title": "Drywall Hanger",
+          "employer": "Buckeye Builders",
+          "location": null,
+          "start": "",
+          "end": "",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Hung 5/8-inch fire-rated board on metal studs and cut clean outlet openings with rotary saw"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Bazooka taper",
+        "flat boxes",
+        "Level 5 skim coat",
+        "stilts",
+        "blueprint layout"
+      ],
+      "licenses": [],
+      "languages": [
+        {
+          "language": "Spanish",
+          "fluency": null
+        },
+        {
+          "language": "English",
+          "fluency": null
+        }
+      ],
+      "summary": []
+    },
+    {
+      "file": "50-dishwasher-prep.txt",
+      "name": "Malik Washington",
+      "email": "malik.washington@example.com",
+      "phone": "937-555-0168",
+      "location": "Dayton, OH",
+      "headings": [],
+      "jobs": [
+        {
+          "title": "Dishwasher / Prep Cook",
+          "employer": "O'Leary's Pub & Grill",
+          "location": "Dayton, OH",
+          "start": "2022-09",
+          "end": "Present",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Run Hobart dish machine during dinner rush, scrub sheet pans, and peel 50-pound bags of potatoes before service."
+          ]
+        },
+        {
+          "title": "Dishwasher",
+          "employer": "Bob Evans",
+          "location": "Beavercreek, OH",
+          "start": "2021",
+          "end": "2022",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Kept dish pit caught up on Sunday breakfast shifts and mopped kitchen mats at close."
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "51-pool-technician.txt",
+      "name": "Brett Caldwell",
+      "email": "brett.caldwell@example.com",
+      "phone": "513-555-0154",
+      "location": "Mason, OH",
+      "headings": [
+        "Objective",
+        "Work History",
+        "Licenses and cards"
+      ],
+      "jobs": [
+        {
+          "title": "Pool Service Technician",
+          "employer": "ClearWater Pool & Spa",
+          "location": null,
+          "start": "2021-04",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Service 24 residential and HOA pools weekly: test pH/chlorine, balance chemicals, vacuum, and brush walls",
+            "Open and winterize inground gunite and vinyl pools and replace Pentair pump seals and salt cells"
+          ]
+        },
+        {
+          "title": "Lifeguard",
+          "employer": "City of Mason Community Center",
+          "location": null,
+          "start": "2019",
+          "end": "2019",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Monitored lap and leisure pools, enforced deck safety, and logged hourly water chemistry readings"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [
+        "Certified Pool Operator (CPO)",
+        "Red Cross Lifeguard/CPR (expired 2021)"
+      ],
+      "languages": [],
+      "summary": [
+        "Year-round pool service or facility maintenance technician role in the Greater Cincinnati area."
+      ]
+    },
+    {
+      "file": "52-direct-support-pro.txt",
+      "name": "Tamika Dorsey",
+      "email": "tamika.dorsey@example.com",
+      "phone": "330-555-0189",
+      "location": "Akron, OH",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Licenses and cards"
+      ],
+      "jobs": [
+        {
+          "title": "Direct Support Professional",
+          "employer": "Summit Pathways Residential",
+          "location": "Akron, OH",
+          "start": "2020-07",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Assist four adult housemates with morning routines, meal prep, grocery shopping, and doctor appointments",
+            "Administer daily oral and topical medications and chart MAR sheets with zero audit errors",
+            "Document individual ISP goal progress in Brittco each shift"
+          ]
+        },
+        {
+          "title": "Job Coach",
+          "employer": "Goodwill Industries of Akron",
+          "location": "Akron, OH",
+          "start": "2018-05",
+          "end": "2020-06",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Coached adults with disabilities on retail stocking and customer service tasks at partner stores"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [
+        "Ohio DODD Medication Administration Category 1",
+        "First Aid/CPR"
+      ],
+      "languages": [],
+      "summary": [
+        "Dedicated Direct Support Professional supporting adults with developmental disabilities in residential group homes and community outings."
+      ]
+    },
+    {
+      "file": "53-bellhop-valet.txt",
+      "name": "Samir Al-Mansoor",
+      "email": "samir.almansoor@example.com",
+      "phone": "216-555-0123",
+      "location": "Cleveland, OH",
+      "headings": [
+        "Experience",
+        "Languages"
+      ],
+      "jobs": [
+        {
+          "title": "Bellhop / Valet",
+          "employer": "The Westin Cleveland Downtown",
+          "location": "Cleveland, OH",
+          "start": "2021-05",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Greet arriving guests at the porte-cochère, tag luggage carts, and deliver bags to guest rooms promptly",
+            "Park and retrieve 70+ guest vehicles per shift in tight underground garage, including manual transmissions"
+          ]
+        },
+        {
+          "title": "Rideshare Driver (Part-time)",
+          "employer": "Uber",
+          "location": "Cleveland, OH",
+          "start": "2022-01",
+          "end": "Present",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Drive airport pickups on weekday mornings with 4.98 driver rating"
+          ]
+        },
+        {
+          "title": "Event Valet Attendant",
+          "employer": "Park Place Valet",
+          "location": "Cleveland, OH",
+          "start": "2019",
+          "end": "2021",
+          "bulletCount": 0,
+          "descriptionLines": 0,
+          "lines": []
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [],
+      "languages": [
+        {
+          "language": "English",
+          "fluency": null
+        },
+        {
+          "language": "Arabic",
+          "fluency": null
+        }
+      ],
+      "summary": []
+    },
+    {
+      "file": "54-cafeteria-worker.txt",
+      "name": "Sharon Gable",
+      "email": "sharon.gable@example.com",
+      "phone": "740-555-0176",
+      "location": "Newark, OH",
+      "headings": [
+        "Work Histroy",
+        "Volunteer Work",
+        "Licenses and cards"
+      ],
+      "jobs": [
+        {
+          "title": "School Cafeteria Worker",
+          "employer": "Newark City Schools",
+          "location": null,
+          "start": "2019-08",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Portion and serve 420 hot school lunches daily while checking student allergy flags on the PIN pad",
+            "Log steam-table and milk-cooler temperatures twice per shift and sanitize serving trays"
+          ]
+        },
+        {
+          "title": "Bakery Clerk",
+          "employer": "Giant Eagle",
+          "location": null,
+          "start": "2016-03",
+          "end": "2019-06",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Packaged rolls and donuts, sliced bread to order, and rotated dated cases"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [
+        "Ohio Level 1 Food Safety Certification"
+      ],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "55-delivery-driver.txt",
+      "name": "Curtis Boone",
+      "email": "curtis.boone@example.com",
+      "phone": "937-555-0198",
+      "location": "Fairborn, OH",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Licenses and cards"
+      ],
+      "jobs": [
+        {
+          "title": "Package Car Driver",
+          "employer": "UPS",
+          "location": "Dayton, OH",
+          "start": "2021-10",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Deliver 170 to 210 residential and business stops daily in a P1000 step van while keeping a zero-accident safety record and 99.4% scan accuracy",
+            "Load bulk commercial pickups and complete DIAD end-of-day manifest checks"
+          ]
+        },
+        {
+          "title": "Delivery Driver",
+          "employer": "FedEx Ground Contractor (Midwest Routes LLC)",
+          "location": "Vandalia, OH",
+          "start": "2020-03",
+          "end": "2021-09",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Ran a 140-stop rural and suburban route in a 16-foot box truck"
+          ]
+        },
+        {
+          "title": "Delivery Associate",
+          "employer": "Amazon DSP (Buckeye Vans)",
+          "location": "Monroe, OH",
+          "start": "2019-05",
+          "end": "2020-02",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Delivered 250+ daily parcels in a Sprinter van and trained two new hires on route organization"
+          ]
+        },
+        {
+          "title": "Pre-Load Package Handler",
+          "employer": "UPS",
+          "location": "Dayton, OH",
+          "start": "2017-08",
+          "end": "2019-04",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Loaded three package cars every morning from 4 AM to 9 AM at 1,100 pieces per hour"
+          ]
+        },
+        {
+          "title": "Security Forces (3P0X1)",
+          "employer": "U.S. Air Force",
+          "location": "Wright-Patterson AFB, OH",
+          "start": "2013-06",
+          "end": "2017-06",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Guarded flightline entry control points and conducted base patrol shifts; Honorable Discharge"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [
+        "Clean Ohio Driver's License",
+        "DOT Medical Card"
+      ],
+      "languages": [],
+      "summary": [
+        "Dependable step-van delivery driver and Air Force veteran with nine years of high-stop residential and commercial route driving."
+      ]
+    },
+    {
+      "file": "56-cash-office-clerk.txt",
+      "name": "Beverly \"Bev\" Thornton",
+      "email": "bev.thornton@example.com",
+      "phone": "614-555-0102",
+      "location": "Grove City, OH",
+      "headings": [
+        "Work History",
+        "Schooling",
+        "Skills"
+      ],
+      "jobs": [
+        {
+          "title": "Cash Office Clerk",
+          "employer": "Taget",
+          "location": "Grove City, OH",
+          "start": "2021-04",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Count 18 POS tills and self-checkout recyclers every morning at 6 AM and balance the store safe",
+            "Prepare Garda armored-car cash deposits and investigate drawer variances over $5"
+          ]
+        },
+        {
+          "title": "Guest Service Desk Lead",
+          "employer": "Taget",
+          "location": "Grove City, OH",
+          "start": "2018-09",
+          "end": "2021-03",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Processed returns, exchanges, drive-up order issues, and trained seasonal front-end cashiers"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Grove City High School",
+          "degree": "Diploma",
+          "field": null,
+          "year": "2016"
+        }
+      ],
+      "skills": [
+        "10-key by touch",
+        "safe reconciliation",
+        "POS troubleshooting",
+        "loss prevention awareness"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "57-medical-receptionist.txt",
+      "name": "Elena Mendoza",
+      "email": "elena.mendoza@example.com",
+      "phone": "614-555-0132",
+      "location": "Columbus, OH",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Education",
+        "Languages"
+      ],
+      "jobs": [
+        {
+          "title": "Medical Office Receptionist",
+          "employer": "Buckeye Orthopedics",
+          "location": "Columbus, OH",
+          "start": "2022-02",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Check in 60+ daily clinic patients, verify commercial and Medicaid eligibility in Availity, and collect copays",
+            "Translate appointment instructions and surgery prep sheets for Spanish-speaking patients"
+          ]
+        },
+        {
+          "title": "Patient Access Specialist",
+          "employer": "OhioHealth Outpatient Clinic",
+          "location": "Dublin, OH",
+          "start": "2019-05",
+          "end": "2022-01",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Scheduled MRI and physical therapy referrals across four locations in Epic Cadence"
+          ]
+        },
+        {
+          "title": "Front Desk Receptionist",
+          "employer": "Scioto Dental Group",
+          "location": "Grove City, OH",
+          "start": "2017-07",
+          "end": "2019-04",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Managed recall phone lists, verified Delta Dental coverage, and posted EOB payments"
+          ]
+        },
+        {
+          "title": "Receptionist",
+          "employer": "Nationwide Auto Glass",
+          "location": "Columbus, OH",
+          "start": "2016-04",
+          "end": "2017-06",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Answered 40+ daily calls, booked mobile windshield installs, and filed insurance claim numbers"
+          ]
+        },
+        {
+          "title": "Retail Associate",
+          "employer": "Old Navy",
+          "location": "Columbus, OH",
+          "start": "2014-06",
+          "end": "2016-03",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Worked register, processed online pickup orders, and closed fitting rooms"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Columbus State Community College",
+          "degree": "Certificate",
+          "field": "Medical Office",
+          "year": "2017"
+        }
+      ],
+      "skills": [],
+      "licenses": [],
+      "languages": [
+        {
+          "language": "English",
+          "fluency": null
+        },
+        {
+          "language": "Spanish",
+          "fluency": null
+        }
+      ],
+      "summary": [
+        "Bilingual medical office receptionist with nine years of patient check-in, insurance verification, and multi-provider scheduling."
+      ]
+    },
+    {
+      "file": "58-accounts-payable.txt",
+      "name": "Gregory \"Greg\" Schultz",
+      "email": "greg.schultz@example.com",
+      "phone": "216-555-0149",
+      "location": "Cleveland, OH",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Education",
+        "Skills"
+      ],
+      "jobs": [
+        {
+          "title": "Accounts Payable Clerk",
+          "employer": "Great Lakes Industrial Supply",
+          "location": null,
+          "start": "2021-03",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Process 220+ weekly vendor invoices in NetSuite with three-way PO and receiving-dock matching",
+            "Reconcile monthly vendor statements, resolve pricing discrepancies, and prepare weekly ACH check runs",
+            "Collect W-9 forms from new vendors and maintain clean 1099 tracking records"
+          ]
+        },
+        {
+          "title": "Billing Assistant",
+          "employer": "Cuyahoga Freight Lines",
+          "location": null,
+          "start": "2019-08",
+          "end": "2021-02",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Audited driver detention charges and emailed weekly customer freight invoices"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Cuyahoga Community College",
+          "degree": "Associate of Applied Business",
+          "field": "Accounting",
+          "year": "2019"
+        }
+      ],
+      "skills": [
+        "NetSuite",
+        "SAP Concur",
+        "Excel (XLOOKUP, SUMIFS)",
+        "three-way PO matching",
+        "ACH runs"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": [
+        "Detail-oriented Accounts Payable clerk with five years processing high-volume three-way PO matching in NetSuite and SAP."
+      ]
+    },
+    {
+      "file": "59-banquet-server.txt",
+      "name": "Sonia Morales",
+      "email": "sonia.morales@example.com",
+      "phone": "614-555-0108",
+      "location": "Columbus, OH",
+      "headings": [],
+      "jobs": [
+        {
+          "title": "Banquet Server",
+          "employer": "Hilton Columbus Downtown",
+          "location": "Columbus, OH",
+          "start": "2022-04",
+          "end": "Present",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Set up ballroom rounds for 300-guest galas, carry plated oval trays, and clear courses on captain's cue."
+          ]
+        },
+        {
+          "title": "Catering Server",
+          "employer": "Cameron Mitchell Premier Events",
+          "location": "Columbus, OH",
+          "start": "2020",
+          "end": "2022",
+          "bulletCount": 0,
+          "descriptionLines": 1,
+          "lines": [
+            "Worked wedding buffets, poured champagne toasts, and broke down linen tables after receptions."
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "60-framing-carpenter.txt",
+      "name": "Travis Decker",
+      "email": "travis.decker@example.com",
+      "phone": "(740) 555 0163",
+      "location": "Lancaster, OH",
+      "headings": [
+        "Work History",
+        "Skills"
+      ],
+      "jobs": [
+        {
+          "title": "Framing Carpenter",
+          "employer": "FAIRFIELD CUSTOM HOMES",
+          "location": "Lancaster, OH",
+          "start": "2020-03",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Frame exterior walls, install engineered LVL beams, and set roof trusses from residential blueprints",
+            "Cut stair stringers, sheath subfloors, and run pneumatic framing nailers and circular saws safely"
+          ]
+        },
+        {
+          "title": "Carpenter Helper",
+          "employer": "HOCKING TIMBER CREW",
+          "location": "Logan, OH",
+          "start": "",
+          "end": "",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Hauled dimensional lumber, chalked layout lines, and built porch decks"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Blueprint reading",
+        "truss layout",
+        "stair stringers",
+        "lull telehandler",
+        "own framing tools"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "61-machine-operator.txt",
+      "name": "Angela Pruitt",
+      "email": "angela.pruitt@example.com",
+      "phone": "740-555-0145",
+      "location": "Marion, OH",
+      "headings": [
+        "Summary",
+        "Work History",
+        "Schooling"
+      ],
+      "jobs": [
+        {
+          "title": "Injection Molding Operator",
+          "employer": "Buckeye Plastics Inc.",
+          "location": null,
+          "start": "2022-02",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Run three 200-ton Engel presses on third shift, trim flash, and pack automotive clips to spec",
+            "Log hourly cycle times and alert mold techs immediately when short shots appear"
+          ]
+        },
+        {
+          "title": "Assembly Line Worker",
+          "employer": "Whirlpool Corporation",
+          "location": null,
+          "start": "2020-06",
+          "end": "2022-01",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Installed dryer wiring harnesses on a 45-second takt line with zero safety incidents"
+          ]
+        },
+        {
+          "title": "Packaging Machine Operator",
+          "employer": "Heart of Ohio Foods",
+          "location": null,
+          "start": "2018-04",
+          "end": "2020-05",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Operated vertical form-fill-seal baggers and performed metal-detector test wands every hour"
+          ]
+        },
+        {
+          "title": "Stocker",
+          "employer": "Wallmart",
+          "location": null,
+          "start": "2016-09",
+          "end": "2018-03",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Unloaded evening GM trucks and zoned housewares aisles before store opening"
+          ]
+        },
+        {
+          "title": "Crew Member",
+          "employer": "Wendy's",
+          "location": null,
+          "start": "2015-05",
+          "end": "2016-08",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Worked sandwich station and closed dining room"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Marion Harding High School",
+          "degree": "Diploma",
+          "field": null,
+          "year": "2015"
+        }
+      ],
+      "skills": [],
+      "licenses": [],
+      "languages": [],
+      "summary": [
+        "Reliable manufacturing operator with eight years running injection-molding presses, visual quality checks, and packaging lines."
+      ]
+    },
+    {
+      "file": "62-order-picker.txt",
+      "name": "Isaiah Coleman",
+      "email": "isaiah.coleman@example.com",
+      "phone": "614-555-0157",
+      "location": "Obetz, OH",
+      "headings": [
+        "Summary",
+        "Experience"
+      ],
+      "jobs": [
+        {
+          "title": "Warehouse Order Picker",
+          "employer": "Chewy Fulfillment Center",
+          "location": "Obetz, OH",
+          "start": "2022-01",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Pick 40-pound pet-food bags and case orders using voice-pick headset and electric pallet jack",
+            "Maintain 99.7% pick accuracy and zero damaged-pallet write-ups"
+          ]
+        },
+        {
+          "title": "Weekend Moving Helper",
+          "employer": "Two Men and a Truck",
+          "location": "Columbus, OH",
+          "start": "2023-05",
+          "end": "Present",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Pad-wrap furniture, load 26-foot box trucks, and move residential households on Saturdays"
+          ]
+        },
+        {
+          "title": "Shipping Clerk",
+          "employer": "DHL Supply Chain",
+          "location": "Lockbourne, OH",
+          "start": "2019-03",
+          "end": "2021-05",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Printed UPS and FedEx shipping labels, scanned cartons onto outbound trailers, and audited manifests"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [],
+      "languages": [],
+      "summary": [
+        "Fast, accurate fulfillment associate who hits 110% of daily pick rate targets.",
+        "Took six months off in 2021 after knee surgery and am fully cleared for 50-pound lifting."
+      ]
+    },
+    {
+      "file": "63-event-security.txt",
+      "name": "Victor Santos",
+      "email": "victor.santos@example.com",
+      "phone": "513-555-0171",
+      "location": "Cincinnati, OH",
+      "headings": [
+        "Work History",
+        "Skills"
+      ],
+      "jobs": [
+        {
+          "title": "Event Security Guard",
+          "employer": "Riverfront Venue Staff",
+          "location": null,
+          "start": "2022",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Operate walk-through metal detectors, wand guests, and check bags at arena concerts and games",
+            "Keep backstage doors clear and guide guests calmly during post-show crowd exits"
+          ]
+        },
+        {
+          "title": "Concierge Guard",
+          "employer": "Metro Tower Properties",
+          "location": null,
+          "start": "2021",
+          "end": "2021",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Issued visitor badges at downtown office lobby desk and monitored fire-alarm panel"
+          ]
+        },
+        {
+          "title": "Door Staff",
+          "employer": "Over-the-Rhine Live Music Hall",
+          "location": null,
+          "start": "",
+          "end": "",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Checked IDs at the front entrance on Friday and Saturday nights"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [
+        "Crowd control",
+        "handheld metal wands",
+        "two-way radios",
+        "incident logs"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": []
+    },
+    {
+      "file": "64-hotel-housekeeper.txt",
+      "name": "Sita Gurung",
+      "email": "sita.gurung@example.com",
+      "phone": "330-555-0162",
+      "location": "Akron, OH",
+      "headings": [
+        "Work History",
+        "Languages",
+        "References"
+      ],
+      "jobs": [
+        {
+          "title": "Hotel Housekeeper",
+          "employer": "Fairfield Inn & Suites",
+          "location": "Fairlawn, OH",
+          "start": "2021-05",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Clean 15 guest rooms per shift including bathrooms, mirrors, vacuuming, and triple-sheet beds",
+            "Report maintenance issues immediately and turn over VIP suites ahead of 3 PM check-in"
+          ]
+        },
+        {
+          "title": "Dining Area Attendant",
+          "employer": "Summit Mall Food Court",
+          "location": "Fairlawn, OH",
+          "start": "2019-08",
+          "end": "2021-04",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Wiped tables, mopped spills quickly, and emptied tray stations during weekend crowds"
+          ]
+        }
+      ],
+      "education": [],
+      "skills": [],
+      "licenses": [],
+      "languages": [
+        {
+          "language": "Nepali",
+          "fluency": null
+        },
+        {
+          "language": "Hindi",
+          "fluency": null
+        },
+        {
+          "language": "English",
+          "fluency": null
+        }
+      ],
+      "summary": []
+    },
+    {
+      "file": "65-sales-account-exec.txt",
+      "name": "Claire Donovan",
+      "email": "claire.donovan@example.com",
+      "phone": "614-555-0141",
+      "location": "Columbus, OH",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Education"
+      ],
+      "jobs": [
+        {
+          "title": "Account Executive",
+          "employer": "FleetPulse Software",
+          "location": "Columbus, OH",
+          "start": "2022-03",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Closed $780K in new ARR across 28 regional trucking fleets in 2024 (118% of annual target)",
+            "Run discovery calls, live product demos, and security questionnaire handoffs for 50-to-300 truck prospects"
+          ]
+        },
+        {
+          "title": "Mid-Market Sales Executive",
+          "employer": "Paycor",
+          "location": "Cincinnati, OH",
+          "start": "2020-05",
+          "end": "2022-02",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Sold payroll and timekeeping bundles to Midwest manufacturing employers"
+          ]
+        },
+        {
+          "title": "Outside Territory Sales Rep",
+          "employer": "Fastenal",
+          "location": "Dayton, OH",
+          "start": "2018-06",
+          "end": "2020-04",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Grew branch territory revenue 22% by adding industrial vending programs at 11 machine shops"
+          ]
+        },
+        {
+          "title": "Management Trainee",
+          "employer": "Enterprise Rent-A-Car",
+          "location": "Columbus, OH",
+          "start": "2016-07",
+          "end": "2018-05",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Ranked top 10% in branch protection-product upgrades and managed 180-car fleet turns"
+          ]
+        },
+        {
+          "title": "Sales Associate",
+          "employer": "Ohio State University Bookstore",
+          "location": "Columbus, OH",
+          "start": "2014-09",
+          "end": "2016-05",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Assisted students at textbook counter during rush weeks"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "The Ohio State University",
+          "degree": "B.S.",
+          "field": "Business Administration",
+          "year": "2016"
+        }
+      ],
+      "skills": [],
+      "licenses": [],
+      "languages": [],
+      "summary": [
+        "Full-cycle B2B account executive with eight years closing mid-market fleet, logistics, and HR software subscriptions."
+      ]
+    },
+    {
+      "file": "66-field-it-support.txt",
+      "name": "Nolan Becker",
+      "email": "nolan.becker@example.com",
+      "phone": "937-555-0151",
+      "location": "Dayton, OH",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Education",
+        "Licenses and cards"
+      ],
+      "jobs": [
+        {
+          "title": "Field IT Support Specialist",
+          "employer": "Buckeye Retail Systems",
+          "location": null,
+          "start": "2021-05",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Swap failed POS registers, receipt printers, and Verifone PIN pads on-site within 4-hour SLA",
+            "Punch down Cat6 patch panels, replace Cisco Meraki access points, and verify VLAN connectivity"
+          ]
+        },
+        {
+          "title": "Desktop Support Tech",
+          "employer": "Sinclair Community College",
+          "location": null,
+          "start": "2019-08",
+          "end": "2021-04",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Imaged 120 classroom PCs each semester with SCCM and troubleshot projector AV racks"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "Sinclair Community College",
+          "degree": "Associate of Applied Science",
+          "field": "Network Engineering",
+          "year": "2019"
+        }
+      ],
+      "skills": [],
+      "licenses": [
+        "CompTIA Network+",
+        "CompTIA A+"
+      ],
+      "languages": [],
+      "summary": [
+        "Field IT technician supporting retail POS terminals, Meraki switches, and Cat6 cabling across 35 regional store locations."
+      ]
+    },
+    {
+      "file": "67-junior-web-dev.txt",
+      "name": "Priya Subramanian",
+      "email": "priya.subramanian@example.com",
+      "phone": "513-555-0120",
+      "location": "Cincinnati, OH",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Education",
+        "Skills"
+      ],
+      "jobs": [
+        {
+          "title": "Junior Web Developer",
+          "employer": "Northside Digital Studio",
+          "location": "Cincinnati, OH",
+          "start": "2023-06",
+          "end": "Present",
+          "bulletCount": 3,
+          "descriptionLines": 0,
+          "lines": [
+            "Build reusable React and TypeScript form components with Tailwind CSS and keyboard focus management for three client portals",
+            "Cut page load weight by 35% by converting hero PNGs to WebP and lazy-loading offscreen charts",
+            "Pair with backend engineers to wire REST endpoints and write Vitest unit tests"
+          ]
+        },
+        {
+          "title": "Web Development Apprentice",
+          "employer": "Tech Elevator",
+          "location": "Cincinnati, OH",
+          "start": "2023-01",
+          "end": "2023-05",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Built a full-stack PostgreSQL and React inventory tracker in a 4-person capstone sprint"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "University of Cincinnati",
+          "degree": "B.A.",
+          "field": "Psychology",
+          "year": "2021"
+        }
+      ],
+      "skills": [
+        "TypeScript",
+        "JavaScript",
+        "React",
+        "Next.js",
+        "Tailwind CSS",
+        "SQL",
+        "Git",
+        "Vitest"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": [
+        "Front-end web developer building accessible React and TypeScript interfaces for small business dashboards and marketing sites."
+      ]
+    },
+    {
+      "file": "68-qa-automation-eng.txt",
+      "name": "Samuel \"Sam\" O'Connor",
+      "email": "sam.oconnor@example.com",
+      "phone": "614-555-0199",
+      "location": "Columbus, OH",
+      "headings": [
+        "Summary",
+        "Experience",
+        "Education",
+        "Skills"
+      ],
+      "jobs": [
+        {
+          "title": "Senior QA Automation Engineer",
+          "employer": "Buckeye FinTech Labs",
+          "location": "Columbus, OH",
+          "start": "2022-04",
+          "end": "Present",
+          "bulletCount": 2,
+          "descriptionLines": 0,
+          "lines": [
+            "Maintain a 340-test Playwright and TypeScript regression suite running on every GitHub Actions pull request",
+            "Cut flaky test reruns from 14% to under 1% by isolating test database fixtures and network mocks"
+          ]
+        },
+        {
+          "title": "QA Automation Engineer",
+          "employer": "Cardinal Health IT",
+          "location": "Dublin, OH",
+          "start": "2020-07",
+          "end": "2022-03",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Automated pharmacy order API checks in Postman/Newman and C# xUnit pipelines"
+          ]
+        },
+        {
+          "title": "Software QA Analyst",
+          "employer": "SafeAuto Insurance",
+          "location": "Columbus, OH",
+          "start": "2018-05",
+          "end": "2020-06",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Executed cross-browser quote-flow testing on Chrome, Safari, and mobile iOS before biweekly releases"
+          ]
+        },
+        {
+          "title": "Manual QA Tester",
+          "employer": "Olive AI",
+          "location": "Columbus, OH",
+          "start": "2016-06",
+          "end": "2018-04",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Logged reproducible Jira bug tickets with HAR traces and SQL state queries"
+          ]
+        },
+        {
+          "title": "Student IT Lab Assistant",
+          "employer": "Ohio State University OCIO",
+          "location": "Columbus, OH",
+          "start": "2015-05",
+          "end": "2016-05",
+          "bulletCount": 1,
+          "descriptionLines": 0,
+          "lines": [
+            "Monitored 60 lab workstations and assisted students with print queues"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "The Ohio State University",
+          "degree": "B.S.",
+          "field": "Computer & Information Science",
+          "year": "2016"
+        }
+      ],
+      "skills": [
+        "Playwright",
+        "TypeScript",
+        "C#",
+        "SQL",
+        "GitHub Actions",
+        "Postman",
+        "Jira"
+      ],
+      "licenses": [],
+      "languages": [],
+      "summary": [
+        "QA automation engineer with eight years writing Playwright end-to-end suites, API regression checks, and CI release gates."
+      ]
     }
   ]
 }

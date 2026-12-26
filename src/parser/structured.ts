@@ -15,7 +15,7 @@ import {
   interpretSummary,
 } from "./interpret";
 import { isKnownShortCredentialCode, tokenize, type SourceLine } from "./lines";
-import { findDateRange } from "./dates";
+import { findDateRange, isLoneDate } from "./dates";
 import { segment, type RawSection } from "./segment";
 import { SECTION_TITLES } from "./sections";
 import { omitReferenceLines, REFERENCES_OMITTED_MESSAGE } from "./references";
@@ -287,7 +287,7 @@ export function parseStructuredText(source: string): StructuredParse {
           message: "An experience entry has highlights but no role or company line above them.",
           line: entry.line,
         });
-      } else if (!parsed.period) {
+      } else if (!parsed.period || isLoneDate(parsed.period) && parsed.period.start?.year == null) {
         diagnostics.push({
           level: "info",
           code: "experience-undated",

@@ -1,0 +1,24 @@
+Nolan Becker
+Dayton, OH | 937-555-0151 | nolan.becker@example.com
+
+
+Summary
+Field IT technician supporting retail POS terminals, Meraki switches, and Cat6 cabling across 35 regional store locations.
+
+
+Experience
+Field IT Support Specialist        Buckeye Retail Systems        05/2021 to Present
+- Swap failed POS registers, receipt printers, and Verifone PIN pads on-site within 4-hour SLA
+- Punch down Cat6 patch panels, replace Cisco Meraki access points, and verify VLAN connectivity
+
+
+Desktop Support Tech        Sinclair Community College        08/2019 to 04/2021
+- Imaged 120 classroom PCs each semester with SCCM and troubleshot projector AV racks
+
+
+Education
+Sinclair Community College — Associate of Applied Science in Network Engineering, 2019
+
+
+Licenses and cards
+CompTIA Network+, CompTIA A+

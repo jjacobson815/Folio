@@ -1,0 +1,30 @@
+Owen Gallagher
+owen.gallagher@example.com | 412-555-0149 | Pittsburgh, PA
+
+Summary
+Tier 1 and Tier 2 help desk technician with hands-on experience in Windows 11 imaging, Active Directory, and Microsoft 365 trouble-
+shooting.
+
+Experience
+Help Desk Technician,Allegheny Health Systems
+Pittsburgh, PA
+March 2023 -
+Present
+ Resolve 35+ daily ServiceNow tickets covering VPN access, printer queues, and password resets.
+ Image and deploy Dell laptops for new clinical hires using Microsoft Intune.
+ Document common fixes in the internal knowledge base to cut repeat escala-
+tions.
+
+IT Support Intern, Steel City Logistics
+Pittsburgh, PA06/2022 to 02/2023
+ Replaced failing SSDs, patched network drops, and set up dual-monitor workstations.
+ Assisted senior admins with weekly Active Directory group audits.
+
+Education
+Community College of Allegheny County - A.S. in Information Technology, 2022
+
+Certifications
+CompTIA A+ (expires 08/2027)
+
+Skills
+Windows 11, Active Directory, Microsoft 365, ServiceNow, Intune, TCP/IP

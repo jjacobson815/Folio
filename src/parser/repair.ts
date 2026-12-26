@@ -3,9 +3,10 @@ import { columnText, findDateRange, hasAnyDate, hasDateRange, removeDateText } f
 import { looksLikeInstitution } from "./interpret";
 import { ORGANIZATION_NOUN } from "./job-pattern";
 import { employmentTypeOf, looksLikeOrganization, ORGANIZATION_ENDING, splitParts } from "./organizations";
+import { isReferenceHeading } from "./references";
 import { endsLikeTitle, hasRoleEnding, isWholeKnownRole, roleScore } from "./roles";
 import { classifySectionTitle, isPortfolioExtraSectionTitle, sectionTitleFromLetters } from "./sections";
-import { putBack, takeColumns, takeSections } from "./side-sections";
+import { putBack, sideKind, takeColumns, takeLeftColumn, takeLeftTable, takeSections } from "./side-sections";
 import { isAllCaps, wordCount } from "./text";
 
 /**
@@ -56,6 +57,12 @@ const GLUED_BEFORE = new RegExp(`(?<=[\\p{Ll}),]|\\p{L}\\.|(?<!\\b(?:FY|CY|SY))(
 const GLUED_TO = new RegExp(`(${YEAR})(to|until)(?=\\s*(?:${DATE}|${NOW}))|(${YEAR}\\s+)(to|until)(?=(?:${DATE}|${NOW}))`, "gu");
 const GLUED_AFTER = new RegExp(`^(.*?${RANGE})(?=[\\p{Lu}][\\p{Ll}])(\\S.*)$`, "u");
 
+/** "Hood River, ORSummer 2021": a region with a season or month and its year stuck to it. */
+const SEASON = "(?:Spring|Summer|Fall|Autumn|Winter)";
+const GLUED_PLACE = new RegExp(`(?<=\\p{L},\\s?)(\\p{Lu}{2})(?=(?:${SEASON}|${MONTH})\\s+${YEAR}(?!\\d))`, "u");
+/** "Hood River, OR  Summer 2021": the second line of a job header, though it names no range. */
+const PLACE_AND_DATE = new RegExp(`\\p{L},\\s?\\p{Lu}{2}\\s+(?:${SEASON}|${MONTH})\\s+${YEAR}\\s*$`, "u");
+
 /** Known titles that also begin the names of companies, or are too general to split off a longer word. */
 export const TITLE_IN_NAMES = /^(?:career|social|socials|links|online|elsewhere|bio|portfolio|overview|about|contact|expertise|recognition|projects)$/i;
 
@@ -65,10 +72,13 @@ export function repairPaste(source: string): RepairedLine[] {
     line.split(/[\v\f\u0085\u2028\u2029]/).map(raw => ({ number: index + 1, last: index + 1, raw })));
   const formFeeds = new Set<number>();
   if (source.includes("\f")) source.split("\n").forEach((line, index) => { if (line.includes("\f")) formFeeds.add(index + 1); });
-  const columns = takeColumns(repairBullets(dropFurniture(lines, formFeeds)));
+  const beside = takeLeftColumn(lines), left = beside.side.length ? beside : takeLeftTable(lines);
+  const columns = takeColumns(repairBullets(dropFurniture(left.main, formFeeds)));
   const sections = takeSections(joinHeaders(repairHeadings(splitWords(splitGlued(columns.main)))));
-  const side = [...columns.side, ...sections.side].toSorted((a, b) => a.number - b.number);
-  return putBack(placeDates(joinWrapped(markAsides(sections.main, side))), side);
+  const side = [...left.side, ...columns.side, ...sections.side].toSorted((a, b) => a.number - b.number);
+  const referees = [...left.referees, ...columns.referees];
+  const read = putBack(placeDates(joinWrapped(markAsides(sections.main, side))), side);
+  return headerFirst(referees.length ? [...read, { ...referees[0]!, raw: "" }, ...referees] : read);
 }
 
 // --- Page numbers and repeated page headers ---------------------------------------------------------------
@@ -80,7 +90,7 @@ const DOCUMENT_WORD = /(?<!\p{L})(?:r[ée]sum[ée]|curriculum vitae|cv)(?!\p{L})
 const key = (text: string) => text.toLowerCase().replace(/[^\p{L}\d@]+/gu, " ").trim();
 const digits = (text: string) => text.replace(/\D/g, "");
 
-const NICKNAME = /\s+["“”„'‘(][\p{L}. -]{2,20}["“”'’)](?=\s\p{Lu})/u;
+export const NICKNAME = /\s+["“”„'‘(][\p{L}. -]{2,20}["“”'’)](?=\s\p{Lu})/u;
 
 interface Identity { name: string; /** The whole first line, with "CPA" or a place behind the name. */ first: string; lines: Set<string>; email: string | null; phone: string | null; end: number }
 
@@ -102,6 +112,44 @@ function identityOf(lines: readonly RepairedLine[]): Identity | null {
   if (!email && !phone) return null;
   return { name: first, first: top[0]!.text, lines: new Set(top.map(line => key(line.text))), email, phone, end: top.at(-1)!.index };
 }
+
+const PLACE = /^\p{Lu}[\p{L}.' -]+,?\s\p{Lu}{2}(?:\s+\d{5})?$/u;
+const isContactLine = (text: string) => text.split(/\s*[|•·]\s*|\s{3,}/).every(part => EMAIL_RE.exec(part)?.[0] === part || findPhone(part) === part || isLocationLike(part) || PLACE.test(part) || /^(?:https?:\/\/|www\.)\S+$|^[\w-]+(?:\.[\w-]+)+(?:\/\S*)?$/i.test(part));
+
+/**
+ * A page copied with its side column first: the name and contact lines stand in a paragraph of their own below those
+ * sections. They go to the top. A referee's name and address look the same, so the address has to be made of the
+ * name, and below a References heading the referees have to be written in another way.
+ */
+function headerFirst(lines: RepairedLine[]): RepairedLine[] {
+  const top = lines.find(line => !isBlank(line.raw));
+  if (!top || !startsSection(top.raw) && !sideKind(content(top.raw)) && !isReferenceHeading(content(top.raw))) return lines;
+  const found: { from: number; to: number; own: boolean; jobs: boolean; hidden: boolean; others: boolean }[] = [];
+  let hidden = false, others = false;
+  for (let i = 0; i < lines.length; i++) {
+    const text = content(lines[i]!.raw);
+    if (!text) continue;
+    if (isReferenceHeading(text)) { hidden = true; others = false; continue; }
+    if (startsSection(lines[i]!.raw)) { hidden = false; continue; }
+    const name = text.replace(NICKNAME, "");
+    let to = i + 1;
+    while (to < i + 6 && lines[to] && !isBlank(lines[to]!.raw) && isContactLine(content(lines[to]!.raw))) to++;
+    const person = i > 0 && isBlank(lines[i - 1]!.raw) && to > i + 1 && /^\p{Lu}[\p{L}'’.-]*(?:\s+[\p{L}'’.-]+){1,4}$/u.test(name) && !roleScore(name) && !looksLikeOrganization(name) && !classifySectionTitle(name);
+    if (!person) { others ||= hidden; continue; }
+    const below = lines.slice(i + 1, to).map(line => content(line.raw)).join(" | ");
+    const local = plainLetters(EMAIL_RE.exec(below)?.[0].split("@")[0] ?? ""), words = name.split(/\s+/).map(plainLetters), last = words.at(-1)!;
+    const next = lines.slice(to).find(line => !isBlank(line.raw));
+    if (!local && findPhone(below) === null) continue;
+    found.push({ from: i, to, own: last.length >= 3 && local.includes(last) || words[0]!.length >= 4 && local.includes(words[0]!), hidden, others,
+      jobs: !!next && opensJobs(next.raw) === true });
+    if (next && !startsSection(next.raw) && opensJobs(next.raw) !== true) found.at(-1)!.own = found.at(-1)!.jobs = false;
+    i = to - 1;
+  }
+  const [block] = found;
+  if (found.length !== 1 || !block || !(block.hidden ? block.own && block.others : block.own || block.jobs)) return lines;
+  return [...lines.slice(block.from, block.to), { ...lines[block.from]!, raw: "" }, ...lines.slice(0, block.from), ...lines.slice(block.to)];
+}
+const plainLetters = (value: string) => value.normalize("NFD").replace(/[^\p{L}]/gu, "").toLowerCase();
 
 /** The nearest line above or below that is not blank. */
 function neighbour(lines: readonly RepairedLine[], index: number, step: 1 | -1): number {
@@ -296,7 +344,7 @@ function splitGlued(lines: RepairedLine[]): RepairedLine[] {
   }
   /** Whether a bullet's text goes on in the line below this one. */
   const wrapsBelow = (index: number) => { const next = lines[index + 1]?.raw ?? ""; return owned[index] === true && owned[index + 1] === true && !isBullet(next) && !isBlank(next); };
-  const owned = lines.some(line => TIGHT_SIGN.test(line.raw)) ? bulletLines(lines) : [];
+  const owned = lines.some(line => TIGHT_SIGN.test(line.raw) || line.raw.search(STOPPED_SIGN) >= 0) ? bulletLines(lines) : [];
   return lines.flatMap((line, index) => {
     if (isBlank(line.raw)) return [line];
     const glued = headed ? gluedTitle(line.raw) : null;
@@ -307,7 +355,8 @@ function splitGlued(lines: RepairedLine[]): RepairedLine[] {
       const own = [{ ...line, raw: "" }, { ...line, raw: glued.title }];
       return [...own, ...splitDates({ ...line, raw: glued.rest }, lines[index + 1])];
     }
-    return splitDates(line, lines[index + 1]).flatMap(splitBullets).flatMap(piece => splitHyphens(piece, wrapsBelow(index), wrapsBelow(index - 1)));
+    return splitDates(line, lines[index + 1]).flatMap(splitBullets).flatMap(piece => splitStopped(piece, wrapsBelow(index), wrapsBelow(index - 1)))
+      .flatMap(piece => splitHyphens(piece, wrapsBelow(index), wrapsBelow(index - 1)));
   });
 }
 
@@ -325,7 +374,7 @@ function gluedTitle(raw: string): { title: string; rest: string } | null {
 function splitDates(line: RepairedLine, below: RepairedLine | undefined): RepairedLine[] {
   if (!/(?:19|20)\d{2}/.test(line.raw)) return [line];
   let raw = line.raw.replace(GLUED_TO, (_match, year = "", to = "", spaced = "", other = "") => `${year}${spaced.trim()} ${to}${other} `);
-  if (!isBullet(raw)) raw = raw.replace(GLUED_BEFORE, "  ");
+  if (!isBullet(raw)) raw = raw.replace(GLUED_BEFORE, "  ").replace(GLUED_PLACE, region => isRegionName(region) ? region + "  " : region);
   const after = isBullet(raw) ? null : GLUED_AFTER.exec(raw);
   if (!after) return raw === line.raw ? [line] : [{ ...line, raw }];
   const rest = after[2]!;
@@ -361,6 +410,19 @@ function splitHyphens(line: RepairedLine, below: boolean, above: boolean): Repai
   return [{ ...line, raw: sign ? `${sign} ${first}` : first! }, ...duties.map(piece => ({ ...line, raw: `${sign ?? signs[0]} ${piece}` }))];
 }
 
+/** The next duty's sign behind the full stop of the one before: "older homes. - Photograph". Not "Mon. - Fri." or "Dock A. - Dock B". */
+const STOPPED_SIGN = /(?<=[.!?][)"”]?)(?<!(?<!\p{L})\p{Lu}\p{L}{0,3}\.|(?<!\p{L})(?:dept|approx|no|vs)\.)\s+([-–])\s+(?=\p{Lu})/gu;
+/** Hyphen bullets whose line break became a space. The full stops are the evidence, so all but the last have to have one. */
+function splitStopped(line: RepairedLine, below: boolean, above: boolean): RepairedLine[] {
+  const text = content(line.raw), sign = /^([-–])\s/.exec(text)?.[1] ?? null;
+  if (!sign && !(above && !isBullet(line.raw))) return [line];
+  const [first, ...rest] = text.replace(/^[-–]\s+/, "").split(STOPPED_SIGN);
+  const duties = rest.filter((_, i) => i % 2), signs = rest.filter((_, i) => i % 2 === 0);
+  if (!duties.length || sign && wordCount(first!) < 4 || signs.some(other => other !== (sign ?? signs[0]))) return [line];
+  if (!duties.every((piece, i) => below && i === duties.length - 1 || wordCount(piece) >= 4 && !hasDateRange(piece))) return [line];
+  return [{ ...line, raw: sign ? `${sign} ${first}` : first! }, ...duties.map(piece => ({ ...line, raw: `${sign ?? signs[0]} ${piece}` }))];
+}
+
 /** Words for somebody's place in a business, whatever the business is, beyond the ones that name a job by themselves. */
 const TITLE_NOUN = /^(?:helper|clerk|attendant|representative|agent|worker|supervisor|trainee|aide|assistant|tech|associate)$/i;
 /** These also end the names of products and companies. */
@@ -392,7 +454,7 @@ function splitWords(lines: RepairedLine[]): RepairedLine[] {
     if (hasDateRange(text)) return true;
     const above = spaced[i - 1]?.raw ?? "", next = spaced[i + 1]?.raw ?? "", after = spaced[i + 2]?.raw ?? "";
     if (hasDateRange(above) && !isBullet(above) && wordCount(above) <= 10) return true;
-    return !isBlank(next) && !isBullet(next) && (hasDateRange(next) || !isBullet(after) && hasDateRange(after));
+    return !isBlank(next) && !isBullet(next) && (hasDateRange(next) || PLACE_AND_DATE.test(next) || !isBullet(after) && hasDateRange(after));
   });
   let glue = false;
   const first = spaced.map((line, i) => {
@@ -405,7 +467,9 @@ function splitWords(lines: RepairedLine[]): RepairedLine[] {
         (!rest.trim() || /^\s*(?:[,|(]|[-–—]\s)|^\s+(?:at|for|@)\s|^\s{2,}/.test(rest) || findDateRange(rest.trim())?.index === 0);
       // "Cook, MasterBaker": the title is there already.
       const others = whole.slice(0, at).split(/[,|]|\s[-–—]\s/).slice(0, -1);
-      if (!title || others.some(part => hasRoleEnding(part))) return word;
+      // "Payments Tester    Harborline MediTech": so it is in the column before.
+      const cells = whole.slice(0, at).split(/\s*\|\s*|\s{3,}/).slice(0, -1).filter(cell => !isLocationLike(cell) && !looksLikeOrganization(cell));
+      if (!title || others.some(part => hasRoleEnding(part)) || cells.some(endsLikeTitle)) return word;
       glue = true;
       return split;
     });
@@ -456,7 +520,127 @@ function joinHeaders(lines: RepairedLine[]): RepairedLine[] {
     if (rest && /\([^()]*$/.test(end) === (rest[1] !== "")) result[result.length - 1] = { ...above!, last: line.last, raw: `${end} ${text}` };
     else result.push(line);
   }
-  return joinTitles(result);
+  return joinTitles(joinBroken(result));
+}
+
+const HEADER_DIVIDER = /(\s{3,}|\s*\|\s*|\s+[-–—]\s+|\s(?:at|for|@)\s|:\s+|,\s+)/;
+const TOWN = /^[^,|]{2,30},\s*\p{Lu}{2}$/u;
+
+/**
+ * What a job header is made of, line by line: "x - x / d | place". Names and titles look alike here, so two jobs
+ * written the same way have the same shape, and one that was broken over a line more has another.
+ */
+function headerShape(lines: readonly string[]): { shape: string; names: string[] } {
+  const names: string[] = [];
+  const shape = lines.map(raw => {
+    const dates = findDateRange(raw);
+    const text = (dates ? `${raw.slice(0, dates.index)}\0${raw.slice(dates.index + dates.text.length)}` : raw).trim();
+    return text.split(/(\s{3,}|\s*\|\s*|\s+[-–—]\s+)/).map((part, i) => {
+      if (i % 2) return /\S/.test(part) ? part.includes("|") ? "|" : "-" : "   ";
+      const place = /^(.*?)(?:,\s+|\s*\()([^,()]+,\s*\p{Lu}{2})(\)?)$/u.exec(part);
+      const rest = TOWN.test(part) && isLocationLike(part) ? "" : place && isLocationLike(place[2]!) ? place[1]! : part;
+      const pieces = rest.split(/(\s(?:at|for|@)\s|:\s+|,\s+)/).map((piece, at) => {
+        if (at % 2) return piece.trim();
+        if (!/\p{L}/u.test(piece)) return piece.includes("\0") ? "d" : "";
+        names.push(piece.replace(/\0/g, "").replace(/^[\s(:]+|[\s(:,]+$/g, ""));
+        return piece.includes("\0") ? "xd" : "x";
+      });
+      return pieces.join("") + (rest !== part ? "p" : "");
+    }).join("");
+  }).join("/");
+  return { shape, names };
+}
+
+/**
+ * A title or an employer broken over two lines, shown by the other jobs: one of them has a line less, and this one has
+ * the same shape as soon as two of its lines are one. Where no job is whole, two that were broken in different places
+ * and agree once they are joined show the same. An employer over "Title - Department" looks alike too, so a line that
+ * could stand alone is joined only when the words agree as well.
+ */
+function joinBroken(lines: RepairedLine[]): RepairedLine[] {
+  type Join = { at: number; shape: string; slot: number; left: string; right: string; alone: "above" | "below" | "both" | null };
+  const blocks: { shape: string; size: number; names: string[]; joins: Join[] }[] = [];
+  let jobs = false;
+  for (let i = 0; i < lines.length; i++) {
+    const { raw } = lines[i]!, opens = opensJobs(raw), above = lines[i - 1]?.raw ?? "";
+    if (opens !== null) { jobs = opens; continue; }
+    if (!jobs || isBlank(raw) || isBullet(raw) || !isBlank(above) && !isBullet(above) && opensJobs(above) === null && !/[.!?]$/.test(content(above)) && !/^\p{Ll}/u.test(content(above))) continue;
+    const block: string[] = [];
+    let dated = -1;
+    for (let at = i; at < i + 6 && lines[at]; at++) {
+      const line = lines[at]!.raw, text = content(line);
+      if (!text || isBullet(line) || text.length > 160 || opensJobs(line) !== null || !/^[(\p{Lu}\d]/u.test(text) || /[.!?]$/.test(text) && LINKED.test(text) || dated > 0 || dated === 0 && at > i + 1) break;
+      if (hasDateRange(line)) { if (dated >= 0) break; dated = at - i; }
+      block.push(text);
+    }
+    if (dated < 0) continue;
+    // Below dates that come first the next line can be the employer's or the first of the text.
+    if (dated === 0 && block.length > 1 && !(isNameLike(block[1]! + " ") && wordCount(block[1]!) <= 10)) block.length = 1;
+    const { shape, names } = headerShape(block);
+    const joins = block.slice(1).flatMap((below, at): Join[] => {
+      const first = block[at]!, left = first.split(HEADER_DIVIDER).at(-1)!.trim(), right = below.split(HEADER_DIVIDER)[0]!.trim();
+      if (!canBeHalves(left, right)) return [];
+      const rest = (skip: number) => headerShape(block.filter((_, other) => other !== skip)).shape;
+      const joined = headerShape([...block.slice(0, at), `${first} ${below}`, ...block.slice(at + 2)]);
+      const alone = [rest(at) === joined.shape, rest(at + 1) === joined.shape];
+      return [{ at: i + at, shape: joined.shape, slot: joined.names.findIndex(name => name === `${left} ${right}`), left, right,
+        alone: alone[0] && alone[1] ? "both" : alone[0] ? "below" : alone[1] ? "above" : null }];
+    });
+    blocks.push({ shape, size: block.length, names, joins });
+  }
+  if (blocks.length < 2 || !blocks.some(block => block.joins.length)) return lines;
+
+  let all: string | null = null;
+  const written = (join: Join) => new RegExp(`(?<!\\p{L})${`${join.left} ${join.right}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "[ \\t]+")}(?!\\p{L})`, "iu").test(all ??= lines.map(line => line.raw).join("\n"));
+  /** Broken in more than one place, so it is not simply how this person writes. */
+  const shared = new Map<string, Set<number>>();
+  for (const block of blocks) for (const join of block.joins) shared.set(join.shape, (shared.get(join.shape) ?? new Set()).add(join.slot));
+  const everywhere = (shape: string) => (shared.get(shape)?.size ?? 0) > 1 && blocks.every(block => block.joins.some(join => join.shape === shape));
+  const found = new Map<number, boolean>();
+  for (const block of blocks) {
+    const whole = (shape: string) => blocks.filter(other => other !== block && other.shape === shape && other.size < block.size);
+    const fitting = block.joins.flatMap(join => {
+      if (join.slot < 0) return [];
+      const models = whole(join.shape);
+      if (!models.length && !everywhere(join.shape)) return [];
+      if (written(join)) return [{ join, sure: true, proven: true }];
+      const isTitle = endsLikeTitle(join.right) && !looksLikeOrganization(join.right);
+      const only = block.names.filter(name => name !== join.left && name !== join.right);
+      const backwards = models.some(model => model.names.some((name, i) => i !== join.slot && endsLikeTitle(name)) || looksLikeOrganization(model.names[join.slot] ?? ""));
+      /** The company is in its place, and nothing in the other jobs says that this is not where the title is. */
+      const beside = !backwards && only.length === 1 && (looksLikeOrganization(only[0]!) || only[0]!.includes("&"));
+      /** Whether the other jobs have their title in the place of the joined words. */
+      const titles = models.length ? models.filter(model => isTitleAt(model.names, join.slot)).length * 2 > models.length : isTitle;
+      if (PART_OF_EMPLOYER.test(join.right) || PART_OF_EMPLOYER.test(join.left) || OWN_REMARK.test(join.right)) return [];
+      // Neither line is a header without the other.
+      if (join.alone === null) return isTitle && titles || wordCount(join.right) < 2 || isBusinessNoun(join.right) ? [{ join, sure: true, proven: false }] : [];
+      // Three names, one to a line: only a title shows where it was broken.
+      if (join.alone === "both") return isTitle && titles && wordCount(join.left) <= 2 && !endsLikeTitle(join.left) ? [{ join, sure: false, proven: false }] : [];
+      if (join.alone === "above") return isTitle && (titles || beside) && !endsLikeTitle(join.left) ? [{ join, sure: titles, proven: false }] : [];
+      if (wordCount(join.right) > 1 || block.names.length < 3) return [];
+      // An employer's last word, then: only one that names a business, or it could be a title that is not known.
+      if (!isTitle) return titles || !isBusinessNoun(join.right) && !/\p{L}(?:ery|works|house|yard)$/iu.test(join.right) ? [] : [{ join, sure: false, proven: false }];
+      // A company or a heading stands over "Cook | Copper Pot" too, and there the row has all it needs.
+      const at = /\s(?:at|@)\s/.test(lines[join.at + 1]!.raw);
+      return titles && !endsLikeTitle(join.left) && !/^the\s/i.test(join.left) && (at || wordCount(join.left) === 1) ? [{ join, sure: false, proven: false }] : [];
+    });
+    const best = fitting.length > 1 ? fitting.filter(item => item.proven) : fitting;
+    if (best.length === 1) found.set(best[0]!.join.at, best[0]!.sure);
+  }
+  if (!found.size) return lines;
+  return lines.flatMap((line, i) => found.has(i - 1) ? [] : !found.has(i) ? [line] :
+    [{ ...line, last: lines[i + 1]!.last, raw: `${line.raw.trimEnd()} ${content(lines[i + 1]!.raw)}`, ...(found.get(i) ? {} : { unsure: true }) }]);
+}
+
+function isTitleAt(names: readonly string[], slot: number): boolean {
+  const name = names[slot] ?? "";
+  return endsLikeTitle(name) || Boolean(name) && !looksLikeOrganization(name) && names.some((other, i) => i !== slot && looksLikeOrganization(other));
+}
+
+/** Two parts of one name: neither is a place, a kind of work or a whole title or company by itself. */
+function canBeHalves(left: string, right: string): boolean {
+  const isPart = (text: string) => /^\p{Lu}/u.test(text) && /^[\p{L}\s'’&.-]+$/u.test(text) && !/[.]$/.test(text) && !isLocationLike(text) && !isRegionName(text) && !employmentTypeOf(text) && isNameLike(text + " ") && !classifySectionTitle(text);
+  return isPart(left) && isPart(right) && wordCount(left) <= 5 && wordCount(right) <= 4 && !hasRoleEnding(left) && !looksLikeOrganization(left);
 }
 
 /** "Pendulum House - Marfa, TX (01/2020" and "Larkin Bread Co, 2019 - 2022": an employer that shows as one. */
@@ -777,6 +961,9 @@ function joinWrapped(lines: RepairedLine[]): RepairedLine[] {
       result[result.length - 1] = { number: previous.number, last: line.last, raw: previous.raw.trimEnd() + " " + text };
       return;
     }
+    // "work order man-" / "agement": a list says nothing of what goes on below it, but a hyphen does.
+    const halved = !bullet && !above && inSkills && previous !== undefined && !isBullet(previous.raw) && /\p{Ll}-$/u.test(previous.raw.trimEnd()) && /^\p{Ll}/u.test(text);
+    if (halved) above = { bullet: false, printed: previous.raw };
     if (bullet || !above || !previous) {
       result.push(line);
       above = startsSection(line.raw) ? null : bullet ? { bullet: true, printed: line.raw } : running(text) && !hasDateRange(text) && !/^#/.test(text) ? { bullet: false, printed: line.raw } : null;
@@ -789,7 +976,7 @@ function joinWrapped(lines: RepairedLine[]): RepairedLine[] {
       return;
     }
     result[result.length - 1] = { number: previous.number, last: line.last, raw: joined === "" ? previous.raw.trimEnd().slice(0, -1) + text : previous.raw.trimEnd() + (joined === "-" ? "" : " ") + text };
-    above = { bullet: above.bullet, printed: line.raw };
+    above = halved ? null : { bullet: above.bullet, printed: line.raw };
   });
   for (const { after, line } of asides.toReversed()) result.splice(after, 0, line);
   return result;

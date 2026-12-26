@@ -20,6 +20,14 @@ Next.js 16 (App Router), React 19, Tailwind CSS v4, Zustand 5, Radix UI, Vitest,
 - Build: `npm run build`
 - Budget audit: `python ~/.gemini/config/plugins/five-layer-os/scripts/audit-context-budget.py --workspace . --strict`
 
+## Manual Test Cases (part of every user-visible change)
+- `docs/test-cases.csv` holds the test cases the owner runs by hand on the live site. It is the source; the owner's Google Sheet "Folio test cases" is a copy with their results.
+- A change that adds, alters or removes something a user can see or do (screens, wording, buttons, imports, exports, prices, error messages) updates the affected rows in the same pull request. If no row needs a change, say so in the pull request.
+- Set `Changed` to today's date on every row you touch. Give a new row the next free `ID`; never reuse or renumber an ID. Delete the row when the feature is gone.
+- Write for someone who doesn't code: numbered steps, exact button names, and what they should see. The file is public, so use invented résumés and no keys, private links or customer details.
+- After the merge, whoever has Google Drive access copies the changed rows into the sheet by ID and leaves the Result, Tested on and Notes columns alone. If you have no Drive access, list the changed IDs in the pull request.
+- `src/test/manual-test-cases.test.ts` checks the file's format.
+
 ## Architecture Boundaries
 - `src/parser/`: Pure TypeScript résumé engine. Zero React, DOM, or Next.js imports.
 - `src/storage/`: Persistence behind `DocumentRepository` (`src/storage/documents.ts`). Zero React imports; server/cloud sync plugs in here without rewriting UI.

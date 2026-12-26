@@ -45,7 +45,7 @@ FOL-19,2 Getting a résumé in,Should,Computer,Drag a file in,"1. Open a new ré
 FOL-20,2 Getting a résumé in,Should,Computer,Text damaged by copying,"1. Open a new résumé (résumé name, then New résumé).
 2. Import 02-resume-messy.txt.","2 roles and 5 skills. The bullet ends ""across two shifts."" on one line, and ""Page 1 of 2"" appears nowhere on the website.",2026-12-26
 FOL-21,2 Getting a résumé in,Should,Computer,Two-column PDF,"1. Open a new résumé (résumé name, then New résumé).
-2. Import 08-resume-two-columns.pdf.","It should show 2 roles, with contact details and skills kept out of the jobs. Known fault on December 26: only 1 role is found, and part of the second job lands under Skills. Mark Fail until that is fixed. The ""Check 2 things"" line should at least appear.",2026-12-26
+2. Import 08-resume-two-columns.pdf.","It shows 2 roles, each with 2 bullet points. The phone number, email, skills and languages from the side column are kept out of the jobs, and the skills and languages appear in their own sections.",2026-12-26
 FOL-22,2 Getting a résumé in,Must,Computer,Your own real résumé,"1. Open a new résumé (résumé name, then New résumé).
 2. Import your own current résumé, the file you really send out.
 3. Compare every job, date, bullet, school and certificate with the original.",Everything is there and in the right place. Write down each thing that came out wrong; this is the most useful result in the whole list.,2026-12-26

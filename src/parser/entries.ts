@@ -1,6 +1,6 @@
 import { classifySectionTitle, isPortfolioExtraSectionTitle } from "./sections";
 import { isEmployerLocationLike, isLocationLike, isStreetAddress } from "./contact";
-import { findDateRange, hasAnyDate, hasDateRange, removeDateText, splitNoDatesNote } from "./dates";
+import { columnText, findDateRange, hasAnyDate, hasDateRange, removeDateText, splitNoDatesNote } from "./dates";
 import type { JobReading } from "./interpret";
 import { namesJob } from "./job-pattern";
 import { isContentLine, type SourceLine } from "./lines";
@@ -45,6 +45,7 @@ export function isProse(text: string): boolean {
 }
 
 const INNER_SENTENCE = /(?<!\b(?:corp|dept|univ|blvd|assn|assoc|bros|natl|elem))(?<=\p{Ll}{3})[.!?]\s+\p{Lu}/iu;
+const COLUMN_LABEL = /^(?:dates?|years?|when|company|employer|where|place|location|title|job title|position|job|role|what)$/i;
 const CONNECTOR = /^(?:a|an|and|at|by|de|del|for|in|la|of|on|the|to|with)$/;
 
 /** "Milked 200 cows. Fed calves" and "Picked apples.", but not "Bank of America." or "Kroger Co.". */
@@ -53,15 +54,16 @@ export function readsAsSentence(text: string): boolean {
 }
 
 /** "Worked the register nights": more than a name, with or without a full stop. */
-const describesWork = (text: string) => /^\p{Ll}/u.test(text) || text.split(/\s+/).slice(1).some(word => /^\p{Ll}/u.test(word) && !CONNECTOR.test(word));
+export const describesWork = (text: string) => /^\p{Ll}/u.test(text) || text.split(/\s+/).slice(1).some(word => /^\p{Ll}/u.test(word) && !CONNECTOR.test(word));
 
 /** How a header that fits on one line divides its title from its employer, with a single date at its end. */
 function oneLineStyle(text: string): string | null {
   const found = findDateRange(text);
-  if (!found || !/^\s*\)?$/.test(text.slice(found.index + found.text.length)) || !/^\p{Lu}/u.test(text)) return null;
-  const rest = removeDateText(text, found).replace(/[\s,|(–—-]+$/, "");
+  const first = found && /^\(?$/.test(text.slice(0, found.index));
+  if (!found || !first && (!/^\s*\)?$/.test(text.slice(found.index + found.text.length)) || !/^\p{Lu}/u.test(text))) return null;
+  const rest = removeDateText(text, found).replace(/^[\s,|)–—-]+|[\s,|(–—-]+$/g, "");
   const divider = /\s*\||\s+[-–—]\s+|\s(?:at|for|@)\s|,\s/i.exec(rest);
-  return divider && wordCount(rest) <= 14 ? divider[0].trim().toLowerCase() + (text.endsWith(")") ? ")" : "") : null;
+  return divider && wordCount(rest) <= 14 ? (first ? "date " : "") + divider[0].trim().toLowerCase() + (text.endsWith(")") ? ")" : "") : null;
 }
 
 function isUrlOnly(line: SourceLine): boolean {
@@ -201,6 +203,8 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
   let placement: "header" | "body" | "meta" | "bullet" | null = null;
   /** The current entry, while it is a job known to be complete in two lines with no dates. */
   let undatedJob: RawEntry | null = null;
+  /** What was written above a row of columns, added to its job once the job is read. */
+  const remarks = new Map<RawEntry, EntryLine>();
   /** A date range, or in a job list what stands in for one: a note that there is none, or one year where the job above has its own. */
   const opensDated = (text: string): boolean => {
     if (hasDateRange(text)) return true;
@@ -282,7 +286,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         roleColumn === ownerColumn(active) && dates !== null && /^[A-Z]/.test(text) &&
         roleScore(removeDateText(text, dates)) > 0 && !isProse(removeDateText(text, dates));
       const wrapped = !sameOwnerRole && !gap && (placement === "bullet" || placement === "body") &&
-        (/^[a-z(&%$]/.test(text) || line.indent > entryIndent);
+        (/^[a-z(&%$]/.test(text) && !(text.startsWith("(") && opensDated(text)) || line.indent > entryIndent);
       // "Baker at Hill Bakery | 2016 - 2019" is a whole header, so an undated line flush below a bullet
       // and above it can only be that bullet's wrapped text, unless it is the same employer's own line.
       const nextEmployer = !gap && placement === "bullet" && !hasAnyDate(text) ? wholeHeaderEmployer(next?.text ?? "") : null;
@@ -292,8 +296,17 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       const glyphless = mode === "experience" && !!active && headerHasDate(active) && !gap &&
         !meta && !headerEvidence && action(text) && (line.indent >= 2 || placement === "bullet" || anotherAction());
 
+      const lead = active?.header[0];
       if (!active) {
         start(line);
+        placement = "header";
+      } else if (mode === "experience" && lead && active.header.length === 1 && !hasContent(active) && !headerHasDate(active) &&
+          columnText(line).split("|").length > 2 && columnText(line) !== text) {
+        // A row of columns names its own title and employer, so the line above it is a remark or the column labels.
+        entries.pop();
+        const row = start(line);
+        const cells = (lead.raw ?? lead.text).trim().split(/ {2,}|\s*[|/]\s*/);
+        if (!(cells.length > 1 && cells.some(cell => COLUMN_LABEL.test(cell)) && cells.every(cell => wordCount(cell) <= 2))) remarks.set(row, lead);
         placement = "header";
       } else if (entryLabel) {
         active.body.push(toEntryLine(line));
@@ -338,7 +351,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
         const afterNext = next ? nextContentLine(lines, lines.indexOf(next)) : null;
         const upcomingDatedPair = !sentence && next?.kind === "text" &&
           afterNext?.kind === "text" && hasDateRange(afterNext.text) &&
-          !hasDateRange(next.text) && (roleScore(text) > 0 || roleScore(next.text) > 0);
+          !hasDateRange(next.text) && (roleScore(text) > 0 || roleScore(next.text) > 0 || namesJob(text, next.text));
         const nextRange = nextDatedHeader ? findDateRange(next!.text) : null;
         const nextOwnDate = nextRange && !sentence &&
           (!wholeHeaderEmployer(next!.text) && (roleScore(text) > 0 || organization.test(text) ||
@@ -423,6 +436,7 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
     gap = false;
   }
 
+  for (const [entry, remark] of remarks) entry.body.unshift(remark);
   return entries.filter((entry) => entry.header.length || entry.body.length || entry.bullets.length);
 }
 

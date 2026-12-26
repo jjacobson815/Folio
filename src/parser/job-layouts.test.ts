@@ -35,9 +35,49 @@ describe("a dated line above plain sentences", () => {
     expect(jobs(heading + "\n\n" + body)).toEqual([["milker", "Alder Dairy", "2019 – Present"], ["picker", "Bixby Orchards", "2015 – 2019"]]);
   });
 
+  const dates = [["2019 to now", "2015 to 2019", "2015 – 2019"], ["2021-Present", "2018-21", "2018 – 2021"], ["2019 - 2023", "2015", "2015"], ["(2019 - 2023)", "(2015 - 2019)", "2015 – 2019"]];
+  const heads = [["Trimmer, Bixby Packing", "Box maker, Alder Foods"], ["Bixby Packing, Wells ME, trimmer", "Alder Foods, Wells ME, box maker"], ["Trimmer, Bixby Packing, Dayton, OH", "Box maker, Alder Foods, Dayton, OH"], ["Bixby Packing - Trimmer", "Alder Foods - Box maker"]];
+  it.each(dates.flatMap(([first, second, shown]) => [", ", ": ", ". ", " | ", "  "].flatMap(sep => heads.map(([a, b]) => [`${first}${sep}${a}`, `${second}${sep}${b}`, shown!]))))("%s / %s", (first, second, shown) => {
+    for (const gap of ["", "\n"]) {
+      const read = parse(`Work\n\n${first}\nTrimmed cuts to spec, kept knives sharp, worked in the cold\n${gap}${second}\nFolded boxes and stacked pallets\n`).experience;
+      expect(read.map(job => [job.role.toLowerCase(), job.company, job.summary])).toEqual([
+        ["trimmer", "Bixby Packing", "Trimmed cuts to spec, kept knives sharp, worked in the cold"], ["box maker", "Alder Foods", "Folded boxes and stacked pallets"]]);
+      expect(formatRange(read[1]!.period)).toBe(shown);
+    }
+  });
+
+  it("reads 2018-09 as a month, not a span", () => {
+    expect(formatRange(parse("Work\n\nTrimmer, Bixby Packing, 2018-09 to 2019-03\n- Trimmed\n").experience[0]!.period)).toBe("Sep 2018 – Mar 2019");
+  });
+
   it("starts a job at each line written like the one above, also with one year", () => {
     expect(jobs("Experience\n\nDoor security for Club Vertigo (06/2016 - 08/2018)\nChecked IDs\nBouncer for Rialto (2015)\nChecked IDs at the side door\n"))
       .toEqual([["Door security", "Club Vertigo", "Jun 2016 – Aug 2018"], ["Bouncer", "Rialto", "2015"]]);
+  });
+});
+
+describe("other ways to divide a header", () => {
+  it.each([
+    ["Trimmer / Bixby Packing / 2016 - 2019", "Trimmer", "Bixby Packing"],
+    ["Bixby Packing: Trimmer (2016 - 2019)", "Trimmer", "Bixby Packing"],
+    ["Trimmer, Bixby Packing\n2016 - 2019", "Trimmer", "Bixby Packing"],
+    ["Company: Bixby Packing\nJob title: Trimmer\nDates: 2016 - 2019", "Trimmer", "Bixby Packing"],
+    ["Self-employed - lawn care\n2016 - 2019", "lawn care", ""],
+  ])("%j", (header, role, company) => {
+    expect(parse(`Experience\n\n${header}\n- Did the work\n`).experience).toMatchObject([{ role, company, summary: null, highlights: ["Did the work"] }]);
+  });
+
+  it("gives a second title below the same employer that employer", () => {
+    expect(jobs("Experience\n\nRialto Inn, Dayton, OH\nBell captain, 2021 - 2023\n- Led bells\nBellhop, 2019 - 2021\n- Carried bags\n\nOak Lodge\nValet, 2016 - 2019\n- Parked\n").map(job => job.slice(0, 2)))
+      .toEqual([["Bell captain", "Rialto Inn"], ["Bellhop", "Rialto Inn"], ["Valet", "Oak Lodge"]]);
+  });
+
+  it("does not make column labels or a remark part of the first job", () => {
+    const rows = "2019 - 2023  Bixby Towing  Tankerman\nTied off barges\n2016 - 2019  Alder Barge Line  Line handler\nHandled lines\n";
+    for (const above of ["Dates  Boat  Job", "all on the Ohio, 28 days on"]) {
+      expect(jobs(`River work\n${above}\n${rows}`).map(job => job.slice(0, 2))).toEqual([["Tankerman", "Bixby Towing"], ["Line handler", "Alder Barge Line"]]);
+    }
+    expect(parse(`River work\nall on the Ohio\n${rows}`).experience.map(job => job.summary)).toEqual(["all on the Ohio Tied off barges", "Handled lines"]);
   });
 });
 

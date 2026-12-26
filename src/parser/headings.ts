@@ -172,13 +172,16 @@ function readBlock(lines: readonly SourceLine[], index: number): Block {
   return { lines: content, dated: content.some(line => factsOf(line).dated), first };
 }
 
+const isRow = (line: SourceLine) => columnText(line) !== line.text && namedParts(line) >= 2;
+
 /**
  * Two or more rows that each hold a date range, an employer and a title in the same order: a list of jobs,
  * whatever the line above calls it. A title that mentions work needs no aligned columns.
  */
 function listsJobRows(block: Block, namesWork: boolean): boolean {
   const rows = block.lines.filter(line => line.kind === "text" && factsOf(line).dated);
-  if (rows.length < 2 || rows[0] !== block.lines[0]) return false;
+  // A line of column labels or a remark can stand between the heading and the first row.
+  if (rows.length < 2 || rows[0] !== block.lines[0] && !(rows[0] === block.lines[1] && isRow(rows[0]!) && block.lines[0]!.kind === "text")) return false;
   const shapes = rows.map(row => {
     const text = columnText(row);
     if (looksLikeInstitution(text) || isDegree(text.replace(/\b[A-Z]{2}(?=\s*(?:$|[,|\d(]))/g, ""))) return null;
@@ -296,7 +299,7 @@ export function inferHeading(
   if (!standsAlone && active === null) return null;
   if (!fuzzy && !cue && !firstPerson && !styled) {
     const below = context.separated && active !== "experience" && active !== "projects" ? lines.slice(index + 1, index + 4).find(isContentLine) : undefined;
-    return below && factsOf(below).dated && roleScore(line.text) === 0 && !looksLikeInstitution(line.text) &&
+    return below && (factsOf(below).dated || lines.slice(index + 1, index + 6).some(isRow)) && roleScore(line.text) === 0 && !looksLikeInstitution(line.text) &&
       listsJobRows(readBlock(lines, index), false) ? "experience" : null;
   }
 

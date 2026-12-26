@@ -54,6 +54,18 @@ function expandShortYear(value: string): number {
   return twoDigits <= pivot ? 2000 + twoDigits : 1900 + twoDigits;
 }
 
+/** "2018-21" and "2009–12". With a hyphen and an end below 13, "2018-09" is a month instead. */
+function shortSpan(text: string): DateMatch | null {
+  const match = /(?<![\w'/.-])((?:19|20)\d{2})\s?([-–—])\s?'?(\d{2})(?![\w/]|[-.]\d)/.exec(text);
+  if (!match) return null;
+  const start = Number(match[1]), end = Number(match[3]);
+  if (end <= start % 100 || match[2] === "-" && end < 13) return null;
+  const year = start - start % 100 + end;
+  return { text: match[0], index: match.index, range: {
+    start: { raw: match[1]!, year: start, month: null, isPresent: false },
+    end: { raw: String(year), year, month: null, isPresent: false } } };
+}
+
 /** Parses a single date token ("Mar 2021", "2021-03-15", "03/2021", "Summer '19", "Present"). */
 export function parseDateToken(input: string): DateValue | null {
   const raw = input.trim().replace(/[.,]$/, "");
@@ -124,6 +136,9 @@ export function findDateRange(text: string): DateMatch | null {
     if (start || end) return { range: { start, end }, text: range[0], index: range.index };
   }
 
+  const span = shortSpan(text);
+  if (span) return span;
+
   const since = SINCE_RE.exec(text);
   if (since) {
     const start = parseDateToken(since[1] ?? "");
@@ -149,7 +164,7 @@ export function findDateRange(text: string): DateMatch | null {
 }
 
 export function hasDateRange(text: string): boolean {
-  return RANGE_RE.test(text) || FULL_SLASH_RANGE.test(text) && Boolean(findDateRange(text)?.range.end) || SINCE_RE.test(text) || OPEN_RANGE_RE.test(text);
+  return RANGE_RE.test(text) || shortSpan(text) !== null || FULL_SLASH_RANGE.test(text) && Boolean(findDateRange(text)?.range.end) || SINCE_RE.test(text) || OPEN_RANGE_RE.test(text);
 }
 
 export function hasAnyDate(text: string): boolean {
@@ -171,6 +186,11 @@ export function splitNoDatesNote(text: string): { text: string; note: string } |
 /** A line set in columns with its dates in one of them, with "|" between the columns; otherwise the text itself. */
 export function columnText(line: { text: string; raw?: string; links: readonly unknown[] }): string {
   const { raw } = line;
+  // "Trimmer / Bixby Packing / 2019 - 2023": a slash that sets off the dates divides the rest too.
+  const slashed = !line.links.length && / \/ /.test(line.text) ? findDateRange(line.text) : null;
+  if (slashed && (/\s\/\s*$/.test(line.text.slice(0, slashed.index)) || !slashed.index && /^\s*\/\s/.test(line.text.slice(slashed.text.length)))) {
+    return line.text.replace(/\s+\/\s+/g, " | ");
+  }
   if (!raw || line.links.length || !/\S(?: {2,}|\t)\S/.test(raw)) return line.text;
   const cells = raw.trim().split(/ {2,}|\t+/).map(cell => stripInlineMarkdown(cell).text).filter(Boolean);
   const dated = cells.some(cell => {
@@ -192,6 +212,8 @@ export function removeDateText(text: string, match: DateMatch): string {
   after = after.replace(/\s+/g, " ").trim();
   // Keep a boundary where the date was, so column-aligned text ("Anna University   2016   GPA 8.9") still splits.
   if (before && after) return `${before} | ${after}`;
+  // "2019 - 2023. Trimmer, ..." and "2019 - 2023: ..."
+  if (!before) return after.replace(/^[.:,;]\s+/, "");
   return before || after;
 }
 

@@ -1,6 +1,6 @@
 import { isEmployerLocationLike, isLocationLike, isPlaceBelowStreet, isStreetAddress, peelStreetAddress, US_STATE_NAMES } from "./contact";
 import { columnText as datedColumns, findDateRange, removeDateText, splitNoDatesNote, wholePeriod, type DateMatch } from "./dates";
-import { datedRoleColumn, explodeBulletEntries, groupEntries, isProse, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
+import { datedRoleColumn, describesWork, explodeBulletEntries, groupEntries, isProse, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
 import { isLanguageLevel, namesSpokenLanguage, splitJoinedLanguages, splitLeadingLevel } from "./languages";
 import { decideJobPatterns, isJobPhrase, readHeaderSlots, type JobHeader } from "./job-pattern";
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, type SourceLine } from "./lines";
@@ -319,11 +319,16 @@ function readJobHeader(entry: RawEntry, period: DateRange | null,
     }
   }
 
+  // "Self-employed - lawn care": nobody else employed them, so what is left is the work.
+  if (!role && !company && remaining.length === 1 && employmentType === "Freelance" && !remaining[0]!.includes(",")) role = remaining.pop()!;
+
   let unusedHeader: string[] = [];
   if (!role && !company) {
     // Only a header with one part left can be "Title, Employer" with its date alongside.
     const datedComma = remaining.length === 1 && entry.header.some(line => {
-      const noted = splitNoDatesNote(line.text);
+      const noted = splitNoDatesNote(line.text) ??
+        // The dates have the next line to themselves.
+        (entry.header.length === 2 && !findDateRange(line.text) ? { text: line.text } : null);
       if (noted !== null) return /^[^,]+,\s*[^,]+$/.test(noted.text);
       const found = findDateRange(line.text);
       if (!found) return false;
@@ -350,9 +355,26 @@ function readJobHeader(entry: RawEntry, period: DateRange | null,
   return { role: trimDecorations(role), company: trimDecorations(company), location, employmentType, period, unused: unusedHeader };
 }
 
+const FIELD_LABEL = /^(?:(job title|title|position|role)|(company(?: name)?|employer|organi[sz]ation)|(dates?(?: (?:employed|of employment|worked))?|employed|period|location|place|city))\s*:\s*(\S.*)$/i;
+
+/** "Job title: Trimmer" / "Company: Bixby Packing" on separate lines, without their labels and with the title first. */
+function labelledFields(header: readonly EntryLine[]): { header: EntryLine[] } | null {
+  const fields = header.map(line => FIELD_LABEL.exec(line.text));
+  if (!fields.some(field => field?.[1]) || !fields.some(field => field?.[2])) return null;
+  const plain = header.map((line, i) => fields[i] ? { ...line, text: fields[i]![4]!, raw: fields[i]![4]! } : line);
+  return { header: plain.toSorted((a, b) => rank(a) - rank(b)) };
+  function rank(line: EntryLine) {
+    const field = fields[plain.indexOf(line)];
+    return field?.[1] ? 0 : field?.[2] ? 1 : 2;
+  }
+}
+
 function readHeaderOnly(entry: RawEntry): { reading: JobReading; parts: string[][] } {
-  const extracted = extractPeriod(entry.header, true);
-  const parts = extracted.texts.map(headerParts);
+  const labels = labelledFields(entry.header);
+  const extracted = extractPeriod(labels?.header ?? entry.header, true);
+  // "Bixby Packing: Trimmer" on a line of its own; "Project Manager: Payments" is one title.
+  const colon = extracted.texts.length === 1 ? /^([^:|]{2,60}):\s+([^:|]+)$/.exec(extracted.texts[0]!) : null;
+  const parts = colon && !roleScore(colon[1]!) && !/\s[-–—]\s/.test(colon[0]) ? [colon.slice(1).map(trimDecorations)] : extracted.texts.map(headerParts);
   return { reading: readJobHeader(entry, extracted.period && wholePeriod(extracted.period), parts), parts };
 }
 
@@ -911,14 +933,42 @@ function recoverLinkedInGroups(entries: RawEntry[]): void {
   }
 }
 
+/**
+ * "Rialto Inn / Bell captain, 2021 - 2023 / - Led the crew / Bellhop, 2019 - 2021": a title and dates written
+ * straight below the text of a job with its employer on the line above belong to the same employer.
+ */
+function inheritEmployer(entries: readonly RawEntry[]): void {
+  const titleAndDates = (line: EntryLine | undefined) => {
+    const text = line ? datedColumns(line) : "";
+    const dates = findDateRange(text);
+    if (!dates || dates.index === 0 || dates.index + dates.text.length < text.replace(/\)$/, "").length) return false;
+    const title = trimDecorations(removeDateText(text, dates));
+    return headerParts(title).length === 1 && !/,\s|\s(?:at|for|@|with|\/)\s|:\s/i.test(title);
+  };
+  let owner: { company: string; location: string | null } | null = null;
+  let lastLine = 0;
+  for (const entry of entries) {
+    const [first, second] = entry.header;
+    if (entry.groupedEmployer) owner = null;
+    else if (first && second && entry.header.length === 2 && !findDateRange(first.text) && titleAndDates(second)) {
+      const { value, location } = peelLocationSuffix(first.text);
+      owner = roleScore(value) ? null : { company: value, location };
+    } else if (owner && first && entry.header.length === 1 && titleAndDates(first) && first.line === lastLine + 1 && !looksLikeOrganization(first.text)) {
+      entry.groupedEmployer = { ...owner, employmentType: "" };
+    } else owner = null;
+    lastLine = Math.max(...[...entry.header, ...entry.body, ...entry.bullets].map(line => line.line));
+  }
+}
+
 export function interpretEntrySection(section: RawSection, mode: "experience" | "projects" | "education"): RawEntry[] {
   const inspectWorkHeader = mode === "experience" ? (entry: RawEntry) => {
     const { reading: job, parts } = readHeaderOnly(entry);
     if (!job.period?.start || !job.period.end) return null;
     if (!job.role || !job.company) {
       // "Bouncer for Rialto (2015 - 2016)" is whole, though only the other jobs can confirm how it divides.
-      const whole = entry.header.length === 1 && parts.length === 1 && parts[0]!.length === 1 && isJobPhrase(parts[0]![0]!);
-      return whole ? { acceptsField: (text: string) => isLocationLike(text) || isStreetAddress(text) || looksLikeOrganization(text) } : null;
+      const only = entry.header.length === 1 && parts.length === 1 ? parts[0]! : [];
+      const whole = only.length === 1 ? isJobPhrase(only[0]!) || readHeaderSlots(parts).slots.length > 1 : only.length > 1;
+      return whole ? { acceptsField: (text: string) => isLocationLike(text) || isStreetAddress(text) || looksLikeOrganization(text) || !isJobPhrase(only[0]!) && !describesWork(text) && wordCount(text) > 1 } : null;
     }
     return { acceptsField: (text: string) => !job.location && isStreetAddress(text) || splitParts(text).some(part =>
       (!job.location && isLocationLike(part)) || (!job.employmentType && employmentTypeOf(part) !== null)) };
@@ -926,6 +976,7 @@ export function interpretEntrySection(section: RawSection, mode: "experience" | 
   const entries = explodeBulletEntries(groupEntries(section.lines, mode, inspectWorkHeader), mode);
   if (mode === "experience") {
     recoverLinkedInGroups(entries);
+    inheritEmployer(entries);
     // An employer on its own line can own a series of indented, column-dated
     // roles. Require that physical layout, not merely a missing employer.
     let indentedOwner: { company: string; indent: number } | null = null;

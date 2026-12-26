@@ -49,3 +49,8 @@ it("explains the buyer steps without promising a particular location of the lice
   expect(BUYER_STEPS.join(" ")).not.toMatch(/license key is in (?:the|your) email/i);
   expect(POLICY_LINKS.map(link => link.href)).toEqual(["/refunds", "/privacy"]);
 });
+it("names the maker without contact details", async () => {
+  const { MAKER_LINE } = await import("./sales-content");
+  expect(MAKER_LINE).toMatch(/^Folio is made by .+\.$/);
+  expect(MAKER_LINE).not.toMatch(/@|https?:|\d{3}/);
+});

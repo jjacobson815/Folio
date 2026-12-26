@@ -8,7 +8,7 @@ import { FILE_TO_LINK_ID, FileToLink } from "./file-to-link";
 import { PurchaseRecoveryHelp } from "@/components/workspace/folio-purchase-help";
 import { Button } from "@/components/ui/button";
 import { MAIN_CONTENT_ID, SkipLink } from "@/components/ui/skip-link";
-import { checkoutHref, isSalesEnabled, SAMPLE_RESUME, sampleWebsiteFrame, SALES_TITLE, BUYER_STEPS, POLICY_LINKS } from "./sales-content";
+import { checkoutHref, isSalesEnabled, SAMPLE_RESUME, sampleWebsiteFrame, SALES_TITLE, MAKER_LINE, BUYER_STEPS, POLICY_LINKS } from "./sales-content";
 const features = [
   ["One ready-to-open file", "Your experience, projects, skills and contact details, organized into a standalone HTML portfolio. Open it in a browser."],
   ["Yours to keep", "Save your website, edit its HTML or move it to another static host. The file works offline."],
@@ -79,6 +79,7 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
               <p className="mt-5 text-5xl font-semibold tracking-tight">$19<span className="ml-2 text-base font-normal tracking-normal text-muted-foreground">one time. No subscription.</span></p>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground"><Link href="/refunds" prefetch={false} className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Full refund within 14 calendar days, even after you download.</Link></p>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Preview before paying. You are buying the standalone file, not hosting, an update service or a promise of a job.</p>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">{MAKER_LINE}</p>
               <div className="mt-6 flex flex-wrap gap-3">
                 {checkout && <Button asChild className="h-auto min-h-11 px-5 py-3"><a href={checkout} rel="noreferrer" data-folio-funnel="buy">Buy the website download</a></Button>}
                 <DemoLink href={demoHref} />
@@ -99,7 +100,7 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
             <div className="mt-6 divide-y rounded-xl border">{faq.map(([q,a]) => <details key={q} className="px-5 py-4"><summary className="cursor-pointer font-medium focus-visible:ring-2 focus-visible:ring-ring">{q}</summary><p className="mt-3 text-sm leading-relaxed text-muted-foreground">{a}</p></details>)}</div>
           </section>
         </main>
-        <footer className="flex flex-wrap items-center justify-between gap-4 border-t py-8"><p className="text-sm text-muted-foreground">Start with your experience. Keep the result.</p><div className="flex flex-wrap items-center gap-4">{POLICY_LINKS.map(({href, label}) => <Link key={href} href={href} className="text-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">{label}</Link>)}{productHost && isGuidesEnabled() ? <Link href="/guides" prefetch={false} className="text-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Guides</Link> : null}{productHost && isHowItWorksEnabled() ? <Link href="/how-it-works" prefetch={false} className="text-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">How it works</Link> : null}<DemoLink href={demoHref} /></div></footer>
+        <footer className="flex flex-wrap items-center justify-between gap-4 border-t py-8"><p className="text-sm text-muted-foreground">Start with your experience. Keep the result. {MAKER_LINE}</p><div className="flex flex-wrap items-center gap-4">{POLICY_LINKS.map(({href, label}) => <Link key={href} href={href} className="text-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">{label}</Link>)}{productHost && isGuidesEnabled() ? <Link href="/guides" prefetch={false} className="text-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Guides</Link> : null}{productHost && isHowItWorksEnabled() ? <Link href="/how-it-works" prefetch={false} className="text-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">How it works</Link> : null}<DemoLink href={demoHref} /></div></footer>
       </div>
     </div>
   );

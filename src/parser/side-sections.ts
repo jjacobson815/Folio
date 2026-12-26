@@ -190,12 +190,22 @@ export function takeLeftColumn(lines: RepairedLine[]): Columns {
   const beside = led >= 3 && (top.left === "" || headsSide(top.left)) && rows.some(row => row && headsSide(row.left) && (isContact(row) || opensJobs(row.right.trim()) !== null));
   if (!named && !beside) return none;
 
+  return dealLeft(lines, rows, first, (i, { left, right }, kind) =>
+    // Below the last bare bar the rows can be the headers of jobs with bars of their own.
+    i > last && (!fits(kind, left) || right.trim() !== "" && !isBullet(right) && (hasDateRange(lines[i]!.raw) || endsLikeTitle(left))),
+  i => i > last);
+}
+
+interface Row { left: string; right: string }
+
+/** Puts the left cells into the side column and the right ones into the main text, down to the line that ends the table. */
+function dealLeft(lines: RepairedLine[], rows: readonly (Row | null)[], from: number, isOwn: (index: number, row: Row, kind: SideKind) => boolean, endsAt: (index: number) => boolean): Columns {
   const main = [...lines];
   const side: RepairedLine[] = [], referees: RepairedLine[] = [];
   let kind: SideKind | null = null;
-  for (let i = first; i < lines.length; i++) {
+  for (let i = from; i < lines.length; i++) {
     const row = rows[i];
-    if (!row) { if (i > last && !isBlank(lines[i]!.raw)) break; continue; }
+    if (!row) { if (endsAt(i) && !isBlank(lines[i]!.raw)) break; continue; }
     const { left, right } = row;
     if (isReferenceHeading(left)) {
       kind = "references";
@@ -204,16 +214,90 @@ export function takeLeftColumn(lines: RepairedLine[]): Columns {
       kind = sideKind(left) ?? "other";
       side.push({ ...lines[i]!, raw: left, aside: "heading" });
     } else if (left) {
-      // Below the last bare bar the rows can be the headers of jobs with bars of their own.
-      const own = i > last && (!fits(kind ?? "other", left) || right.trim() !== "" && !isBullet(right) && (hasDateRange(lines[i]!.raw) || endsLikeTitle(left)));
       if (kind === null) continue;
-      if (own) break;
+      if (isOwn(i, row, kind)) break;
       if (kind === "references") referees.push({ ...lines[i]!, raw: left });
       else side.push({ ...lines[i]!, raw: left, aside: "item" });
     }
     main[i] = { ...lines[i]!, raw: right };
   }
-  return side.length ? { main, side, referees } : none;
+  return side.length ? { main, side, referees } : { main: lines, side: [], referees: [] };
+}
+
+/** A line divided at its first divider. Tabs are four spaces here; the gap behind a bullet's sign divides nothing. */
+function firstCell(raw: string, divider: Divider): Row | null {
+  if (divider === "bar") {
+    const at = raw.indexOf("|");
+    return at < 0 ? null : { left: raw.slice(0, at).trim(), right: raw.slice(at + 1).replace(/^ /, "").trimEnd() };
+  }
+  if (isBlank(raw)) return null;
+  const sign = /^ {0,2}[^\p{L}\p{N}\s] +(?=\S)/u.exec(raw)?.[0].length ?? 0;
+  const at = raw.indexOf("   ", sign);
+  return at < 0 ? null : { left: raw.slice(0, at).trim(), right: raw.slice(at).trim() };
+}
+
+/** Fewer rows than this can be a few aligned lines. */
+const TABLE_ROWS = 5;
+
+/**
+ * A table of two cells below the name and contact lines, with the side column in the left one: "Skills | Employment"
+ * over "Laminated doughs | August 2020 - Present". Tabs and bars also align dates, labels and job headers, so the whole
+ * table has to show which cell is which: the left one begins with a side heading, holds what suits its headings and no
+ * heading of the jobs; the right one has that heading, and dates and sentences or bullets below it. Either column can
+ * be the longer one.
+ */
+export function takeLeftTable(lines: RepairedLine[]): Columns {
+  for (const divider of ["bar", "gap"] as const) {
+    if (!lines.some(({ raw }) => raw.includes(divider === "bar" ? "|" : "   "))) continue;
+    const rows = lines.map(({ raw }) => firstCell(raw, divider)), bottom = lines.findLastIndex(({ raw }) => !isBlank(raw));
+    for (let from = 0; from < lines.length; from++) {
+      if (!rows[from]) continue;
+      let end = from;
+      while (end < lines.length && (rows[end] || isBlank(lines[end]!.raw))) end++;
+      let start = from;
+      while (start < end && !(rows[start] && (!rows[start]!.left || headsSide(rows[start]!.left)))) start++;
+      // The end of the text is often trimmed, and the last divider with it.
+      const above = rows[end - 1], rest = lines[end]?.raw ?? "";
+      if (above?.left && !above.right && !isBullet(rest) && opensJobs(rest) === null && end === bottom) rows[end++] = { left: rest.trim(), right: "" };
+      if (start < end) {
+        const to = tableEnd(lines, rows, start, end);
+        if (isLeftTable(rows.slice(start, to))) return dealLeft(lines, rows.map((row, i) => i < to ? row : null), start, () => false, i => i >= to);
+      }
+      from = end;
+    }
+  }
+  return { main: lines, side: [], referees: [] };
+}
+
+/** Where the side column has run out, a filled left cell further down is the title in a job header with columns of its own. */
+function tableEnd(lines: readonly RepairedLine[], rows: readonly (Row | null)[], start: number, end: number): number {
+  const last = rows.findLastIndex((row, i) => i >= start && i < end && row?.left === "" && row.right !== "");
+  if (last < 0) return end;
+  const next = rows.findIndex((row, i) => i > last && i < end && row && row.left !== "");
+  if (next < 0) return end;
+  const { left, right } = rows[next]!;
+  return !headsSide(left) && right !== "" && !isBullet(right) && (hasDateRange(lines[next]!.raw) || endsLikeTitle(left)) ? next : end;
+}
+
+function isLeftTable(cells: readonly (Row | null)[]): boolean {
+  const rows = cells.filter(row => row !== null);
+  if (rows.filter(row => row.left || row.right).length < TABLE_ROWS) return false;
+  const jobs = rows.findIndex(row => opensJobs(row.right) === true);
+  if (jobs < 0 || rows.some(row => opensJobs(row.left) === true)) return false;
+  const below = rows.slice(jobs + 1).map(row => row.right);
+  if (!below.some(hasDateRange) || !below.some(text => isBullet(text) || isProse(text))) return false;
+  let kind: SideKind | "summary" | null = null, items = 0, suited = 0;
+  for (const { left } of rows) {
+    if (!left) continue;
+    if (isReferenceHeading(left)) kind = "references";
+    else if (headsSide(left)) kind = sideKind(left) ?? (classifySectionTitle(left)?.kind === "summary" ? "summary" : "other");
+    else if (kind === null) return false;
+    else {
+      items++;
+      if (kind === "summary" || fits(kind, left.replace(/^[^\p{L}\p{N}(]+/u, ""))) suited++;
+    }
+  }
+  return items > 0 && suited >= items * 0.75;
 }
 
 // --- Whole sections between the lines of the jobs -----------------------------------------------------------

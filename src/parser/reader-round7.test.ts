@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findJobEdits, rewriteJob, type JobFields } from "./job-edit";
 import { parseResume } from "./index";
+import { takeLeftTable } from "./side-sections";
 import type { DateValue } from "./types";
 
 /**
@@ -348,6 +349,160 @@ Glove Cutter | Alder Leather | 2015 - 2019
   ]));
 });
 
+describe("D4 a table with the side column in its left cell", () => {
+  const INES = `Ines Varkonyi
+Bangor, ME | 207-555-0163 | ines.varkonyi@example.test
+Certifications\tEmployment
+ServSafe Manager\tBakery Shift Lead
+CPR and First Aid\tPenobscot Bread Company, Bangor, ME
+Skills\tAugust 2020 - Present
+Laminated doughs\t- Mix and shape 300 loaves before the 6 a.m. truck
+Wholesale ordering\t- Train weekend counter staff on the register
+Inventory counts\tBarista
+\tKenduskeag Coffee Roasters, Bangor, ME
+\tJune 2017 - July 2020
+\t- Pulled espresso through the morning commuter rush
+\t- Closed the register and cleaned the grinders
+\tEducation
+\tEastern Maine Community College
+\tAssociate Degree in Culinary Arts, 2017`;
+  const INES_CLEAN = `Ines Varkonyi
+Bangor, ME | 207-555-0163 | ines.varkonyi@example.test
+
+Employment
+Bakery Shift Lead
+Penobscot Bread Company, Bangor, ME
+August 2020 - Present
+- Mix and shape 300 loaves before the 6 a.m. truck
+- Train weekend counter staff on the register
+Barista
+Kenduskeag Coffee Roasters, Bangor, ME
+June 2017 - July 2020
+- Pulled espresso through the morning commuter rush
+- Closed the register and cleaned the grinders
+
+Education
+Eastern Maine Community College
+Associate Degree in Culinary Arts, 2017
+
+Certifications
+ServSafe Manager
+CPR and First Aid
+
+Skills
+Laminated doughs
+Wholesale ordering
+Inventory counts`;
+  const ines: Reading = { name: "Ines Varkonyi", phone: "207-555-0163", city: "Bangor, ME", summary: [], skills: ["Laminated doughs", "Wholesale ordering", "Inventory counts"], papers: ["ServSafe Manager", "CPR and First Aid"], extras: [],
+    schools: [["Eastern Maine Community College", "Associate Degree, Culinary Arts", "2017"]], dates: ["2020-now", "2017-2020"], places: ["Bangor, ME", "Bangor, ME"],
+    jobs: [["Bakery Shift Lead", "Penobscot Bread Company", "Mix and shape 300 loaves before the 6 a.m. truck", "Train weekend counter staff on the register"], ["Barista", "Kenduskeag Coffee Roasters", "Pulled espresso through the morning commuter rush", "Closed the register and cleaned the grinders"]] };
+
+  // The side column is the longer one, and one of its headings stands beside the jobs.
+  const LONG = `Osric Tillenby
+osric.tillenby@example.test | 541-555-0128 | Bend, OR
+Languages\tWork History
+Norwegian\tArborist, Highline Tree Care
+Spanish\tMay 2021 - Present
+Skills\t- Climb and prune mature oaks beside power lines
+Rope rigging\t- Write removal estimates for homeowners
+Stump grinding\tGroundskeeper, Juniper Ridge Golf Club
+Chainsaw repair\tMarch 2018 - April 2021
+Plant identification\t- Mowed greens and repaired irrigation heads
+Volunteer\t
+Riverbend Trail Crew\t
+Education\t
+Cascade Valley College\t
+Certificate in Forestry, 2018\t`;
+  const osric: Reading = { name: "Osric Tillenby", phone: "541-555-0128", city: "Bend, OR", languages: ["Norwegian", "Spanish"], skills: ["Rope rigging", "Stump grinding", "Chainsaw repair", "Plant identification"], extras: ["Volunteer", "Riverbend Trail Crew"],
+    schools: [["Cascade Valley College", "Certificate, Forestry", "2018"]], dates: ["2021-now", "2018-2021"],
+    jobs: [["Arborist", "Highline Tree Care", "Climb and prune mature oaks beside power lines", "Write removal estimates for homeowners"], ["Groundskeeper", "Juniper Ridge Golf Club", "Mowed greens and repaired irrigation heads"]] };
+
+  // The side column begins below the first lines of the main one, and has gaps.
+  const LOW = `Thessaly Bramwick
+603-555-0174 | thessaly.bramwick@example.test
+\tProfile
+\tDispatcher who keeps forty trucks moving through winter storms.
+Skills\tExperience
+Route planning\tFreight Dispatcher
+Radio traffic\tGranite Notch Hauling, Concord, NH
+\t2019 - Present
+\t- Assign loads to forty drivers across three states
+Awards\t- Track hours of service and rest breaks
+Dispatcher of the Year, 2022\tWarehouse Clerk
+\tMerrimack Cold Storage, Nashua, NH
+\t2015 - 2019
+\t- Checked in pallets and printed bills of lading`;
+  const thessaly: Reading = { name: "Thessaly Bramwick", phone: "603-555-0174", summary: ["Dispatcher who keeps forty trucks moving through winter storms."], skills: ["Route planning", "Radio traffic"], dates: ["2019-now", "2015-2019"], places: ["Concord, NH", "Nashua, NH"],
+    jobs: [["Freight Dispatcher", "Granite Notch Hauling", "Assign loads to forty drivers across three states", "Track hours of service and rest breaks"], ["Warehouse Clerk", "Merrimack Cold Storage", "Checked in pallets and printed bills of lading"]] };
+
+  // The name and contact lines are in the table, job headers have a tab before their dates, and the list has bullets.
+  const WHOLE = `Skills\tCorwin Haldane
+• Hem finishing\tcorwin.haldane@example.test
+• Pattern grading\t802-555-0119
+• Zipper repair\tWork Experience
+Education\tTailor\t2020 - Present
+Otter Creek High School, 2014\tMaple Street Alterations
+\t- Fit wedding gowns and mark hems for the sewing room
+\tPresser\t2016 - 2020
+\tLakeside Dry Cleaners
+\t- Pressed two hundred shirts a day on steam units`;
+  const corwin: Reading = { name: "Corwin Haldane", phone: "802-555-0119", skills: ["Hem finishing", "Pattern grading", "Zipper repair"], schools: [["Otter Creek High School", null, "2014"]], dates: ["2020-now", "2016-2020"],
+    jobs: [["Tailor", "Maple Street Alterations", "Fit wedding gowns and mark hems for the sewing room"], ["Presser", "Lakeside Dry Cleaners", "Pressed two hundred shirts a day on steam units"]] };
+
+  const barred = (source: string) => source.replace(/^\t/gm, "| ").replace(/\t$/gm, " |").replace(/\t/g, " | ");
+  const cases: Case[] = [["the main column longer", INES, ines], ["the side column longer", LONG, osric], ["a side heading further down", LOW, thessaly], ["the name in the table", WHOLE, corwin]];
+  describe("reads tabs", () => table(cases));
+  describe("reads bars", () => table(cases.map(([name, source, expected]): Case => [name, barred(source), expected])));
+  describe("reads", () => table([
+    ["the last tab trimmed off", LONG.trimEnd(), osric],
+    ["a gap in the table", INES.replace("\nSkills\t", "\n\t\nSkills\t"), ines],
+    ["a job in one column below the table", `${INES.split("\n\tEducation")[0]}\n\nOven Hand\tPell Bakery\t2015 - 2017\n- Loaded the deck ovens`,
+      { skills: ines.skills, papers: ines.papers, dates: ["2020-now", "2017-2020", "2015-2017"], jobs: [...ines.jobs!, ["Oven Hand", "Pell Bakery", "Loaded the deck ovens"]] }],
+  ]));
+  it("reads as the version in one column does", () => {
+    const parsed = (source: string) => {
+      const { basics, experience, education, certifications, skills } = parseResume(source).resume;
+      return JSON.parse(JSON.stringify({ basics, experience, education, certifications, skills }, (key, value) => key === "id" ? undefined : value));
+    };
+    expect(parsed(INES)).toEqual(parsed(INES_CLEAN));
+    expect(parsed(barred(INES))).toEqual(parsed(INES_CLEAN));
+    expect(parsed(INES).basics.headline).not.toMatch(/Certifications|Employment/);
+  });
+  it("leaves out referees in the side column", () => {
+    const source = INES.replace("Inventory counts\tBarista\n\tKend", "References\tBarista\nIdris Vaughan, Shop Owner\tKend").replace("\n\tJune", "\n608-555-0110\tJune");
+    const result = parseResume(source);
+    expect(JSON.stringify(result.resume)).not.toMatch(/Idris|0110/);
+    expect(read(source, { jobs: [] })).toEqual({ jobs: ines.jobs });
+  });
+  describe("keeps", () => table([
+    ["dates set apart by a tab", work("Barista\tJune 2017 - July 2020\nKenduskeag Coffee Roasters\n- Pulled espresso all morning\nOven Hand\tMay 2015 - June 2017\nPell Bakery\n- Loaded the deck ovens", "\nSkills\nLatte art\nInventory counts"),
+      { jobs: [["Barista", "Kenduskeag Coffee Roasters", "Pulled espresso all morning"], ["Oven Hand", "Pell Bakery", "Loaded the deck ovens"]], dates: ["2017-2020", "2015-2017"], skills: ["Latte art", "Inventory counts"] }],
+    ["rows of jobs with tabs", work("Barista\tPell Coffee\t2019 - 2021\n\t- Pulled espresso all morning\n\t- Cleaned the grinders\nOven Hand\tPell Bakery\t2015 - 2017\n\t- Loaded the deck ovens"),
+      { jobs: [["Barista", "Pell Coffee", "Pulled espresso all morning", "Cleaned the grinders"], ["Oven Hand", "Pell Bakery", "Loaded the deck ovens"]], dates: ["2019-2021", "2015-2017"] }],
+    ["the jobs in the left cell", `Ines Okoro\nines.okoro@example.test | 555-010-7781\nExperience\tSkills\nPastry Cook, Larch Street Bakery\tLamination\n2019 - Present\tSugar work\n- Laminate croissant dough before dawn\tLanguages\n- Glaze and box the wedding orders\tIgbo`,
+      { name: "Ines Okoro", skills: ["Lamination", "Sugar work"], languages: ["Igbo"], jobs: [["Pastry Cook", "Larch Street Bakery", "Laminate croissant dough before dawn", "Glaze and box the wedding orders"]] }],
+  ]));
+  // Too little to tell a table by, or headings in the margin: nothing is moved, whatever the reading.
+  it.each([
+    ["three rows", `${HEAD}Skills\tExperience\nLatte art\tBarista, Pell Coffee, 2019 - 2021\nInventory\t- Pulled espresso all morning\n`],
+    ["labels in the margin", `${HEAD}Skills\tLatte art, inventory\nExperience\tBarista, Pell Coffee, 2019 - 2021\n\t- Pulled espresso all morning\n\t- Cleaned the grinders\nEducation\tPine High School, 2015\n`],
+    ["a table with no jobs in it", `${HEAD}Skills\tEducation\nLatte art\tPine High School\nInventory\t2011 - 2015\nOrdering\t- Ran the school store every day\nBaking\tHonor roll\n`],
+    ["a table of skills", `${HEAD}Skills\tLatte art\nBaking\tInventory\nOrdering\tScheduling\nCleaning\tCash handling\nPlating\tMenus\n\nExperience\nBarista, Pell Coffee, 2019 - 2021\n- Pulled espresso all morning\n`],
+  ])("moves nothing in %s", (_name, source) => {
+    const lines = source.replace(/\t/g, "    ").split("\n").map((raw, index) => ({ number: index + 1, last: index + 1, raw }));
+    expect(takeLeftTable(lines)).toEqual({ main: lines, side: [], referees: [] });
+  });
+  it("reads thousands of tabs at once", () => {
+    for (const rows of ["\t\n".repeat(2000), "\t".repeat(5000), "\tx\n".repeat(2000), "a\t".repeat(5000), "Skills\t\nx\n".repeat(2000), "Skills\tExperience\n".repeat(2000), "Baking\t2019 - Present\n".repeat(2000)]) {
+      for (const source of [rows, `${INES}\n${rows}`, INES.replace("\nSkills", `\n${rows}\nSkills`)]) {
+        const start = performance.now();
+        parseResume(source);
+        expect(performance.now() - start, JSON.stringify(rows.slice(0, 20))).toBeLessThan(1000);
+      }
+    }
+  });
+});
+
 describe("referees in a side column", () => {
   it.each([
     ["on the right", "Ivo Tarrant | Skills\nivo.tarrant@example.test | hide tanning\n555-010-6620 | lacing\nWork History | References\nSaddler, Pell Tack Shop | Idris Vaughan, Shop Owner\n2018 - Present | 608-555-0110\n- Stitch and burnish bridles. |\n- Order hides twice a year. |"],
@@ -505,6 +660,7 @@ describe("job edits in repaired jobs", () => {
     ["a job without dates", work("Bell Ringer    Carillon Tower    2021 - Present\nRing the noon peal and oil the headstocks.\n\nRope Splicer    Northgate Cordage\nSpliced mooring eyes and whipped rope ends.")],
     ["a title promoted from another", work("Pinecrest Stables - Yard Manager\n2023 to Present | Ocala, FL\n- Plan turnout.\nPromoted from Groom\n2020 to 2023 | Ocala, FL\n- Brushed ponies.")],
     ["a column on the left", "Skills | Ada Quill\nfelting | ada.quill@example.test\n| Experience\n| Cook, Copper Pot, 2019 - 2022\n| • Ran the grill on weekends\n| Baker, Alder Mill, 2016 - 2019\n| • Shaped loaves by hand"],
+    ["a table with the side column in its left cell", `${HEAD}Skills\tExperience\nFelting\tCook, Copper Pot, 2019 - 2022\nDyeing\t• Ran the grill on weekends\n\tBaker, Alder Mill, 2016 - 2019\n\t• Shaped loaves by hand`],
   ];
   // An edit is either refused or changes that job and nothing else.
   it.each(cases)("%s", (_name, source) => {

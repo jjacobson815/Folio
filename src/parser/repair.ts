@@ -6,7 +6,7 @@ import { employmentTypeOf, looksLikeOrganization, ORGANIZATION_ENDING, splitPart
 import { isReferenceHeading } from "./references";
 import { endsLikeTitle, hasRoleEnding, isWholeKnownRole, roleScore } from "./roles";
 import { classifySectionTitle, isPortfolioExtraSectionTitle, sectionTitleFromLetters } from "./sections";
-import { putBack, sideKind, takeColumns, takeLeftColumn, takeSections } from "./side-sections";
+import { putBack, sideKind, takeColumns, takeLeftColumn, takeLeftTable, takeSections } from "./side-sections";
 import { isAllCaps, wordCount } from "./text";
 
 /**
@@ -72,7 +72,7 @@ export function repairPaste(source: string): RepairedLine[] {
     line.split(/[\v\f\u0085\u2028\u2029]/).map(raw => ({ number: index + 1, last: index + 1, raw })));
   const formFeeds = new Set<number>();
   if (source.includes("\f")) source.split("\n").forEach((line, index) => { if (line.includes("\f")) formFeeds.add(index + 1); });
-  const left = takeLeftColumn(lines);
+  const beside = takeLeftColumn(lines), left = beside.side.length ? beside : takeLeftTable(lines);
   const columns = takeColumns(repairBullets(dropFurniture(left.main, formFeeds)));
   const sections = takeSections(joinHeaders(repairHeadings(splitWords(splitGlued(columns.main)))));
   const side = [...left.side, ...columns.side, ...sections.side].toSorted((a, b) => a.number - b.number);

@@ -16,7 +16,7 @@ export function DropdownMenuContent({ className, sideOffset = 6, ...props }: Com
         sideOffset={sideOffset}
         className={cn(
           "z-50 min-w-56 origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg",
-          "transition-[opacity,scale] duration-150 ease-out-expo starting:scale-95 starting:opacity-0",
+          "transition-[opacity,scale] duration-150 ease-out-expo starting:scale-95 starting:opacity-0 motion-reduce:transition-none",
           className,
         )}
         {...props}

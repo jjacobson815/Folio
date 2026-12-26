@@ -56,7 +56,7 @@ export function ExperienceSection({ items, index, editJobControl }: { items: Wor
               as="article"
               key={entry.id}
               delay={position * 70}
-              className="pf-surface transition-[translate,box-shadow,opacity] hover:-translate-x-1 hover:-translate-y-1 hover:shadow-pf-hover"
+              className="pf-surface transition-[translate,box-shadow,opacity] motion-reduce:transition-none hover:-translate-x-1 hover:-translate-y-1 hover:shadow-pf-hover"
             >
               <header className={cn("flex flex-wrap items-center justify-between gap-3 pf-border-b px-5 py-3", CARD_ACCENTS[position % CARD_ACCENTS.length])}>
                 <h3 className="font-pf-display text-xl font-bold uppercase tracking-tight text-pf-accent-fg">
@@ -107,7 +107,7 @@ export function ExperienceSection({ items, index, editJobControl }: { items: Wor
               >
                 <span className="absolute inset-[4px] rounded-full bg-violet-300" />
               </span>
-              <article className="pf-surface p-6 transition-[translate,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-white/20 hover:shadow-pf-hover @2xl:p-7">
+              <article className="pf-surface p-6 transition-[translate,box-shadow,border-color] motion-reduce:transition-none duration-300 hover:-translate-y-0.5 hover:border-white/20 hover:shadow-pf-hover @2xl:p-7">
                 <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                   <div className="min-w-0">
                     <h3 className="text-lg font-semibold tracking-tight">{entry.role || entry.company}</h3>

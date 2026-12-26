@@ -178,7 +178,7 @@ export function SourceEditor({ onImport, isImporting = false, onPasteSource, onE
         autoComplete="off"
         autoCorrect="off"
         placeholder={"Paste your résumé here, or press Import to open a PDF or Word file.\n\nYour website appears in the preview as you go. You can fix anything that came out wrong."}
-        className="absolute inset-0 size-full resize-none bg-transparent px-4 py-4 font-mono text-base leading-6 text-foreground outline-none scrollbar-thin placeholder:text-muted-foreground/70 selection:bg-brand/25 sm:px-5 sm:text-[13px]"
+        className="absolute inset-0 size-full resize-none bg-transparent px-4 py-4 font-mono text-base leading-6 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset scrollbar-thin placeholder:text-muted-foreground/70 selection:bg-brand/25 sm:px-5 sm:text-[13px]"
       />
       {choosing ? (
         <StartChoices
@@ -191,7 +191,7 @@ export function SourceEditor({ onImport, isImporting = false, onPasteSource, onE
       <div
         aria-hidden={!dragging}
         className={cn(
-          "pointer-events-none absolute inset-3 grid place-items-center rounded-xl border-2 border-dashed border-brand/60 bg-brand/5 backdrop-blur-[2px] transition-opacity duration-200",
+          "pointer-events-none absolute inset-3 grid place-items-center rounded-xl border-2 border-dashed border-brand/60 bg-brand/5 backdrop-blur-[2px] transition-opacity duration-200 motion-reduce:transition-none",
           dragging ? "opacity-100" : "opacity-0",
         )}
       >

@@ -21,7 +21,7 @@ export function WebsiteHostingHelp({ guideHref, afterDownload = false }: { guide
     </section>
   ) : (
     <details className="rounded-md border p-3 text-sm">
-      <summary className="cursor-pointer font-medium">How to put this online</summary>
+      <summary className="cursor-pointer font-medium focus-visible:ring-2 focus-visible:ring-ring">How to put this online</summary>
       {instructions}
     </details>
   );

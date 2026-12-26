@@ -100,6 +100,8 @@ function experienceMarkup(entry: Resume["experience"][number], layout: ThemeDefi
   const dates = formatRange(entry.period);
   const details = paragraph(entry.summary) + list(entry.highlights) + paragraph(entry.technologies.join(" · "), true);
   const metadata = joinText([entry.location, entry.employmentType]);
+  // Side-by-side layouts keep their date column for a job with no dates, without an empty paragraph to read out.
+  const dateColumn = dates ? '<p class="entry-date" dir="auto">' + escapeHtml(dates) + "</p>" : '<span aria-hidden="true"></span>';
   if (layout === "cards") {
     const heading = entry.company ? link(entry.company, entry.url) : role;
     const roleLine = entry.company && entry.role ? '<p class="role-line" dir="auto">' + escapeHtml(entry.role) + "</p>" : "";
@@ -117,15 +119,12 @@ function experienceMarkup(entry: Resume["experience"][number], layout: ThemeDefi
       '</div><div class="entry-content">' + paragraph(metadata, true) + details + "</div></article>";
   }
   if (layout === "field") {
-    return '<article class="entry exp-field"><p class="entry-date" dir="auto">' + escapeHtml(dates) +
-      '</p><div class="entry-content"><h3 dir="auto">' + role + "</h3>" + company + paragraph(metadata, true) + details + "</div></article>";
+    return '<article class="entry exp-field">' + dateColumn + '<div class="entry-content"><h3 dir="auto">' + role + "</h3>" + company + paragraph(metadata, true) + details + "</div></article>";
   }
   if (layout === "cv") {
-    return '<article class="entry exp-cv"><p class="entry-date" dir="auto">' + escapeHtml(dates) +
-      '</p><div class="entry-content"><h3 dir="auto">' + role + "</h3>" + company + paragraph(metadata, true) + details + "</div></article>";
+    return '<article class="entry exp-cv">' + dateColumn + '<div class="entry-content"><h3 dir="auto">' + role + "</h3>" + company + paragraph(metadata, true) + details + "</div></article>";
   }
-  return '<article class="entry exp-row"><p class="entry-date" dir="auto">' + escapeHtml(dates) +
-    '</p><div class="entry-content"><h3 dir="auto">' + role + "</h3>" + company + paragraph(metadata, true) + details + "</div></article>";
+  return '<article class="entry exp-row">' + dateColumn + '<div class="entry-content"><h3 dir="auto">' + role + "</h3>" + company + paragraph(metadata, true) + details + "</div></article>";
 }
 
 function skillsMarkup(skills: Resume["skills"], layout: ThemeDefinition["layout"]["skills"]): string {

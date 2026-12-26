@@ -105,9 +105,9 @@ export function ProjectsSection({ items, index }: { items: Project[]; index: num
               "group relative flex flex-col overflow-hidden pf-surface p-6 @2xl:p-7",
               featureFirst && position === 0 && "@2xl:col-span-2",
               brutal
-                ? "transition-[translate,box-shadow,opacity] hover:-translate-x-1 hover:-translate-y-1 hover:shadow-pf-hover"
+                ? "transition-[translate,box-shadow,opacity] motion-reduce:transition-none hover:-translate-x-1 hover:-translate-y-1 hover:shadow-pf-hover"
                 : glass
-                  ? "transition-[translate,box-shadow,border-color,opacity] duration-300 hover:-translate-y-1 hover:border-white/20 hover:shadow-pf-hover"
+                  ? "transition-[translate,box-shadow,border-color,opacity] motion-reduce:transition-none duration-300 hover:-translate-y-1 hover:border-white/20 hover:shadow-pf-hover"
                   : "transition-[border-color,box-shadow,opacity] duration-300 hover:shadow-pf-hover",
             )}
           >

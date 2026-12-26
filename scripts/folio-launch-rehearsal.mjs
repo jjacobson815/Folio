@@ -293,7 +293,7 @@ async function main() {
     await submit(kind);
     await waitFor(async () => {
       if ((await readdir(rejectedDir)).length) throw Error(kind + " key unexpectedly downloaded a file");
-      return Boolean(await evaluate("document.querySelector('[role=dialog] [role=status]')?.textContent.includes(" + JSON.stringify(errorText) + ")"));
+      return Boolean(await evaluate("document.querySelector('[role=dialog] [role=alert]')?.textContent.includes(" + JSON.stringify(errorText) + ")"));
     }, "rejection for " + kind);
     assert.deepEqual(await readdir(rejectedDir), [], "Rejected key must not create a file");
     console.log("PASS " + kind + " key rejected without download");

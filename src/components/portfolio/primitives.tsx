@@ -199,7 +199,7 @@ export function ExternalLink({ href, children, className, ariaLabel }: { href: s
 /** Theme-aware call-to-action button styles, shared by the hero, nav and contact sections. */
 export function pfButton(variant: "primary" | "secondary", className?: string) {
   return cn(
-    "inline-flex h-11 items-center justify-center gap-2 px-5 text-sm font-medium outline-none transition-[translate,box-shadow,background-color,opacity,color] duration-200",
+    "inline-flex h-11 items-center justify-center gap-2 px-5 text-sm font-medium outline-none transition-[translate,box-shadow,background-color,opacity,color] motion-reduce:transition-none duration-200",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pf-accent [&_svg]:size-4 [&_svg]:shrink-0",
     variant === "primary"
       ? [
@@ -239,7 +239,7 @@ export function ArrowLink({ href, children, className }: { href: string; childre
       )}
     >
       {children}
-      <ArrowUpRight aria-hidden="true" className="size-3.5 transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5" />
+      <ArrowUpRight aria-hidden="true" className="size-3.5 transition-transform motion-reduce:transition-none group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5" />
     </ExternalLink>
   );
 }

@@ -34,7 +34,7 @@ function SyncIndicator({ isStale }: { isStale: boolean }) {
           isStale ? "opacity-100 delay-150 duration-200" : "opacity-0 duration-100",
         )}
       >
-        <span className="size-1.5 animate-pulse rounded-full bg-warning" />
+        <span className="size-1.5 animate-pulse rounded-full bg-warning motion-reduce:animate-none" />
         Updating
       </span>
       <span className="sr-only">{isStale ? "Preview updating" : "Preview up to date"}</span>
@@ -93,13 +93,13 @@ export const PreviewPanel = memo(function PreviewPanel({ result, isStale, pendin
       <div className="relative min-h-0 flex-1 overflow-hidden sm:p-4 print:overflow-visible print:p-0">
         <div
           className={cn(
-            "mx-auto h-full overflow-hidden bg-card transition-[max-width] duration-500 ease-out-expo sm:rounded-xl sm:border sm:shadow-2xl sm:shadow-black/10",
+            "mx-auto h-full overflow-hidden bg-card transition-[max-width] duration-500 ease-out-expo motion-reduce:transition-none sm:rounded-xl sm:border sm:shadow-2xl sm:shadow-black/10",
             FRAME_WIDTH[device],
             "print:h-auto print:max-w-none print:overflow-visible print:rounded-none print:border-0 print:shadow-none",
           )}
         >
           <div
-            className="h-full overflow-y-auto overscroll-contain scrollbar-thin print:h-auto print:overflow-visible"
+            className="h-full overflow-y-auto scrollbar-thin [@media(min-height:40rem)]:overscroll-contain print:h-auto print:overflow-visible"
             style={{ viewTransitionName: "portfolio-frame" }}
           >
             {pending === "reading" ? (

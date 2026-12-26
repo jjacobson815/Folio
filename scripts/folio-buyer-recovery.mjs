@@ -93,7 +93,7 @@ try{
  const storeKey=()=>ev(`localStorage.getItem(${JSON.stringify(K)})`);
  const sourceText=()=>ev('document.querySelector("textarea")?.value');
  const record=async label=>{
-  const result=await ev(`(()=>{const d=document.querySelector('[role=dialog]');return {title:d?.querySelector('h2')?.textContent,status:d?.querySelector('[role=status]')?.textContent?.trim(),description:d?.querySelector('[id^=radix][data-slot=dialog-description]')?.textContent??d?.querySelector('p')?.textContent,help:d?.innerText?.includes('Already paid')??false,support:[...document.querySelectorAll('a[href^="mailto:"]')].map(a=>a.getAttribute('href')),width:d?.clientWidth,scroll:d?.scrollWidth,body:document.body.innerText.slice(0,300)}})()`);
+  const result=await ev(`(()=>{const d=document.querySelector('[role=dialog]');return {title:d?.querySelector('h2')?.textContent,status:[...(d?.querySelectorAll('[role=alert],[role=status]')??[])].map(e=>e.textContent).join('').trim(),description:d?.querySelector('[id^=radix][data-slot=dialog-description]')?.textContent??d?.querySelector('p')?.textContent,help:d?.innerText?.includes('Already paid')??false,support:[...document.querySelectorAll('a[href^="mailto:"]')].map(a=>a.getAttribute('href')),width:d?.clientWidth,scroll:d?.scrollWidth,body:document.body.innerText.slice(0,300)}})()`);
   const state={label,...result,stored:await storeKey(),sourceIntact:await sourceText()===source,attempts:attempts.length,downloads:(await readdir(artifacts)).length,exceptions:exceptions.length};evidence.push(state);console.log('CASE',JSON.stringify(state));
   const shot=await c('Page.captureScreenshot',{format:'png'});await writeFile(path.join(scratch,label+'.png'),Buffer.from(shot.data,'base64'));return state;
  };

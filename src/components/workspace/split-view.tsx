@@ -90,7 +90,7 @@ function Divider({ containerRef }: { containerRef: RefObject<HTMLDivElement | nu
       <span className="absolute inset-y-0 -right-2 -left-2" />
       <span
         className={cn(
-          "absolute top-1/2 left-1/2 h-12 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full border bg-background transition-[background-color,height,border-color] duration-200",
+          "absolute top-1/2 left-1/2 h-12 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full border bg-background transition-[background-color,height,border-color] duration-200 motion-reduce:transition-none",
           "group-hover:h-16 group-hover:border-brand/50 group-hover:bg-brand/20 group-focus-visible:h-16 group-focus-visible:border-brand group-focus-visible:bg-brand/30",
           dragging && "h-20 border-brand bg-brand",
         )}
@@ -110,7 +110,8 @@ export function SplitView({ editor, preview }: { editor: ReactNode; preview: Rea
   const containerRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col print:block">
+    // On a short screen (zoom, a phone held sideways) the panes keep a usable height and the workspace scrolls instead.
+    <div className="flex min-h-[32rem] flex-1 flex-col print:block print:min-h-0">
       <MobilePaneSwitch />
       <div
         ref={containerRef}

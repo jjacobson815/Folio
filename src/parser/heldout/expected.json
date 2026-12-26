@@ -16149,7 +16149,7 @@
         {
           "institution": "Owens Community College",
           "degree": "Dental Assisting Certificate",
-          "field": "Dental Assisting",
+          "field": null,
           "year": "2019"
         }
       ],
@@ -16213,7 +16213,7 @@
         {
           "institution": "Tri-C Cuyahoga Community College",
           "degree": "Home Health Aide Certificate",
-          "field": "Home Health Aide",
+          "field": null,
           "year": "2019"
         }
       ],
@@ -16646,7 +16646,7 @@
         {
           "institution": "Ivy Tech Community College",
           "degree": "CNA Training Program",
-          "field": "Certified Nursing Assistant",
+          "field": null,
           "year": "2020"
         }
       ],
@@ -16663,9 +16663,7 @@
         "TB Two-Step Clearance Certificate (renewed 01/2026)"
       ],
       "languages": [],
-      "summary": [
-        "Patient and reliable home health aide experienced with dementia care, Hoyer lifts, and medication reminders."
-      ]
+      "summary": []
     },
     {
       "file": "261-barista-shift-lead.txt",
@@ -17040,7 +17038,7 @@
         {
           "institution": "Paul Mitchell The School Atlanta",
           "degree": "Cosmetology Diploma",
-          "field": "Cosmetology",
+          "field": null,
           "year": "2019"
         }
       ],
@@ -17263,7 +17261,7 @@
         {
           "institution": "Columbus State Community College",
           "degree": "Medical Office Certificate",
-          "field": "Medical Office",
+          "field": null,
           "year": "2018"
         }
       ],
@@ -17672,7 +17670,7 @@
         {
           "institution": "Waukesha County Technical College",
           "degree": "Electrical Apprenticeship Coursework",
-          "field": "Electrical",
+          "field": null,
           "year": "2024"
         }
       ],
@@ -17967,7 +17965,7 @@
         {
           "institution": "Jules E. Mastbaum High School",
           "degree": "Culinary Arts Diploma",
-          "field": "Culinary Arts",
+          "field": null,
           "year": "2019"
         }
       ],
@@ -18128,7 +18126,7 @@
         {
           "institution": "Grand Rapids Community College",
           "degree": "Child Development Associate (CDA) Credential",
-          "field": "Child Development",
+          "field": null,
           "year": "2021"
         }
       ],
@@ -18235,7 +18233,7 @@
         {
           "institution": "Tennessee College of Applied Technology",
           "degree": "HVAC/R Fundamentals Certificate",
-          "field": "HVAC/R",
+          "field": null,
           "year": "2023"
         }
       ],
@@ -18296,7 +18294,7 @@
         {
           "institution": "Tidewater Community College",
           "degree": "Phlebotomy Certificate",
-          "field": "Phlebotomy",
+          "field": null,
           "year": "2019"
         }
       ],
@@ -18357,7 +18355,7 @@
         {
           "institution": "Fox Valley Technical College",
           "degree": "Machine Tool Operation Certificate",
-          "field": "Machine Tool Operation",
+          "field": null,
           "year": "2021"
         }
       ],
@@ -18682,7 +18680,7 @@
         {
           "institution": "Atlantic Technical College",
           "degree": "Practical Nursing Diploma",
-          "field": "Practical Nursing",
+          "field": null,
           "year": "2020"
         }
       ],
@@ -18937,7 +18935,7 @@
         {
           "institution": "St. Louis Community College",
           "degree": "Human Services Certificate",
-          "field": "Human Services",
+          "field": null,
           "year": "2019"
         }
       ],
@@ -19087,7 +19085,7 @@
         {
           "institution": "Austin Community College",
           "degree": "Plumbing Trade Prep Certificate",
-          "field": "Plumbing",
+          "field": null,
           "year": "2022"
         }
       ],
@@ -19435,7 +19433,7 @@
         {
           "institution": "Southwest Institute of Natural Aesthetics",
           "degree": "Esthetics Diploma",
-          "field": "Esthetics",
+          "field": null,
           "year": "2021"
         }
       ],
@@ -19638,7 +19636,7 @@
         {
           "institution": "Southwestern College",
           "degree": "Medical Front Office Certificate",
-          "field": "Medical Front Office",
+          "field": null,
           "year": "2020"
         }
       ],

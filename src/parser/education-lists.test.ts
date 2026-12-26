@@ -6,12 +6,12 @@ const schools = (...lines: string[]) => read("Education", ...lines).education.ma
 
 describe("a school and what was studied there in one comma list", () => {
   it.each([
-    ["Lake Superior College, A.A.S. Machine Tool Technology, 2012", ["Lake Superior College", "A.A.S.", "Machine Tool Technology", null, 2012]],
+    ["Cedar Ridge College, A.A.S. Diesel Technology, 2012", ["Cedar Ridge College", "A.A.S.", "Diesel Technology", null, 2012]],
     ["Canyon Valley College, A.A., Liberal Arts, 2016", ["Canyon Valley College", "A.A.", "Liberal Arts", null, 2016]],
     ["A.S. Dental Hygiene, Canyon Valley College, 2016", ["Canyon Valley College", "A.S.", "Dental Hygiene", null, 2016]],
     ["Canyon State University, B.S.N., 2009", ["Canyon State University", "B.S.N.", null, null, 2009]],
-    ["Milpitas Beauty College, Manicurist License Program, 2020", ["Milpitas Beauty College", "Manicurist License Program", null, null, 2020]],
-    ["Houston Community College, some coursework, 2014", ["Houston Community College", "some coursework", null, null, 2014]],
+    ["Sawtooth Beauty College, Barber License Program, 2020", ["Sawtooth Beauty College", "Barber License Program", null, null, 2020]],
+    ["Canyon Community College, some coursework, 2014", ["Canyon Community College", "some coursework", null, null, 2014]],
     ["Sawtooth Trade School, Welding, 2005", ["Sawtooth Trade School", "Welding", null, null, 2005]],
     ["Hospitality, Canyon Valley College, 2005", ["Canyon Valley College", "Hospitality", null, null, 2005]],
     ["Canyon Valley College, Boise, ID, A.A.S. Horticulture, 2012", ["Canyon Valley College", "A.A.S.", "Horticulture", "Boise, ID", 2012]],
@@ -27,10 +27,10 @@ describe("a school and what was studied there in one comma list", () => {
 
 describe("cards and licences listed beside schools", () => {
   it("go to certifications, and schools stay", () => {
-    const resume = read("Training", "TWIC card, 2018", "Houston Community College, some coursework, 2014", "Forklift license, 2015", "OSHA 10, 2016", "Boom Lift Operator Permit (2017)", "GED, 2009");
+    const resume = read("Training", "Flagger card, 2018", "Canyon Community College, some coursework, 2014", "Forklift license, 2015", "OSHA 10, 2016", "Boom Lift Operator Permit (2017)", "GED, 2009");
     expect(resume.certifications.map(c => [c.name, c.date?.year])).toEqual(
-      [["TWIC card", 2018], ["Forklift license", 2015], ["OSHA 10", 2016], ["Boom Lift Operator Permit", 2017]]);
-    expect(resume.education.map(e => e.institution || e.degree)).toEqual(["Houston Community College", "GED"]);
+      [["Flagger card", 2018], ["Forklift license", 2015], ["OSHA 10", 2016], ["Boom Lift Operator Permit", 2017]]);
+    expect(resume.education.map(e => e.institution || e.degree)).toEqual(["Canyon Community College", "GED"]);
   });
 
   it("are recognised in a bullet list", () => {

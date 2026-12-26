@@ -2,6 +2,7 @@ import { EMAIL_RE, emptyContact, scanContactLines, isLocationLike, type ContactS
 import { isProse } from "./entries";
 import {
   contactLines,
+  isCredentialEntry,
   interpretAwards,
   interpretCertifications,
   interpretCustom,
@@ -18,13 +19,32 @@ import { findDateRange } from "./dates";
 import { segment, type RawSection } from "./segment";
 import { SECTION_TITLES } from "./sections";
 import { omitReferenceLines, REFERENCES_OMITTED_MESSAGE } from "./references";
+import { roleScore } from "./roles";
 import { titleCase, wordCount } from "./text";
 import type { Diagnostic, Resume, SkillGroup } from "./types";
 
 const NAME_RE = /^[\p{Lu}][\p{L}'’.-]*(?:\s+(?:[\p{Lu}][\p{L}'’.-]*|de|da|del|della|di|du|la|le|van|von|der|den|bin|al|y|dos|das))*$/u;
 const NOT_A_NAME = /\b(resume|résumé|curriculum|vitae|cv|portfolio|engineer|developer|designer|manager|summary|profile|experience|contact)\b/i;
 
-function looksLikeName(text: string, isHeading: boolean): boolean {
+/** Patricia "Patty" Nowak, Robert (Bob) Hale: one or two capitalised words set apart inside or after a name. */
+const NICKNAME_RE = /\s+(?:["“”„]([^"“”„()]+)["“”]|[‘'’]([^‘'’()]+)[’']|\(["“‘']?([^"“”‘'()]+)["”’']?\))(?=\s|,|$)/u;
+
+/** The name without its nickname, so the rest can be judged as a name. */
+function withoutNickname(text: string): string {
+  const match = NICKNAME_RE.exec(text);
+  const nickname = (match?.[1] ?? match?.[2] ?? match?.[3] ?? "").trim();
+  if (!match || !match.index || !NAME_RE.test(nickname) || wordCount(nickname) > 2 || isLocationLike(nickname) || roleScore(nickname)) return text;
+  return text.slice(0, match.index) + text.slice(match.index + match[0].length);
+}
+
+/** Title case for a name in capitals, with its nickname and generation as people write them. */
+function nameCase(name: string): string {
+  return titleCase(name).replace(/(?<=\s["“„‘'(]+)\p{Ll}/gu, letter => letter.toUpperCase())
+    .replace(/(?<=[\s,])(?:ii|iii|iv)$/i, numeral => numeral.toUpperCase());
+}
+
+function looksLikeName(written: string, isHeading: boolean): boolean {
+  const text = withoutNickname(written);
   const words = wordCount(text);
   if (words < (isHeading ? 1 : 2) || words > 5 || text.length > 50) return false;
   return NAME_RE.test(text) && !NOT_A_NAME.test(text);
@@ -100,7 +120,7 @@ function resolveIdentity(scan: ContactScan, headerLines: ReadonlySet<SourceLine>
     for (const chunk of rest) if (!DOCUMENT_BANNER.test(chunk)) prose.push(chunk);
   }
 
-  if (name && name === name.toUpperCase()) name = titleCase(name);
+  if (name && name === name.toUpperCase()) name = nameCase(name);
   return { name: name.replace(/^#+\s*/, "").trim(), headline, prose };
 }
 
@@ -293,10 +313,11 @@ export function parseStructuredText(source: string): StructuredParse {
   const education = educationSections.flatMap(section => {
     const combined = /\beducation\s*&\s*(?:certifications|qualifications)\b/i.test(section.title);
     return interpretEntrySection(section, "education").flatMap(entry => {
-      // Preserve explicitly labelled professional credentials from a combined
-      // section without falsely representing them as academic institutions.
+      // Preserve professional credentials listed beside schools without
+      // falsely representing them as academic institutions.
       const first = entry.header[0]?.text ?? "";
-      if (combined && (/^Member(?:ship)? of\b/i.test(first) || /\bCertified(?:\s*\(|\s*$)/i.test(first))) {
+      if (combined && (/^Member(?:ship)? of\b/i.test(first) || /\bCertified(?:\s*\(|\s*$)/i.test(first)) ||
+          isCredentialEntry(entry, section.title)) {
         const numbers = new Set([...entry.header, ...entry.body, ...entry.bullets].map(line => line.line));
         educationCredentials.push({ ...section, kind: "certifications", lines: section.lines.filter(line => numbers.has(line.number)) });
         return [];

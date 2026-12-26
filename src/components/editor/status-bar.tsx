@@ -121,7 +121,7 @@ function ImportErrorBanner({ state }: { state: ImportState }) {
 
 export function StatusBar({ result, importState, importReview, open, onOpenChange, jobEdits, editJobControl, detailsControl }: { result: ParseResult; importState: ImportState; importReview: Diagnostic[]; open: boolean; onOpenChange: (open: boolean) => void; jobEdits: JobEdit[]; editJobControl: EditJobControl; detailsControl?: ReactNode }) {
   const referencesNotice = result.diagnostics.find(diagnostic => diagnostic.code === "references-omitted");
-  const diagnostics = [...importReview, ...result.diagnostics.filter(diagnostic => diagnostic.code !== "references-omitted")];
+  const diagnostics = [...importReview, ...result.diagnostics.filter(diagnostic => diagnostic.code !== "references-omitted" && !(diagnostic.code === "job-title-employer-unsure" && importReview.some(item => item.code === "import-review-title" && item.line === diagnostic.line)))];
   const focusLine = usePortfolioStore((state) => state.focusLine);
   const problems = diagnostics.filter((diagnostic) => diagnostic.level !== "info");
   const suggestions = result.completeness.checks.filter((check) => !check.passed);

@@ -58,7 +58,8 @@ function titleEvidence(text: string): TitleEvidence {
   };
 }
 
-function saysItsKind(text: string): boolean {
+/** The words alone name a section kind, allowing for a slip. */
+export function saysItsKind(text: string): boolean {
   const { fuzzy, cue, pure } = titleEvidence(text);
   return fuzzy !== null || cue !== null && pure;
 }

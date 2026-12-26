@@ -19,6 +19,7 @@ import { DEFAULT_SITE_PRIVACY, accentColor, defaultSiteAccent, siteAccentsForThe
 import { THEMES, THEME_IDS, isThemeId, type ThemeId } from "@/lib/themes";
 import { downloadText } from "@/lib/download";
 import { cn, slugify } from "@/lib/utils";
+import { websiteFileBase } from "@/lib/website-file-name";
 import { toJsonResume, type ParseResult, type SourceFormat } from "@/parser";
 import { documentLabel } from "@/storage/documents";
 import { usePortfolioStore } from "@/store/portfolio-store";
@@ -230,9 +231,12 @@ export function ExportMenu({ result, websiteDownload }: { result: ParseResult; w
       savedLicenseChanged();
 
       // All résumé content stays in this browser. Re-verify even a remembered key before every export.
-      const publicName = sitePrivacyFilter(result.resume, sitePrivacy).personName(result.resume.basics.name);
+      const { personName } = sitePrivacyFilter(result.resume, sitePrivacy);
+      const { documents, activeDocumentId } = usePortfolioStore.getState();
+      // A copy's suggested title starts with the résumé's name line, so hidden details leave it the same way.
+      const title = personName(documents.find((document) => document.id === activeDocumentId)?.title ?? "");
       const site = {
-        filename: `${slugify(publicName) || "your-name"}-portfolio.html`,
+        filename: `${websiteFileBase(personName(result.resume.basics.name), title)}.html`,
         html: renderSite(result.resume, { privacy: sitePrivacy, accent: siteAccent, theme: siteTheme, stats: result.stats }),
       };
       // Safari can drop a download that starts after a network wait, so keep the file ready for a direct press.

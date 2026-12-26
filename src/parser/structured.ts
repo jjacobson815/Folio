@@ -14,6 +14,7 @@ import {
   interpretSkills,
   interpretSummary,
 } from "./interpret";
+import { namesCourse } from "./headings";
 import { isKnownShortCredentialCode, readLines, type SourceLine } from "./lines";
 import { findDateRange, isLoneDate } from "./dates";
 import { segment, type RawSection } from "./segment";
@@ -105,8 +106,9 @@ function resolveIdentity(scan: ContactScan, headerLines: ReadonlySet<SourceLine>
       const isHeading = line.kind === "heading";
       // Markdown H1s are trusted as names even when unconventionally cased ("maya okafor").
       const candidate = explicitName(first, isHeading);
-      if (candidate) {
-        name = candidate;
+      const small = candidate ?? (scan.leftovers[0]!.line === line ? lowercaseName(first, scan.contact.email) : null);
+      if (small) {
+        name = small;
         index = 1;
       }
     }
@@ -132,6 +134,15 @@ function isOwnerOf(email: string, name: string): boolean {
   return last.length >= 3 && local.includes(last) || (words[0] ?? "").length >= 4 && local.includes(words[0]!);
 }
 
+/** "ingrid t. solheim" above ingrid.solheim@…: the address says that these words are the name. */
+function lowercaseName(text: string, email: string | null): string | null {
+  const words = text.split(/\s+/);
+  if (!email || words.length < 2 || words.length > 4 || !words.every(word => /^\p{Ll}[\p{L}'’-]*\.?$/u.test(word))) return null;
+  const plain = (value: string) => value.normalize("NFD").replace(/[^\p{L}]/gu, "").toLowerCase();
+  const local = plain(email.split("@")[0]!), first = plain(words[0]!), last = plain(words.at(-1)!);
+  return last.length >= 3 && [first + last, last + first, first[0]! + last, last + first[0]!].includes(local) || local === plain(text) ? nameCase(text) : null;
+}
+
 function describeEntry(role: string, company: string): string {
   if (role && company) return `“${role}” at ${company}`;
   return `“${role || company}”`;
@@ -151,6 +162,11 @@ export function parseStructuredText(source: string): StructuredParse {
     level: "info", code: "references-omitted", message: REFERENCES_OMITTED_MESSAGE, line: filtered.first,
   });
   const outline = segment(lines);
+  const asides = lines.filter(line => line.aside === "skill");
+  if (asides.length) diagnostics.push({
+    level: "info", code: "side-column-items", line: asides[0]!.number,
+    message: `${asides.length === 1 ? `“${asides[0]!.text}” was` : `“${asides[0]!.text}” and ${asides.length - 1} more were`} between the lines of a job, so Folio moved ${asides.length === 1 ? "it" : "them"} out of the job and into your skills.`,
+  });
   // A combined, explicitly named education/licenses section often finishes
   // with standalone certificates. Split only a recognized trailing run of
   // at least two after a dated academic qualification; never guess from prose.
@@ -345,7 +361,7 @@ export function parseStructuredText(source: string): StructuredParse {
       // falsely representing them as academic institutions.
       const first = entry.header[0]?.text ?? "";
       if (combined && (/^Member(?:ship)? of\b/i.test(first) || /\bCertified(?:\s*\(|\s*$)/i.test(first)) ||
-          isCredentialEntry(entry, section.title)) {
+          isCredentialEntry(entry, section.title) && !(entry.header.length === 1 && namesCourse(first))) {
         const numbers = new Set([...entry.header, ...entry.body, ...entry.bullets].map(line => line.line));
         educationCredentials.push({ ...section, kind: "certifications", lines: section.lines.filter(line => numbers.has(line.number)) });
         return [];

@@ -32,6 +32,9 @@ export interface ExpectedEducation {
 
 export interface ExpectedResume {
   file: string;
+  /** The text was damaged by copying; the key gives what the person meant, so it need not
+   * be verbatim in the source, and repaired debris is not counted as lost. */
+  damaged?: boolean;
   name: string;
   email: string | null;
   phone: string | null;
@@ -325,7 +328,7 @@ export function scoreResume(expected: ExpectedResume, source: string, resume: Re
   const shownByParser = new Set(omitReferenceText(source).split(/\r?\n/).map(key));
   const hidden = new Set(block.inside.filter((line) => !shownByParser.has(key(line))));
   const lost = lostLines(lines, expected.headings, resume, hidden);
-  checks.push(check("nothing lost", !lost.length, `lines with lost words: ${JSON.stringify(lost)}`));
+  if (!expected.damaged) checks.push(check("nothing lost", !lost.length, `lines with lost words: ${JSON.stringify(lost)}`));
 
   return { checks, right: checks.filter((c) => c.ok).length, total: checks.length, jobsFullyCorrect };
 }

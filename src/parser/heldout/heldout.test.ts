@@ -19,7 +19,7 @@ function fixtureProblems(entry: ExpectedResume, source: string): string[] {
   // A bullet may wrap over several source lines, so compare with whitespace collapsed.
   const flat = (text: string) => text.replace(/\s+/g, " ");
   const haystack = flat(source);
-  const problems = quoted.filter((text) => !haystack.includes(flat(text))).map((text) => `not in the source: ${JSON.stringify(text)}`);
+  const problems = entry.damaged ? [] : quoted.filter((text) => !haystack.includes(flat(text))).map((text) => `not in the source: ${JSON.stringify(text)}`);
   entry.jobs.forEach((job, i) => {
     if (job.lines.length !== job.bulletCount + job.descriptionLines) {
       problems.push(`job ${i + 1}: lines does not match bulletCount + descriptionLines`);

@@ -77,7 +77,7 @@ function isCityRegion(text: string): boolean {
 }
 
 /** Number of comma pieces from `start` that together write one place; 0 when none does. */
-function placeLength(pieces: readonly string[], start: number): number {
+function placeLength(pieces: readonly string[], start: number, named: boolean): number {
   let at = start;
   if (STREET.test(pieces[at]!)) at++;
   if (at > start && UNIT.test(pieces[at] ?? "")) at++;
@@ -85,7 +85,9 @@ function placeLength(pieces: readonly string[], start: number): number {
   const street = at > start && isStreetAddress(pieces[start]!) ? at - start : 0;
   if (first === undefined) return street;
   const second = pieces[at + 1];
-  if (second !== undefined && isRegionName(second) && isCity(first)) return at + 2 - start;
+  if (second !== undefined && isRegionName(second) && (isCity(first) ||
+      // "9 Mill Rd, Baker City, OR": after a street, or an employer beside a title of its own, the words are a town's.
+      (at > start || start > 0 && named) && CITY.test(first) && wordCount(first) <= 3 && !looksLikeOrganization(first) && !LEGAL_SUFFIX.test(first))) return at + 2 - start;
   if (isCityRegion(first)) return at + 1 - start;
   // "44 West Third Street, Dayton"
   if (street) return second === undefined && isCity(first) && wordCount(first) <= 2 ? street + 1 : street;
@@ -97,7 +99,7 @@ function placeLength(pieces: readonly string[], start: number): number {
 type Piece = { text: string; place: boolean };
 
 /** Splits one divider-free part into runs of text and the places between them. */
-function readPart(part: string): Piece[] {
+function readPart(part: string, named = false): Piece[] {
   if (isStreetAddress(part)) return [{ text: part, place: true }];
   // "Alder Foods 44 W 3rd St, Dayton, OH": the address starts at its number, whatever stands before it.
   const address = peelStreetAddress(part);
@@ -112,7 +114,7 @@ function readPart(part: string): Piece[] {
   };
   for (let index = 0; index < pieces.length;) {
     // The first piece names something, unless a whole street or city and region starts the part.
-    const length = placeLength(pieces, index);
+    const length = placeLength(pieces, index, named);
     if (length > 0 && (index > 0 || length > 1 || pieces.length === 1)) {
       flush();
       result.push({ text: pieces.slice(index, index + length).join(", "), place: true });
@@ -124,7 +126,7 @@ function readPart(part: string): Piece[] {
 }
 
 /** Organisations by their last word, beyond the business endings; words that also name a duty or a territory are left out. */
-const ORGANIZATION_NOUN = /\b(?:(?:school|water|fire|transit|parks?|hospital|library|utility)\s+district|authority|council|county|church|temple|parish|ministr(?:y|ies)|association|society|league|commission|bureau|trust|academy|family|hotel|inn|restaurant|farms?|contractors|builders|industries|enterprises|brothers|staffing|personnel|temps|couriers|movers|market|lodge|resort|motel|depot|warehouse|mills?|ranch|bakery|salon)$/i;
+export const ORGANIZATION_NOUN = /\b(?:(?:school|water|fire|transit|parks?|hospital|library|utility)\s+district|authority|council|county|church|temple|parish|ministr(?:y|ies)|association|society|league|commission|bureau|trust|academy|family|hotel|inn|restaurant|farms?|contractors|builders|industries|enterprises|brothers|staffing|personnel|temps|couriers|movers|market|lodge|resort|motel|depot|warehouse|mills?|ranch|bakery|salon|room|bar|spa|shop|studio|cafe|press|store)$/i;
 const PUBLIC_BODY = /^(?:city|county|town|village|state|port|university|bank)\s+of\s+\p{Lu}/iu;
 /** "Middle School" says what kind, not which one. */
 const KIND_OF_SCHOOL = /^(?:(?:high|middle|elementary|primary|secondary|grade|public|private|local|law|medical|nursing)\s+)+(?:schools?|college|academy)$/i;
@@ -193,7 +195,7 @@ export function readHeaderSlots(lines: readonly (readonly string[])[]): HeaderSl
     const inLine: HeaderSlot[] = [];
     parts.forEach((part, partIndex) => {
       if (employmentTypeOf(part)) return;
-      const pieces = readPart(part);
+      const pieces = readPart(part, lines.flat().length > 1 && !roleScore(part.split(/\s*,\s+/)[0]!));
       pieces.forEach((piece, pieceIndex) => {
         const previous = inLine.at(-1);
         if (piece.place) {
@@ -288,7 +290,7 @@ function titleEvidence(value: string, organization: boolean): Evidence & { known
     const shape = (whole ? 3 : known ? 2.5 : words ? (organization ? 0.5 : 1) : 0) + (level && known ? 0.5 : 0);
     const last = lastWord(head);
     // English names people who do a job with these endings, whatever the job is.
-    const agent = known || organization || last.length < 5 || !/^\p{L}\p{Ll}+$/u.test(last) ? 0
+    const agent = !known && !organization && /^(?:techs?|clerk|aide|trainee|hand)$/i.test(last) ? 1.5 : known || organization || last.length < 5 || !/^\p{L}\p{Ll}+$/u.test(last) ? 0
       : /(?:ist|ician|man|woman|person)$/.test(last) ? 1.5
       // "Agent", "attendant" and "representative", but not "management" or "department".
       : /(?:er|or|eer|yst|ative|[dg]ent|[dnt]ant)$/.test(last) ? 1 : 0;
@@ -313,7 +315,7 @@ function employerEvidence(value: string, organization: boolean, title: boolean):
   const last = lastWord(value);
   // Titles name one person; plural and "-ing" endings name a business ("Outfitters", "Brewing").
   const form = shape || ofPlace || wordCount(value) < 2 ? 0
-    : /[^sui]s$/.test(last) ? 1 : /[a-z]{3,}ing$/.test(last) ? 0.75 : 0;
+    : /^\p{Lu}\p{L}+ & \p{Lu}\p{L}+$/u.test(value) && !/(?:ing|ment|[ts]ion)\b/.test(value) ? 0.75 : /[^sui]s$/.test(last) ? 1 : /[a-z]{3,}ing$/.test(last) ? 0.75 : 0;
   return { shape, form };
 }
 

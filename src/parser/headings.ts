@@ -30,6 +30,7 @@ const CUES: ReadonlyArray<[RegExp, Exclude<Cue, "personal">]> = [
   [/^(?:trainings?|courses?|coursework|classes|workshops|apprenticeships?)$/, "training"],
   [/^(?:licen[cs]es?|licen[cs]ed|certificates?|certs?|certifications?|certified|endorsements?|credentials?|permits?|tickets?|cards|clearances?|registrations?)$/, "certifications"],
   [/^languages?$/, "languages"],
+  [/^(?:tools|equipment|machines|machinery|gear)$/, "skills"],
   [/^(?:work|works|worked|working|jobs?|employment|employed|employers?|experiences?|career|positions|roles)$/, "experience"],
 ];
 /** Free-time and unpaid sections: kept as written, never counted as paid work. */
@@ -41,7 +42,7 @@ const FILLER = new Set((
   "what where when which who how all other others some more most years over up as well after before since until time " +
   "past previous prior recent current earlier latest last former paid related relevant additional selected key main special general " +
   "professional personal practical places place things thing stuff history background record list summary went got get gone done like love enjoy attended " +
-  "safety spoken speak"
+  "safety spoken speak use used run operate operated handle handled trade"
 ).split(" "));
 
 /** Plurals that only ever name papers a person holds. */
@@ -249,6 +250,21 @@ export function isJobAtSchool(line: SourceLine): boolean {
   return hasAnyDate(line.text) && parts.length >= 2 && !namesDegree(line.text) && !looksLikeInstitution(parts[0]!) && parts.some(looksLikeInstitution);
 }
 
+/** Papers that a course or a school can lead to, and words that only a card or licence needs. */
+const PAPER = /\b(?:cards?|licen[cs]e[ds]?|permits?|certified|endorsements?|handler|cpr|first aid|osha|renew(?:ed|al|s)?|expir(?:es|ed|y|ing)|valid|exp\.)(?!\w)|#|\bno\.\s*\d/i;
+
+/**
+ * "Orleans BOCES - Locksmithing Certificate, 2015": a provider, then what was studied there, and one year. The
+ * order matters: "CPR Certificate - Red Cross" is a paper and who issued it.
+ */
+export function namesCourse(text: string): boolean {
+  if (!hasAnyDate(text) || hasDateRange(text) || PAPER.test(text) || isProse(text)) return false;
+  const [provider = "", course = "", ...more] = removeDateText(text, findDateRange(text)!).split(/\s*\|\s*|\s+[-–—]\s+/).map(part => part.replace(/[\s,(]+$/, "")).filter(Boolean);
+  const studied = /\b(?:course|program(?:me)?|class|training|workshop|apprenticeship|diploma|certificate)$|^(?:certificate|diploma)\s+(?:in|of)\s/i;
+  return !more.length && wordCount(provider) >= 2 && /^\p{Lu}/u.test(provider) && !roleScore(provider) && !studied.test(provider.replace(/\s(?:training|workshop)$/i, "")) && !/\bcertific/i.test(provider) &&
+    wordCount(course) >= 2 && studied.test(course) && !isKnownShortCredentialCode(course.split(/\s/)[0]!);
+}
+
 const CREDENTIAL_LINE = /\b(?:licen[cs]e[ds]?|certificates?|certifications?|certified|permits?|endorsements?|(?:handler|operator|id|medical|training)['’]?s? card)\b/i;
 
 /** Labels that describe the job or school above them, whatever stands between. */
@@ -358,6 +374,7 @@ function ownListKind(
   if (!separated && inEntries && !(credentials && (!block.dated || active === "education"))) return null;
   if (cue === "certifications") return "certifications";
   const school = schoolEvidence(block);
+  if (separated && block.lines.every(item => namesCourse(item.text)) && active !== "education") return "education";
   return credentials && !school.institution && !school.degree ? "certifications" : null;
 }
 
@@ -386,6 +403,8 @@ function kindBelowRemark(
   if (active === null && isProse(top.text) && (!block.dated || !block.lines.slice(1).some(line => factsOf(line).dated))) return "summary";
   return null;
 }
+
+const EQUIPMENT = /\b(?:tools|equipment|machines|machinery|gear)\b/i;
 
 /** Whether an unlisted title is a section heading, and of which kind. Null when unsure. */
 export function inferHeading(
@@ -433,6 +452,8 @@ export function inferHeading(
   const block = readBlock(lines, index);
   if (!block.lines.length) return null;
   const { first } = block;
+  const course = (cue === "education" || cue === "training" || conversational) && block.lines.every(item => namesCourse(item.text));
+  if (course && (context.separated || styled) && active !== "education") return "education";
   const school = schoolEvidence(block);
   const titleRole = roleScore(line.text) > 0;
   const startsWithRole = roleScore(block.lines[0]!.text) > 0 && !school.degree;
@@ -466,6 +487,8 @@ export function inferHeading(
       (pure || conversational ? first.parts.length > 0 : complete && !titleRole && !looksLikeInstitution(line.text))) return "experience";
   if ((cue === "education" || cue === "training") && !startsWithRole && (school.institution || school.degree) &&
       (pure || active !== "education" && !titleRole && /\b(?:schooling|education|studies)\b/i.test(line.text))) return "education";
+  // "Gear I run" may come beside a skills section, and still holds more of the same.
+  if (EQUIPMENT.test(line.text) && !titleRole && pure && context.separated && items && items.length >= 2 && !block.dated) return "skills";
   if (cue === "skills" && !titleRole && items && active !== "skills" && (context.separated || !inEntries) &&
       (pure || !line.text.includes("/") && /\b(?:skills|abilities|strengths)\b/i.test(line.text))) return "skills";
 

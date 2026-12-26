@@ -1,7 +1,8 @@
 import { findDateRange, hasDateRange, hasAnyDate, removeDateText } from "./dates";
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, syntheticLine, type SourceLine } from "./lines";
 import { classifySectionTitle, ENTRY_SECTIONS, isBilingualSectionTitle, isPublicationSectionTitle, isShortCustomSectionTitle, isPortfolioExtraSectionTitle, SECTION_TITLES, type SectionKind, type SectionMatch } from "./sections";
-import { listsSpokenLanguages, namesSpokenLanguage } from "./languages";
+import { listsSpokenLanguages, namesSpokenLanguage, statesLanguages } from "./languages";
+import { splitList } from "./text";
 import { contentAgrees, describesJob, ENTRY_LABEL, isJobAtSchool, namesDegree, hasHeadingShape, inferHeading, isLicenseTitle, kindOfLabel, kindOfLooseLine, listsItems, namedParts } from "./headings";
 import { isDegree, looksLikeInstitution } from "./interpret";
 import { namesJob } from "./job-pattern";
@@ -83,7 +84,18 @@ function entryFollows(lines: readonly SourceLine[], index: number): boolean {
  * "Skills: React, Go" one-liners, while keeping entry-level labels ("Tools: …") inside their entry.
  */
 export function segment(lines: readonly SourceLine[]): Outline {
-  return settleJobs(outlineOf(lines));
+  const asides = lines.filter(line => line.aside === "skill");
+  if (!asides.length) return settleJobs(outlineOf(lines));
+  const outline = settleJobs(outlineOf(lines.filter(line => line.aside !== "skill")));
+  // Side-column items found inside the jobs go to the section they fell out of.
+  for (const kind of ["skills", "languages"] as const) {
+    const items = asides.filter(line => statesLanguages(line.text) === (kind === "languages"));
+    if (!items.length) continue;
+    const section = outline.sections.find(other => other.kind === kind);
+    if (section) section.lines = [...items, ...section.lines];
+    else outline.sections.push({ kind, title: SECTION_TITLES[kind], lines: items, level: null, line: items[0]!.number });
+  }
+  return outline;
 }
 
 /** A line that holds nothing but the only email address, or the only phone number, of the whole text. */
@@ -727,7 +739,14 @@ function sectionsOf(lines: readonly SourceLine[], at: number): RawSection[] {
     const remark = !kind && !!section && isContentLine(line) && line.kind === "text" && gapAbove(at + i) && section.kind !== "other" &&
       (readsAsSentence(line.text) || isProse(line.text) || section.kind === "languages");
     if (remark) add("other", EXTRA_TITLE, line);
-    else if (section && (!kind || kind === section.kind)) section.lines.push(line);
+    else if (kind === "skills" && line.kind === "text") {
+      // "Safe servicing, key cutting, Somali": a bare language that closes the list.
+      const items = splitList(line.text), spoken = items.slice(items.findLastIndex(item => !statesLanguages(item)) + 1);
+      const own = spoken.length ? syntheticLine(line, items.slice(0, -spoken.length).join(", ")) : line;
+      if (section?.kind === "skills") section.lines.push(own);
+      else add("skills", SECTION_TITLES.skills, own);
+      if (spoken.length) add("languages", SECTION_TITLES.languages, syntheticLine(line, spoken.join(", ")));
+    } else if (section && (!kind || kind === section.kind)) section.lines.push(line);
     else if (kind) add(kind, SECTION_TITLES[kind], line);
   });
   return rest;

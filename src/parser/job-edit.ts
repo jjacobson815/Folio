@@ -26,6 +26,8 @@ export interface JobEdit {
   bulletFirst: number | null;
   bulletLast: number | null;
   heading: string;
+  /** Lines between the bullets that belong to another section. */
+  asides?: number[];
 }
 
 export function jobFields(job: WorkExperience): JobFields {
@@ -102,14 +104,15 @@ export function findJobEdits(source: string, result: ParseResult): JobEdit[] {
       const limit = nextBody ? nextBody.line - 1 : lastLine;
       const continues = (line: SourceLine | undefined) => line?.kind === "text" && (line.indent >= 2 || /^[a-z(&%$0-9]/.test(line.text));
       while (bulletLast < limit && continues(at(bulletLast + 1)[0])) bulletLast = lastOfNumber(bulletLast + 1);
-      const physical = lines.filter(line => line.number >= bulletFirst && line.number <= bulletLast!);
+      const physical = lines.filter(line => line.number >= bulletFirst && line.number <= bulletLast! && line.aside !== "skill");
       const anchors = new Set(entry.bullets.map(b => b.line));
       if (physical.some(l => anchors.has(l.number) ? l.kind !== "bullet" :
         l.kind !== "blank" && !continues(l))) return [];
       if (entry.body.some(b => b.line >= bulletFirst && b.line <= bulletLast!)) return [];
     }
     const heading = first.kind === "heading" ? "#".repeat(first.level) + " " : "";
-    return [{ index, fields: jobFields(job), firstLine, lastLine, headerLast, bulletFirst, bulletLast, heading }];
+    const asides = lines.filter(line => line.aside === "skill" && bulletFirst !== null && line.number > bulletFirst && line.number <= bulletLast!).map(line => line.number);
+    return [{ index, fields: jobFields(job), firstLine, lastLine, headerLast, bulletFirst, bulletLast, heading, ...(asides.length ? { asides } : {}) }];
   });
 }
 
@@ -146,7 +149,15 @@ function rewrite(source: string, preference: FormatPreference, index: number, fi
     parts.splice(first - 1, Math.max(0, last - first + 1), ...(replacement.length ? [replacement.join(eol) + ending] : []));
   };
   if (!equal(requested.highlights, edit.fields.highlights)) {
-    if (edit.bulletFirst !== null && edit.bulletLast !== null) replace(edit.bulletFirst, edit.bulletLast, requested.highlights.map(b => "- " + b));
+    if (edit.bulletFirst !== null && edit.bulletLast !== null) {
+      // Letters stand for bullets only while enough of them are left for the other jobs.
+      const sign = /^\s*(?!o)([\p{Ll}Ø])\s+(?=[\p{Lu}\d])/u.exec(parts[edit.bulletFirst - 1]!)?.[1] ?? "-";
+      const bullets = requested.highlights.map(b => `${sign} ${b}`);
+      // Below a short bullet nobody takes them for the end of its sentence.
+      const at = bullets.slice(0, -1).reduce((best, bullet, i) => bullet.length < bullets[best]!.length ? i : best, 0);
+      bullets.splice(at + 1, 0, ...(edit.asides ?? []).map(number => parts[number - 1]!.replace(/[\r\n]+$/, "")));
+      replace(edit.bulletFirst, edit.bulletLast, bullets);
+    }
     else if (requested.highlights.length) {
       const last = edit.lastLine - 1;
       if (!/(?:\r\n|\r|\n)$/.test(parts[last]!)) parts[last] += eol;

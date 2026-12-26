@@ -1,9 +1,10 @@
 import { EMAIL_RE, findPhone, isLocationLike, isRegionName } from "./contact";
-import { findDateRange, hasDateRange } from "./dates";
+import { columnText, findDateRange, hasAnyDate, hasDateRange, removeDateText } from "./dates";
 import { looksLikeInstitution } from "./interpret";
-import { looksLikeOrganization } from "./organizations";
-import { roleScore } from "./roles";
-import { classifySectionTitle, sectionTitleFromLetters } from "./sections";
+import { ORGANIZATION_NOUN } from "./job-pattern";
+import { employmentTypeOf, looksLikeOrganization, ORGANIZATION_ENDING, splitParts } from "./organizations";
+import { hasRoleEnding, isWholeKnownRole, roleScore } from "./roles";
+import { classifySectionTitle, isPortfolioExtraSectionTitle, sectionTitleFromLetters } from "./sections";
 import { isAllCaps, wordCount } from "./text";
 
 /**
@@ -21,6 +22,13 @@ export interface RepairedLine {
   number: number;
   last: number;
   raw: string;
+  /**
+   * Stands inside a job without being part of its text. "skill": an item from another column of the page.
+   * "name": perhaps that, perhaps something about the job; it stays there and the job is unsure.
+   */
+  aside?: "skill" | "name";
+  /** Read as well as it can be, but the job it stands in deserves a look. */
+  unsure?: boolean;
 }
 
 /** Signs that never begin a word, so no space is needed after them. "o" and "§" need one. */
@@ -55,7 +63,7 @@ export function repairPaste(source: string): RepairedLine[] {
     line.split(/[\v\f\u0085\u2028\u2029]/).map(raw => ({ number: index + 1, last: index + 1, raw })));
   const formFeeds = new Set<number>();
   if (source.includes("\f")) source.split("\n").forEach((line, index) => { if (line.includes("\f")) formFeeds.add(index + 1); });
-  return placeDates(joinWrapped(repairHeadings(splitGlued(repairBullets(dropFurniture(lines, formFeeds))))));
+  return placeDates(joinWrapped(markAsides(repairHeadings(splitWords(splitGlued(repairBullets(dropFurniture(lines, formFeeds))))))));
 }
 
 // --- Page numbers and repeated page headers ---------------------------------------------------------------
@@ -67,7 +75,9 @@ const DOCUMENT_WORD = /(?<!\p{L})(?:r[ée]sum[ée]|curriculum vitae|cv)(?!\p{L})
 const key = (text: string) => text.toLowerCase().replace(/[^\p{L}\d@]+/gu, " ").trim();
 const digits = (text: string) => text.replace(/\D/g, "");
 
-interface Identity { name: string; lines: Set<string>; email: string | null; phone: string | null; end: number }
+const NICKNAME = /\s+["“”„'‘(][\p{L}. -]{2,20}["“”'’)](?=\s\p{Lu})/u;
+
+interface Identity { name: string; /** The whole first line, with "CPA" or a place behind the name. */ first: string; lines: Set<string>; email: string | null; phone: string | null; end: number }
 
 /** The name and contact lines at the top, when the first line is a person's name over an email or phone. */
 function identityOf(lines: readonly RepairedLine[]): Identity | null {
@@ -78,13 +88,14 @@ function identityOf(lines: readonly RepairedLine[]): Identity | null {
     if (top.length && (classifySectionTitle(text)?.strength === "strong" || hasDateRange(text))) break;
     top.push({ text, index: i });
   }
-  const first = top[0]?.text.slice(0, 160).split(/\s*[|•,]\s*|\s+[-–—]\s+/)[0]?.trim() ?? "";
+  // Patricia "Patty" Nowak: the pages after the first may leave the nickname out.
+  const first = (top[0]?.text.slice(0, 160).split(/\s*[|•,]\s*|\s+[-–—]\s+/)[0]?.trim() ?? "").replace(NICKNAME, "");
   if (!/^\p{Lu}[\p{L}'’.-]*(?:\s+[\p{L}'’.-]+){1,4}$/u.test(first) || classifySectionTitle(first) || roleScore(first) || looksLikeOrganization(first)) return null;
   const joined = top.map(line => line.text).join("\n");
   const email = EMAIL_RE.exec(joined)?.[0] ?? null;
   const phone = top.map(line => findPhone(line.text)).find(Boolean) ?? null;
   if (!email && !phone) return null;
-  return { name: first, lines: new Set(top.map(line => key(line.text))), email, phone, end: top.at(-1)!.index };
+  return { name: first, first: top[0]!.text, lines: new Set(top.map(line => key(line.text))), email, phone, end: top.at(-1)!.index };
 }
 
 /** The nearest line above or below that is not blank. */
@@ -96,7 +107,7 @@ function neighbour(lines: readonly RepairedLine[], index: number, step: 1 | -1):
 
 function dropFurniture(lines: RepairedLine[], formFeeds: ReadonlySet<number>): RepairedLine[] {
   const identity = identityOf(lines);
-  const nameWords = identity ? new RegExp(`(?<!\\p{L})${identity.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+")}(?!\\p{L})`, "iu") : null;
+  const nameWords = identity ? new RegExp(`(?<!\\p{L})${identity.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, `(?:${NICKNAME.source.replace(/\(\?=.*$/, "")})?\\s+`)}(?!\\p{L})`, "iu") : null;
   /** "mark": says that it is a page's; "name": the name again; "contact": contact details again. */
   const kindOf = (raw: string, index: number): "mark" | "name" | "contact" | null => {
     let rest = content(raw);
@@ -108,7 +119,10 @@ function dropFurniture(lines: RepairedLine[], formFeeds: ReadonlySet<number>): R
     if (paged) rest = rest.replace(PAGE_MARK, " ");
     if (continued) rest = rest.replace(CONTINUED, " ");
     const named = body && nameWords!.test(rest);
-    if (named) rest = rest.replace(nameWords!, " ");
+    if (named) {
+      rest = rest.replace(rest.includes(identity.first) ? identity.first : nameWords!, " ");
+      if (/^[\s|•·,–—-]*\d{1,2}[\s|•·,–—-]*$/.test(rest)) return "mark";
+    }
     let contact = false;
     if (body && !isBullet(raw)) {
       const phone = identity.phone && findPhone(rest);
@@ -198,7 +212,29 @@ function repeatedHeadings(lines: readonly RepairedLine[], kinds: (string | null)
 const isIconLine = (text: string) => EMAIL_RE.test(text) || findPhone(text) !== null && wordCount(text) <= 5 || /^(?:https?:|www\.|linkedin\b|github\b)/i.test(text) ||
   isLocationLike(text) || classifySectionTitle(text)?.strength === "strong";
 
-function repairBullets(lines: RepairedLine[]): RepairedLine[] {
+/** What symbol fonts leave behind when their bullets lose the font. Only these are trusted without a space after them. */
+const FONT_SIGN = /^\s*([lnquvwØüà])(?=\p{Lu}[\p{Ll}'’-]*\s)/u;
+const LETTER_SIGN = /^\s*([\p{Ll}Ø])\s+(?=[\p{Lu}\d])/u;
+
+/** The letters that stand where the bullets were: one that begins three lines or more, in a résumé with few other bullets. */
+function letterSigns(lines: readonly RepairedLine[]): ReadonlySet<string> {
+  const counts = new Map<string, number>();
+  let signed = 0;
+  for (const { raw } of lines) {
+    if (PLAIN_BULLET.test(raw) || ODD_BULLET.test(raw)) { signed++; continue; }
+    const letter = (LETTER_SIGN.exec(raw) ?? FONT_SIGN.exec(raw))?.[1];
+    // "a" and "i" are words, "x" counts, and "o" is a bullet already.
+    if (letter && !/[aeiox]/.test(letter)) counts.set(letter, (counts.get(letter) ?? 0) + 1);
+  }
+  return new Set([...counts].filter(([, count]) => count >= 3 && count > signed).map(([letter]) => letter));
+}
+
+function repairBullets(written: RepairedLine[]): RepairedLine[] {
+  const letters = letterSigns(written);
+  const lines = !letters.size ? written : written.map(line => {
+    const match = LETTER_SIGN.exec(line.raw) ?? FONT_SIGN.exec(line.raw);
+    return match && letters.has(match[1]!) ? { ...line, raw: "• " + line.raw.slice(match[0].length) } : line;
+  });
   const tight = lines.filter(line => TIGHT_DASH.test(line.raw)).length >= 2;
   const repaired = lines.map(line => {
     const { raw } = line;
@@ -302,6 +338,65 @@ function splitBullets(line: RepairedLine): RepairedLine[] {
   return [...(dated ? [{ ...line, raw: pieces[0]! }] : []), ...duties.map(piece => ({ ...line, raw: "• " + piece }))];
 }
 
+/** Words for somebody's place in a business, whatever the business is, beyond the ones that name a job by themselves. */
+const TITLE_NOUN = /^(?:helper|clerk|attendant|representative|agent|worker|supervisor|trainee|aide|assistant|tech|associate)$/i;
+/** These also end the names of products and companies. */
+const LOOSE_TITLE = /^(?:product|staff|dev|server|partner|senior|junior|principal|fellow|architect)$/i;
+/** "BinderyLead": two or more whole words. "McKenzie", "LaRoche" and "DevOps" have a shorter part. */
+const HUMPS = /(?<![\p{L}\d./@&'’-])(?!(?:Mac|Van|Von|Fitz|Des)\p{Lu})(?:\p{Lu}\p{Ll}{2,}){2,}(?![\p{L}\d/@]|\.\p{L})/gu;
+const TIGHT_COMMA = /(?<=\p{L}{3}),(?=\p{L}{3})/gu;
+const TIGHT_STOP = /(?<=\p{Ll}{3})\.(?=(?!Com|Net|Org)\p{Lu}\p{Ll}*\s\p{Ll})/gu;
+const apart = (word: string) => word.replace(/(?<=\p{Ll})(?=\p{Lu})/gu, " ");
+const isBusinessNoun = (word: string) => ORGANIZATION_ENDING.test("Any " + word) || ORGANIZATION_NOUN.test("Any " + word);
+
+/**
+ * "BinderyLead, Oak Mill" and "Cook,Oak Mill": spaces that a job heading lost. A capital inside a word is also how
+ * products and companies are written, so a title is divided only before a word for somebody's position, and any
+ * other name only when the text spells it apart elsewhere, or when words are glued elsewhere too and it ends in a
+ * word for a business. What is left in such a résumé is reported as unsure.
+ */
+function splitWords(lines: RepairedLine[]): RepairedLine[] {
+  const spaced = lines.map(line => {
+    if (!isBullet(line.raw) || !/\p{L}[,.]\p{L}/u.test(line.raw)) return line;
+    const raw = line.raw.split(/(\s+)/).map(word => /[@/\d]|\.\p{Ll}/u.test(word) ? word : word.replace(TIGHT_COMMA, ", ")).join("").replace(TIGHT_STOP, ". ");
+    return raw === line.raw ? line : { ...line, raw };
+  });
+  if (!lines.some(line => /\p{Ll}(?:,|\p{L}*)\p{Lu}/u.test(line.raw))) return spaced;
+  const all = lines.map(line => line.raw).join("\n");
+  const heads = spaced.map((line, i) => {
+    const text = content(line.raw);
+    if (!text || isBullet(text) || wordCount(text) > 14 || /[.!?]$/.test(text) || startsSection(text) || EMAIL_RE.test(text)) return false;
+    if (hasDateRange(text)) return true;
+    const above = spaced[i - 1]?.raw ?? "", next = spaced[i + 1]?.raw ?? "", after = spaced[i + 2]?.raw ?? "";
+    if (hasDateRange(above) && !isBullet(above) && wordCount(above) <= 10) return true;
+    return !isBlank(next) && !isBullet(next) && (hasDateRange(next) || !isBullet(after) && hasDateRange(after));
+  });
+  let glue = false;
+  const first = spaced.map((line, i) => {
+    if (!heads[i]) return line;
+    const raw = line.raw.replace(/(?<=\p{Ll}{2}),(?=\p{Lu}\p{Ll})/gu, ", ").replace(HUMPS, (word, at: number, whole: string) => {
+      const split = apart(word), last = split.split(" ").at(-1)!;
+      if (all.includes(split)) { glue = true; return split; }
+      const rest = whole.slice(at + word.length);
+      const title = (TITLE_NOUN.test(last) || isWholeKnownRole(last)) && !LOOSE_TITLE.test(last) &&
+        (!rest.trim() || /^\s*(?:[,|(]|[-–—]\s)|^\s+(?:at|for|@)\s|^\s{2,}/.test(rest) || findDateRange(rest.trim())?.index === 0);
+      // "Cook, MasterBaker": the title is there already.
+      const others = whole.slice(0, at).split(/[,|]|\s[-–—]\s/).slice(0, -1);
+      if (!title || others.some(part => hasRoleEnding(part))) return word;
+      glue = true;
+      return split;
+    });
+    return raw === line.raw ? line : { ...line, raw };
+  });
+  if (!glue) return first;
+  return first.map((line, i) => {
+    if (!heads[i]) return line;
+    const raw = line.raw.replace(HUMPS, word => isBusinessNoun(apart(word).split(" ").at(-1)!) ? apart(word) : word);
+    const left = raw.match(HUMPS) !== null;
+    return raw === line.raw && !left ? line : { ...line, raw, ...(left ? { unsure: true } : {}) };
+  });
+}
+
 // --- Headings ----------------------------------------------------------------------------------------------
 
 const LEADER = /\s*(?:[_=~─━═▬—–-]|\.(?=\.)|(?<=\.)\.|[·•*…](?=\s*[·•*…])|(?<=[·•*…])\s*[·•*…]){3,}\s*$/u;
@@ -355,6 +450,17 @@ const OPEN_END = /(?:[\p{L}\d)],|(?:^|\s)(?:a|an|the|and|or|of|for|to|with|in|on
 /** First and second halves that people join with a hyphen themselves: "full-/time", "walk-/in". */
 const FIRST_HALF = /^(?:self|well|full|long|short|high|low|multi|cross|non|hands|follow|check|walk|drive|sit|stand|two|three|four|five|six|eight|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|heavy|large|small|family|customer|client|patient|\d+)$/i;
 const SECOND_HALF = /^(?:to|of|the|by|down|up|in|on|off|out|level|time|term|day|days|hour|hours|week|month|year|years|foot|inch|ton|based|site|free|side|class|grade|wide|end|quality|friendly|related|specific|driven|facing|trained|known|bed|unit|person|old|house|store|home|workers?)\b/;
+/** Endings that are mostly written on to the word ("weekend", "birthday", "outside"), and what goes before their own hyphen. */
+const NUMBER_HALF = "two|three|four|five|six|seven|eight|nine|ten|twelve|multi|\\d+";
+const OWN_HYPHEN: readonly [RegExp, RegExp][] = [
+  [/^ends?$/, /^(?:front|back|high|low|rear|dead|open|year|month)$/i],
+  [/^days?$/, new RegExp(`^(?:same|next|all|half|full|${NUMBER_HALF})$`, "i")],
+  [/^side$/, /^(?:client|server|two|one|multi)$/i],
+  [/^time$/, /^(?:full|part|long|short|first|one|real|on|all|half)$/i],
+  [/^site$/, /^(?:on|off|multi|cross)$/i],
+  [/^house$/, /^(?:in|open|full)$/i],
+  [/^bed$/, new RegExp(`^(?:${NUMBER_HALF}|\\p{L}+(?:ty|een|one|two|three|four|five|six|seven|eight|nine))$`, "iu")],
+];
 /** What is left of a word when it is split near its end: "follow-/ing", "low-/ered". */
 const WORD_ENDING = /^(?:ered|ering|ers?|est|ings?|ed|e?s|ly|ness|ments?|able|ible|ity|ies|ations?|[ts]ions?|al|[ae]nce|[ae]nt|ful|ive|ous|ure|age|[ao]ry|i[sz]ed?|ist|ism)\b/;
 
@@ -382,6 +488,130 @@ function bulletLines(lines: readonly RepairedLine[]): boolean[] {
 const CLOSED_RANGE = new RegExp(`${RANGE}\\s*$`, "u");
 const hasClosedRange = (raw: string) => CLOSED_RANGE.test(raw);
 
+const isLower = (text: string) => /^\p{Ll}/u.test(text);
+const SMALL_WORD = /^(?:a|an|and|at|by|de|del|for|in|la|of|on|the|to|with|&)$/;
+/** "Key projects" and "Main duties" head a part of the job itself. */
+const OWN_LABEL = /^(?:key|main|major|selected|notable)\b|\b(?:projects?|duties|responsibilit(?:y|ies)|achievements?|accomplishments?|highlights?|tasks?)$/i;
+
+/** Words that hold a sentence together. In small letters they show that a line goes on from the one above. */
+const LINK_WORD = "a|an|the|and|or|but|nor|so|of|for|to|with|within|without|in|on|at|by|from|as|that|which|who|whose|their|our|his|her|its|my|this|these|those|into|onto|over|under|between|among|through|throughout|during|per|via|including|using|while|when|where|than|then|across|after|before|until|upon|toward|towards|against|along|around|about|above|below|behind|beside|beyond|near|plus|if|because|is|are|was|were|be|been|not";
+const LINKED = new RegExp(`(?:^|\\s)(?:${LINK_WORD}|&)(?=\\s|$)`, "u");
+/** After these a noun must follow: "across", "for several", "six", "180,000". A bare year ends a sentence as well as anything. */
+const WANTS_NOUN = new RegExp(`(?:^|\\s)(?:${LINK_WORD}|&|every|both|several|many|other|new|two|three|four|five|six|seven|eight|nine|ten|twelve|\\d{1,3}(?:,\\d{3})*)$`, "u");
+
+/** "Night shift", "Produce department" and "Employee of the month" tell something about the job. */
+const OWN_REMARK = /\b(?:shifts?|department|division|section|season|seasonal|months?|years?|awards?|employees?|location|position|role|team|crew)\b|^\p{L}+[^e\s]ed\s/iu;
+
+/** A few words that name something, with nothing of a sentence, a place, a title or a business about them. */
+function isFragment(text: string): boolean {
+  return text.length <= 40 && wordCount(text) <= 4 && /^\p{L}/u.test(text) && !/[.!?:;,–—-]$|[|@:/%$]|\d{3}|,\s*\p{Lu}/u.test(text) && !(isAllCaps(text) && text.length > 6) &&
+    !hasAnyDate(text) && !classifySectionTitle(text) && !isPortfolioExtraSectionTitle(text) && !OWN_LABEL.test(text) && !employmentTypeOf(text) &&
+    !isLocationLike(text) && !isRegionName(text) && !looksLikeOrganization(text) && !hasRoleEnding(text) && !TITLE_NOUN.test(text.split(/\s+/).at(-1)!);
+}
+
+/**
+ * Copying a page with two columns drops the items of the side column between the lines of a job, one here and one
+ * there. Such an item is a few words with no bullet sign between a finished bullet and the next bullet, or in the
+ * middle of a sentence that goes on below it. It leaves the job. A single name in capitals ("Night Desk") could be
+ * anything, so it stays in the job, which is then reported as unsure.
+ */
+function markAsides(lines: RepairedLine[]): RepairedLine[] {
+  const owned = bulletLines(lines);
+  /** A whole sentence does for a bullet in a job written without them. */
+  const isDuty = (raw: string) => isBullet(raw) || wordCount(raw) >= 6 && /^\s*\p{Lu}.*[.!?]$/u.test(raw.trimEnd()) && !hasDateRange(raw);
+  const signed = lines.some(line => isBullet(line.raw));
+  // A paragraph above the jobs says nothing about how wide the bullets run.
+  const texts = lines.filter((line, i) => signed ? owned[i] : isDuty(line.raw)).map(line => line.raw.trimEnd().length);
+  const width = Math.max(0, ...texts);
+  const bullets = lines.filter(line => isBullet(line.raw)).map(line => line.raw.trimEnd());
+  const stopped = bullets.length >= 3 && bullets.filter(raw => /[.!?]$/.test(raw)).length >= bullets.length * 0.8;
+  // Someone who writes everything in small letters leaves no way to tell.
+  const lowers = bullets.filter(raw => /^\W*\s+\p{Ll}/u.test(raw)).length <= bullets.length * 0.2;
+  const edged = texts.filter(length => length >= width * 0.85).length >= 4;
+  const unfinished = (end: string) => OPEN_END.test(end) || WANTS_NOUN.test(end) || /[\p{L}\d]-$/u.test(end) || /\([^()]*$/.test(end) || stopped && !/[.!?]$/.test(end);
+  /** A line is full when the next word would not have fitted on it. */
+  const reach = (end: string, next: string) => (end.length + 1 + next.split(/\s/)[0]!.length) / width;
+  const wraps = lines.some((line, i) => owned[i] && !isBullet(line.raw) && isLower(content(line.raw)) && (wordCount(line.raw) > 4 || unfinished(lines[i - 1]!.raw.trimEnd())));
+  /** Words that stand alone or lean on the next line are the rest of a sentence. */
+  const isRemnant = (text: string) => wordCount(text) < 2 || text.split(/\s+/).some(word => /^(?:an?|the|for|of|to|in|on|with|and|or|at|by|from|that|which|is|are|was|were|as|its?|their)$/i.test(word));
+  // Text broken twice, at two widths, has short lines in the middle of all its sentences.
+  const rewrapped = lines.some((line, i) => owned[i] && !isBullet(line.raw) && !!lines[i + 1] && isLower(content(lines[i + 1]!.raw)) && !isBullet(lines[i + 1]!.raw) &&
+    isRemnant(content(line.raw)) && reach(line.raw.trimEnd(), content(lines[i + 1]!.raw)) < 0.6);
+  /** Small letters that lean on the line above, or complete it: the rest of a sentence, wherever it was broken. */
+  const goesOn = (end: string, text: string) => isLower(text) && !/[.!?]$/.test(end) && (LINKED.test(text) || /[\d%$]/.test(text) || wordCount(text) < 2 || unfinished(end));
+  // Where one sentence was broken long before the edge, any other can be, and a short line in small letters proves nothing.
+  const loose = lines.some((line, i) => i > 0 && owned[i] && owned[i - 1] && !isBullet(line.raw) && !(!isBullet(lines[i - 1]!.raw) && isFragment(content(lines[i - 1]!.raw))) &&
+    goesOn(lines[i - 1]!.raw.trimEnd(), content(line.raw)) && reach(lines[i - 1]!.raw.trimEnd(), content(line.raw)) <= 0.75);
+  const complete = (index: number) => {
+    let named = 0;
+    for (let i = index; i >= 0 && i > index - 3 && !isBlank(lines[i]!.raw) && !isBullet(lines[i]!.raw) && !startsSection(lines[i]!.raw); i--) {
+      const text = columnText({ text: content(lines[i]!.raw), raw: lines[i]!.raw, links: [] }), dates = findDateRange(text);
+      named += splitParts(dates ? removeDateText(text, dates) : text).flatMap(part => part.split(/,\s+|\s(?:at|@)\s/)).filter(part => !isLocationLike(part) && !isRegionName(part)).length;
+    }
+    return named >= 2;
+  };
+
+  // Where the rest of the list stands under its own heading, there is a column to fall out of.
+  const listed = lines.some(line => line.raw.length <= 200 && !isBullet(line.raw) && classifySectionTitle(content(line.raw).split(":")[0]!)?.kind === "skills");
+  type Found = { index: number; sure: boolean; lower: boolean; support?: boolean; inside?: boolean };
+  const found: Found[] = [];
+  let kind: string | null = null, dated = false;
+  /** The end of the text above, or where the job's heading ended. */
+  let above: string | null = null, heading = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const { raw } = lines[i]!, text = content(raw);
+    if (!text) { above = null; heading = -1; continue; }
+    if (startsSection(raw)) { kind = classifySectionTitle(text)!.kind; dated = false; above = null; heading = -1; continue; }
+    if (isDuty(raw)) { above = raw.trimEnd(); heading = -1; continue; }
+    if (hasDateRange(raw)) { dated = true; above = null; heading = i; continue; }
+    if (!dated || kind !== null && kind !== "experience" || above === null && heading < 0) { above = null; continue; }
+    const fits = (at: number, start = at) => {
+      const value = content(lines[at]?.raw ?? "");
+      return !!value && !isDuty(value) && isFragment(value) && (!isLower(value) || lowers && !loose && !(above !== null && goesOn(above, value)) && (above === null || /[.!?]$/.test(above) || width >= 40 && reach(above, value) <= 0.75 || at > start && !wraps));
+    };
+    const next = lines[i + 1];
+    if (above !== null && !unfinished(above) || above === null && complete(heading)) {
+      let end = i;
+      while (end < i + 3 && fits(end, i)) end++;
+      if (end > i && lines[end] && !isBlank(lines[end]!.raw) && isDuty(lines[end]!.raw)) {
+        for (let at = i; at < end; at++) {
+          const value = content(lines[at]!.raw);
+          const words = value.split(/\s+/).slice(1);
+          found.push({ index: at, lower: isLower(value), sure: !OWN_REMARK.test(value) && (isLower(value) || words.some(word => isLower(word) && !SMALL_WORD.test(word))),
+            support: above === null || edged && wraps && !isLower(value) && reach(above, value) > 1 });
+        }
+        i = end - 1;
+        continue;
+      }
+      // The last item, below the last bullet.
+      if (above !== null && isLower(text) && fits(i) && (!next || isBlank(next.raw) || startsSection(next.raw))) { found.push({ index: i, sure: true, lower: true, support: true }); continue; }
+    }
+    // A sentence does not stop short in its middle: the short line there is not part of it.
+    if (above !== null && next && !rewrapped && !loose && isFragment(text) && !isRemnant(text) && width >= 40 && isLower(content(next.raw)) && !isBullet(next.raw) && !hasDateRange(next.raw) &&
+        (unfinished(above) || reach(above, text) > 0.75) && reach(raw.trimEnd(), content(next.raw)) < 0.6) { found.push({ index: i, sure: !isLower(text), lower: isLower(text), inside: true }); continue; }
+    if (above !== null) above = isLower(text) || unfinished(above) ? raw.trimEnd() : null;
+    else heading = i;
+  }
+  // Small letters in the middle of a sentence count only beside an item that is certain.
+  const certain = found.some(item => !item.support && !item.inside && item.sure);
+  const between = found.filter(item => !item.support && (!item.inside || item.sure || certain));
+  const marks = new Map<number, Partial<RepairedLine>>();
+  const column = listed || between.some(item => item.lower);
+  const remarks = (item: Found) => OWN_REMARK.test(content(lines[item.index]!.raw));
+  const several = between.filter(item => item.sure || !remarks(item)).length > 1;
+  for (const item of found) {
+    if (item.inside && !item.sure && !certain) continue;
+    const { index, sure, lower, support } = item;
+    // Small letters alone, in a résumé with no list they could come from, are the end of the sentence above.
+    if (lower && !item.inside && !listed && between.length < 2) continue;
+    // One that proves nothing by itself follows what the others show.
+    const skill = item.inside || lower && !support || column && !remarks(item) && (support ? between.some(other => other.sure) : sure || several);
+    if (skill) marks.set(index, { aside: "skill" });
+    else if (!support) marks.set(index, { aside: "name" });
+  }
+  return marks.size ? lines.map((line, i) => marks.has(i) ? { ...line, ...marks.get(i) } : line) : lines;
+}
+
 function joinWrapped(lines: RepairedLine[]): RepairedLine[] {
   const owned = bulletLines(lines);
   const lengths = lines.filter((_, i) => owned[i]).map(line => line.raw.trimEnd().length);
@@ -405,14 +635,17 @@ function joinWrapped(lines: RepairedLine[]): RepairedLine[] {
   /** The line above as it was printed, when it is running text that could go on. */
   let above: { bullet: boolean; printed: string } | null = null;
   let inSkills = false;
+  const asides: { after: number; line: RepairedLine }[] = [];
   lines.forEach((line, index) => {
+    // A sentence can go on below what stands in between.
+    if (line.aside) { asides.push({ after: result.length, line }); return; }
     const text = content(line.raw);
     const previous = result.at(-1);
     if (!text) { result.push(line); above = null; return; }
     const bullet = isBullet(line.raw);
     const title = bullet || text.length > 48 || /^\p{Ll}/u.test(text) && capitalTitles() ? null : classifySectionTitle(text);
     if (title && (title.strength === "strong" || isAllCaps(text))) inSkills = title.kind === "skills";
-    const running = (value: string) => /^[^\p{L}]*\p{Lu}/u.test(value) && wordCount(value) >= 5 && !isShortList(value) && value.split(/\s+/).slice(1).filter(word => /^\p{Ll}/u.test(word)).length >= 2;
+    const running = (value: string) => /^[^\p{L}]*\p{Lu}/u.test(value) && wordCount(value) >= 5 && (!isShortList(value) || !inSkills && /\p{Ll}-$/u.test(value)) && value.split(/\s+/).slice(1).filter(word => /^\p{Ll}/u.test(word)).length >= 2;
     // "Copper Pot Diner, Cleveland," / "OH", and a list whose last item was cut in two.
     if (!bullet && previous && !isBlank(previous.raw) && (/\p{L},$/u.test(previous.raw.trimEnd()) && isRegionName(text) && /^\p{Lu}/u.test(text) ||
         !isBullet(previous.raw) && (RANGE_START.test(previous.raw.trimEnd()) && RANGE_REST.test(text) && !hasClosedRange(previous.raw) || /\([^()]*$/.test(previous.raw) && /^[^()]*\)/.test(text)) ||
@@ -434,6 +667,7 @@ function joinWrapped(lines: RepairedLine[]): RepairedLine[] {
     result[result.length - 1] = { number: previous.number, last: line.last, raw: joined === "" ? previous.raw.trimEnd().slice(0, -1) + text : previous.raw.trimEnd() + (joined === "-" ? "" : " ") + text };
     above = { bullet: above.bullet, printed: line.raw };
   });
+  for (const { after, line } of asides.toReversed()) result.splice(after, 0, line);
   return result;
 
   /** Whether the lines from here to the next bullet or gap end one sentence, with nothing like a job header among them. */
@@ -456,7 +690,12 @@ function joinWrapped(lines: RepairedLine[]): RepairedLine[] {
       const half = split[1]!, rest = /^\p{L}+/u.exec(text)![0];
       if (/^(?:and|or|to)$/.test(rest)) return " ";
       if (written(half + rest)) return "";
-      return written(`${half}-${rest}`) || FIRST_HALF.test(half) && !WORD_ENDING.test(rest) || SECOND_HALF.test(rest) ? "-" : "";
+      const own = OWN_HYPHEN.find(([ending]) => ending.test(rest));
+      return written(`${half}-${rest}`) || FIRST_HALF.test(half) && !WORD_ENDING.test(rest) || (own ? own[1].test(half) : SECOND_HALF.test(rest)) ? "-" : "";
+    }
+    // "Share-" / "Point for three clinics"
+    if (split && /^\p{Lu}\p{Ll}/u.test(text) && !classifySectionTitle(text) && !lines.slice(index, index + 3).some(other => hasDateRange(other.raw))) {
+      return written(split[1]! + /^\p{L}+/u.exec(text)![0]) ? "" : "-";
     }
     const open = OPEN_END.test(end) && !/^[^,]+,\s*(?:or|in|me)$/i.test(end), lower = /^\p{Ll}/u.test(text);
     const finished = /[.!?:;]["”’)]?$/.test(end);
@@ -474,6 +713,8 @@ function joinWrapped(lines: RepairedLine[]): RepairedLine[] {
     const below = lines.slice(index + 1, index + 3);
     const gap = below.findIndex(other => isBlank(other.raw) || isBullet(other.raw));
     const dated = below.slice(0, gap < 0 ? below.length : gap).some(other => hasDateRange(other.raw));
+    // "links across 9" / "European installations"
+    if (!open && before.bullet && WANTS_NOUN.test(end) && !dated && !(isNameLike(text) && text.includes(",")) && roleScore(text.split(/[,|]/)[0]!) === 0 && !looksLikeOrganization(text) && !isLocationLike(text)) return " ";
     if (open) return isNameLike(text) && roleScore(text.split(/[,|]/)[0]!) > 0 ? null : dated && (roleScore(text) > 0 || isNameLike(text)) ? null : " ";
     if (!edge || !before.bullet || !signed || dated || roleScore(text) > 0 && wordCount(text) <= 6 || looksLikeOrganization(text)) return null;
     return findDateRange(text)?.index === 0 && wordCount(text) <= 3 ? null : " ";

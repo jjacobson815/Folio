@@ -1,0 +1,23 @@
+Priya Subramanian
+Columbus, OH | 614-555-0186 | priya.subramanian@example.com
+
+Summary
+Full-stack junior developer building TypeScript/React web apps and PostgreSQL APIs.
+
+Experience
+Junior Software Developer	Midwest Freight Tech	06/2024 to Present
+- Build shipment-tracking dashboards in React and Type-
+Script backed by Node.js REST endpoints
+- Write Vitest unit tests and fix SQL query regres-
+sions flagged in staging
+- Pair with senior engineers on weekly production releases
+
+Software Engineering Intern	Buckeye Mutual Insurance	Summer 2023
+- Automated nightly CSV policy imports in Python, cutting manual ops work by four hours
+a week
+
+Education
+The Ohio State University - B.S. in Computer Science and Engineering, 2024
+
+Skills
+TypeScript, React, Node.js, PostgreSQL, Python, Git, Vitest

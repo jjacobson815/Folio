@@ -1,7 +1,7 @@
 import { classifySectionTitle, isPortfolioExtraSectionTitle } from "./sections";
 import { isEmployerLocationLike, isLocationLike, isStreetAddress } from "./contact";
 import { columnText, findDateRange, hasAnyDate, hasDateRange, removeDateText, splitNoDatesNote } from "./dates";
-import type { JobReading } from "./interpret";
+import { isDegree, looksLikeInstitution, type JobReading } from "./interpret";
 import { namesJob } from "./job-pattern";
 import { isContentLine, type SourceLine } from "./lines";
 import { roleScore } from "./roles";
@@ -310,7 +310,9 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       const next = nextContentLine(lines, index);
       // Flush below the text above and set off from the text below: the end of a job, not the top of the next.
       const closesJob = mode === "experience" && !gap && next !== null && describesWork(text) && !opensDated(text) &&
-        (next.number > line.number + 1 || repeatsStack(index + 1) && !repeatsStack(index));
+        (next.number > line.number + 1 || repeatsStack(index + 1) && !repeatsStack(index) ||
+          // The next line is a whole header, written like the one-line header of this job.
+          active?.header.length === 1 && oneLineStyle(next.text) !== null && oneLineStyle(next.text) === oneLineStyle(active.header[0]!.text));
       const nextDatedHeader = next?.kind === "text" && !closesJob && opensDated(next.text);
       const organization = /\b(?:inc|llc|ltd|limited|corp|corporation|company|co|group|hospital|schools?|university|college|logistics|services|systems|solutions|partners|agency|bank|clinic)\.?(?=\s*(?:$|[,|]))/i;
       // A wrapped line can end in an organization word ("billing systems") or sit just above
@@ -452,6 +454,11 @@ export function groupEntries(lines: readonly SourceLine[], mode?: "experience" |
       } else if (isProse(text) || mode === "experience" && headerHasDate(active) && readsAsSentence(text)) {
         active.body.push(toEntryLine(line));
         placement = "body";
+      } else if (mode === "education" && active.header.length <= 2 && headerHasDate(active) && next !== null && !hasAnyDate(text) && looksLikeInstitution(text) &&
+          active.header.some(header => looksLikeInstitution(header.text)) && (hasAnyDate(next.text) || isDegree(next.text))) {
+        // "Oak College / Certificate, 2015 / Pine High School / Diploma, 2010": the next school.
+        start(line);
+        placement = "header";
       } else if (gap && headerHasDate(active)) {
         // Word paragraph spacing can insert a blank between a title with
         // its right-aligned dates and the employer line. Require the

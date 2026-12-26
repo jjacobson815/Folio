@@ -327,6 +327,25 @@ async function main() {
     console.log("PASS valid key exported " + theme);
   }
   assert.deepEqual(attempts, ["invalid", "disabled", ...Object.keys(themes).map(() => "valid")]);
+  // One tap puts a job's title and employer the right way round, in the report and in the job form.
+  const unsureResume = "Robin Example\nrobin@example.test\n\nWORK HISTORY\nMoonbeam\nDoula\n2021 – 2024\n- Helped families\n\nSKILLS\nPlanning, Scheduling\n";
+  const named = label => "document.querySelector('button[aria-label=" + JSON.stringify(label) + "]')";
+  const sourceText = () => evaluate("document.querySelector('#resume-source').value");
+  await fill("#resume-source", unsureResume);
+  await visible("document.querySelector('#website-preview')?.textContent.includes('Robin Example')", "unsure résumé preview");
+  await click("document.querySelector('button[aria-controls=parse-report][aria-expanded=false]')");
+  await click(named("Swap title and employer for Moonbeam at Doula"));
+  await visible("document.activeElement===" + named("Undo swap for Doula at Moonbeam"), "swap confirmation with Undo focused");
+  assert.match(await sourceText(), /\nDoula at Moonbeam \| 2021 – 2024\n/);
+  await click(named("Undo swap for Doula at Moonbeam"));
+  await visible("document.activeElement===" + named("Swap title and employer for Moonbeam at Doula"), "unsure job back after Undo");
+  assert.equal(await sourceText(), unsureResume, "Undo restores the exact text");
+  await click("document.querySelector('#website-preview button[aria-label=\"Edit this job: Moonbeam\"]')");
+  await click("document.querySelector('[role=dialog] button[aria-label=\"Swap title and employer for Moonbeam at Doula\"]')");
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('[role=dialog] input')).slice(0,2).map(i=>i.value)"), ["Doula", "Moonbeam"]);
+  await click("Array.from(document.querySelectorAll('[role=dialog] button')).find(b=>b.textContent==='Save job')");
+  await visible("!document.querySelector('[role=dialog]') && Boolean(document.querySelector('#website-preview button[aria-label=\"Edit this job: Doula\"]'))", "swapped job in the preview");
+  console.log("PASS title and employer swap, undo and job form");
   // Disconnect the browser network, then load each downloaded file from disk.
   await call("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
   for (const { file, theme } of files) {

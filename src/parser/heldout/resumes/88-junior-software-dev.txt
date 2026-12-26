@@ -1,0 +1,21 @@
+Noah Sato
+Columbus, OH
+noah.sato@example.com
+614-555-0177
+
+Full-stack web developer focused on TypeScript, PostgreSQL, and clean internal business tools.
+
+Junior Software Developer for Buckeye Parcel Systems, 840 West Nationwide Blvd, Columbus, OH
+06/2023 to Present
+- Build React and Node.js dashboards used by 45 freight dispatchers to track late pickups
+- Write Playwright end-to-end tests and fix SQL query bottlenecks in PostgreSQL
+
+Web Development Intern for Scioto Digital Studio, 210 S High St, Columbus, OH
+Summer 2022
+- Converted Figma mockups into responsive Tailwind pages for three local nonprofit sites
+
+Volunteer: Code mentor for Columbus High School Robotics Club (2023-Present)
+
+The Ohio State University — B.S. in Computer Science and Engineering, 2023
+
+TypeScript, React, Node.js, PostgreSQL, SQL, Git, Playwright, Linux

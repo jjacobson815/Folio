@@ -1,6 +1,6 @@
 import { findDateRange } from "./dates";
 import { interpretEntrySection, interpretExperience } from "./interpret";
-import { isContentLine, tokenize } from "./lines";
+import { isContentLine, readLines, tokenize } from "./lines";
 import { omitReferenceLines } from "./references";
 import { segment } from "./segment";
 import { normalizeSource } from "./text";
@@ -33,7 +33,7 @@ function looksLikeDate(value: string): boolean {
  * relevant section/entry, not an invented source location. Does not change Resume or ParseResult. */
 export function reviewImportedResume(result: ParseResult, source: string): Diagnostic[] {
   if (result.isEmpty || !source.trim()) return [];
-  const lines = tokenize(normalizeSource(source));
+  const lines = (result.format === "json" ? tokenize : readLines)(normalizeSource(source));
   const firstLine = lines.find(isContentLine)?.number ?? 1;
   const outline = result.format === "json" ? null : segment(omitReferenceLines(lines).lines);
   const workSections = outline?.sections.filter(section => section.kind === "experience") ?? [];

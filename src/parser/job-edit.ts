@@ -2,7 +2,7 @@ import { parseResume } from "./index";
 import { isLoneDate, parseDateToken, wholePeriod } from "./dates";
 import { META_LINE_RE } from "./entries";
 import { interpretEntrySection, interpretExperience } from "./interpret";
-import { tokenize, isContentLine } from "./lines";
+import { readLines, isContentLine, type SourceLine } from "./lines";
 import { omitReferenceLines } from "./references";
 import { segment } from "./segment";
 import { normalizeSource, smartCase } from "./text";
@@ -38,6 +38,7 @@ export function loneDate({ start, end }: Pick<JobFields, "start" | "end">): bool
   return isLoneDate({ start: parseDateToken(start), end: parseDateToken(end) });
 }
 
+const lastOf = (line: SourceLine) => line.last ?? line.number;
 const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const lineParts = (source: string) => source.match(/[^\r\n]*(?:\r\n|\r|\n|$)/g)?.filter(Boolean) ?? [];
 const physicalBlank = (line: string) => /^[ \t]*(?:\r\n|\r|\n)?$/.test(line);
@@ -46,8 +47,14 @@ const physicalBlank = (line: string) => /^[ \t]*(?:\r\n|\r|\n)?$/.test(line);
  * Decline inferred sections, shared source lines, and ambiguous bullet/metadata ownership. */
 export function findJobEdits(source: string, result: ParseResult): JobEdit[] {
   if (result.format === "json" || result.detected.format === "json") return [];
-  const lines = tokenize(normalizeSource(source));
+  const lines = readLines(normalizeSource(source));
   const physicalLines = lineParts(source);
+  // A pasted line can hold several of the reader's lines, and one of those can take in several pasted lines.
+  const byNumber = new Map<number, SourceLine[]>();
+  for (const line of lines) for (let number = line.number; number <= lastOf(line); number++) byNumber.set(number, [...(byNumber.get(number) ?? []), line]);
+  const at = (number: number): readonly SourceLine[] => byNumber.get(number) ?? [];
+  const isContentAt = (number: number) => at(number).some(isContentLine);
+  const lastOfNumber = (number: number) => Math.max(number, ...at(number).map(lastOf));
   const outline = segment(omitReferenceLines(lines).lines);
   if (outline.inferred) return [];
   const entries = outline.sections.filter(s => s.kind === "experience").flatMap(section =>
@@ -62,9 +69,11 @@ export function findJobEdits(source: string, result: ParseResult): JobEdit[] {
     const job = result.resume.experience[index]!;
     if (!equal({ id: job.id, ...parsed, role: smartCase(parsed.role), company: smartCase(parsed.company) }, job)) return [];
     const firstLine = entry.line;
-    const headerLast = entry.header.at(-1)?.line ?? 0;
+    const headerLast = entry.header.length ? lastOfNumber(entry.header.at(-1)!.line) : 0;
     if (!headerLast || firstLine <= section.line || entry.header[0]?.line !== firstLine) return [];
-    const first = lines[firstLine - 1];
+    const first = at(firstLine)[0];
+    // The heading shares its line with a section title or a duty: it can't be rewritten without them.
+    if (at(firstLine).length > 1 || at(headerLast).length > 1) return [];
     if (!first || first.kind === "bullet" || first.style === "setext") return [];
     // Word paragraph spacing can leave actual blank physical lines between
     // parser-owned header tokens. Retain only strictly ordered, unlinked
@@ -73,29 +82,30 @@ export function findJobEdits(source: string, result: ParseResult): JobEdit[] {
     if (entry.header.some((line, i) => line.links.length ||
         (i > 0 && line.line <= entry.header[i - 1]!.line))) return [];
     const headerAnchors = new Set(entry.header.map(line => line.line));
-    if (lines.slice(firstLine - 1, headerLast).some(line => !headerAnchors.has(line.number) &&
-        (line.kind !== "blank" || physicalLines[line.number - 1] === undefined ||
-          !physicalBlank(physicalLines[line.number - 1]!)))) return [];
+    for (let number = firstLine; number <= headerLast; number++) {
+      if (at(number).some(line => headerAnchors.has(line.number))) continue;
+      if (at(number).some(line => line.kind !== "blank") || physicalLines[number - 1] === undefined || !physicalBlank(physicalLines[number - 1]!)) return [];
+    }
     const next = entries.find(({ section: owner, entry: other }) => owner === section && other.line > firstLine);
     if (entries.some(({ entry: other }) => other !== entry && other.line === firstLine)) return [];
-    const sectionEnd = section.lines.at(-1)?.number ?? headerLast;
+    const sectionEnd = section.lines.length ? lastOf(section.lines.at(-1)!) : headerLast;
     const max = next ? next.entry.line - 1 : sectionEnd;
     let lastLine = max;
-    while (lastLine > headerLast && !isContentLine(lines[lastLine - 1]!)) lastLine--;
-    if (lastLine < headerLast || lastLine > lines.length) return [];
+    while (lastLine > headerLast && !isContentAt(lastLine)) lastLine--;
+    if (lastLine < headerLast || lastLine > physicalLines.length) return [];
     // A plain bullet block may be rewritten; preserve every other physical line in the job.
     const bulletFirst = entry.bullets[0]?.line ?? null;
-    let bulletLast = entry.bullets.at(-1)?.line ?? null;
+    let bulletLast = entry.bullets.length ? lastOfNumber(entry.bullets.at(-1)!.line) : null;
     if (bulletFirst !== null && bulletLast !== null) {
       if (entry.bullets.some(b => META_LINE_RE.test(b.text) || b.links.length)) return [];
       const nextBody = entry.body.find(b => b.line > bulletLast!);
       const limit = nextBody ? nextBody.line - 1 : lastLine;
-      while (bulletLast < limit && lines[bulletLast]?.kind === "text" &&
-        (lines[bulletLast]!.indent >= 2 || /^[a-z(&%$0-9]/.test(lines[bulletLast]!.text))) bulletLast++;
-      const physical = lines.slice(bulletFirst - 1, bulletLast);
+      const continues = (line: SourceLine | undefined) => line?.kind === "text" && (line.indent >= 2 || /^[a-z(&%$0-9]/.test(line.text));
+      while (bulletLast < limit && continues(at(bulletLast + 1)[0])) bulletLast = lastOfNumber(bulletLast + 1);
+      const physical = lines.filter(line => line.number >= bulletFirst && line.number <= bulletLast!);
       const anchors = new Set(entry.bullets.map(b => b.line));
       if (physical.some(l => anchors.has(l.number) ? l.kind !== "bullet" :
-        l.kind !== "blank" && (l.kind !== "text" || !(l.indent >= 2 || /^[a-z(&%$0-9]/.test(l.text))))) return [];
+        l.kind !== "blank" && !continues(l))) return [];
       if (entry.body.some(b => b.line >= bulletFirst && b.line <= bulletLast!)) return [];
     }
     const heading = first.kind === "heading" ? "#".repeat(first.level) + " " : "";
@@ -245,7 +255,7 @@ export function moveJobToExtra(source: string, preference: FormatPreference, ind
   if (!block.trim()) return fail("There are no exact lines to move.");
   const remainder = parts.slice(0, edit.firstLine - 1).concat(parts.slice(edit.lastLine)).join("");
   const eol = parts[edit.firstLine - 1]?.match(/(?:\r\n|\r|\n)$/)?.[0] ?? source.match(/\r\n|\r|\n/)?.[0] ?? "\n";
-  const blockText = tokenize(normalizeSource(block)).filter(isContentLine).map(l => l.text).join(" ").replace(/\s+/g, " ").trim();
+  const blockText = readLines(normalizeSource(block)).filter(isContentLine).map(l => l.text).join(" ").replace(/\s+/g, " ").trim();
   const expected = structuredClone(before.resume);
   expected.experience.splice(index, 1);
   expected.experience = expected.experience.map((job, i) => ({ ...job, id: "experience-" + i }));

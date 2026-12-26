@@ -14,10 +14,10 @@ import {
   interpretSkills,
   interpretSummary,
 } from "./interpret";
-import { isKnownShortCredentialCode, tokenize, type SourceLine } from "./lines";
+import { isKnownShortCredentialCode, readLines, type SourceLine } from "./lines";
 import { findDateRange, isLoneDate } from "./dates";
 import { segment, type RawSection } from "./segment";
-import { SECTION_TITLES } from "./sections";
+import { classifySectionTitle, SECTION_TITLES } from "./sections";
 import { omitReferenceLines, REFERENCES_OMITTED_MESSAGE } from "./references";
 import { roleScore } from "./roles";
 import { titleCase, wordCount } from "./text";
@@ -124,6 +124,14 @@ function resolveIdentity(scan: ContactScan, headerLines: ReadonlySet<SourceLine>
   return { name: name.replace(/^#+\s*/, "").trim(), headline, prose };
 }
 
+/** "dina.crowe@…" and "dcrowe88@…" both belong to Dina Crowe. */
+function isOwnerOf(email: string, name: string): boolean {
+  const plain = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L} ]/gu, "");
+  const local = plain(email.split("@")[0]!), words = plain(name).split(" ").filter(Boolean);
+  const last = words.at(-1) ?? "";
+  return last.length >= 3 && local.includes(last) || (words[0] ?? "").length >= 4 && local.includes(words[0]!);
+}
+
 function describeEntry(role: string, company: string): string {
   if (role && company) return `“${role}” at ${company}`;
   return `“${role || company}”`;
@@ -137,7 +145,7 @@ export interface StructuredParse {
 /** Parses Markdown or plain-text resumes into the typed schema. */
 export function parseStructuredText(source: string): StructuredParse {
   const diagnostics: Diagnostic[] = [];
-  const filtered = omitReferenceLines(tokenize(source));
+  const filtered = omitReferenceLines(readLines(source));
   const lines = filtered.lines;
   if (filtered.first !== null) diagnostics.push({
     level: "info", code: "references-omitted", message: REFERENCES_OMITTED_MESSAGE, line: filtered.first,
@@ -186,6 +194,16 @@ export function parseStructuredText(source: string): StructuredParse {
           section.lines = section.lines.filter(l => l !== name && l !== headline);
           break;
         }
+      }
+      // The same with any list above, and with a headline or a place or neither below the name.
+      const gapAt = content.findLastIndex((line, at) => at > 0 && line.number > (content[at - 1]!.last ?? content[at - 1]!.number) + 1);
+      const own = gapAt > 0 ? content.slice(gapAt) : [];
+      if (["skills", "certifications", "languages", "contact"].includes(section.kind) && own.length >= 1 && own.length <= 3 && next.line > own.at(-1)!.number + 1 &&
+          explicitName(own[0]!.text, false) && isOwnerOf(contactEmail!, own[0]!.text) &&
+          own.slice(1).every((line, at) => line.kind === "text" && !isProse(line.text) && (at === 0 || isLocationLike(line.text)))) {
+        outline.header.push(...own);
+        section.lines = section.lines.filter(l => !own.includes(l));
+        break;
       }
       if (section.kind !== "certifications") continue;
       const [name, headline, location] = content.slice(-3);
@@ -280,6 +298,8 @@ export function parseStructuredText(source: string): StructuredParse {
   const experience = byKind("experience").flatMap((section) =>
     interpretEntrySection(section, "experience").map((entry) => {
       const parsed = interpretExperience(entry);
+      // "Skills" as somebody's employer: another column was pasted in between the lines of this job.
+      const mixed = [parsed.role, parsed.company].some(name => classifySectionTitle(name)?.strength === "strong");
       if (!parsed.role && (parsed.company || parsed.summary) && !entry.titleEmployerUnsure) {
         // The import review reports a missing employer; nothing else reports a missing title.
         diagnostics.push({
@@ -303,7 +323,7 @@ export function parseStructuredText(source: string): StructuredParse {
           line: entry.line,
         });
       }
-      if (entry.titleEmployerUnsure) {
+      if (entry.titleEmployerUnsure || mixed) {
         diagnostics.push({
           level: "info",
           code: "job-title-employer-unsure",

@@ -1,0 +1,204 @@
+ID,Area,Priority,Where,Test,Steps,What you should see,Changed
+FOL-01,1 Sales pages,Must,Computer,Home page loads and reads well,"1. Open ownyourfolio.app.
+2. Read from top to bottom at a normal pace.","The headline is ""A portfolio website you can keep."" The price is $19 one time, with no subscription. Your name is shown as the maker by the price and at the bottom. No broken pictures and no text running off the side.",2026-12-26
+FOL-02,1 Sales pages,Must,Computer,Every way into the editor works,"1. On the home page press Free preview (top right).
+2. Go back and press Try the free preview in the first section.
+3. Go back, scroll to ""After paying, what happens?"" and press Open the editor.",Each one opens the editor at ownyourfolio.app/create.,2026-12-26
+FOL-03,1 Sales pages,Must,Computer,Buy button opens the right checkout,"1. On the home page, scroll to ""One purchase. Your website file.""
+2. Press Buy the website download. Do not pay.",A Payhip page opens for Folio at $19. Close it without paying.,2026-12-26
+FOL-04,1 Sales pages,Should,Computer,Before and after example,"1. Press See the example in the first section.
+2. Scroll inside the ""After"" website and press one of its menu links.",The left side shows Tilda Fernlow's plain résumé and the right side shows the finished website. The menu link moves within the example and does not open another page.,2026-12-26
+FOL-05,1 Sales pages,Should,Computer,Six designs on the home page,"1. Scroll to ""Six designs. One website file.""
+2. Press Try Glass.","Six pictures are shown: Minimal, Brutal, Glass, Classic, Craft and Dossier. The editor opens with Glass already selected at the top.",2026-12-26
+FOL-06,1 Sales pages,Should,Computer,Questions open and close,"1. Scroll to ""Before you buy"".
+2. Open and close each of the six questions.
+3. Open ""Already paid? Recover your purchase"" just above them.",Each answer opens and is correct as far as you know. The recovery text shows support@ownyourfolio.app.,2026-12-26
+FOL-07,1 Sales pages,Should,Computer,How it works page,"1. Press How it works at the bottom of the home page.
+2. Look at the four steps, then open each question under ""Good to know"".
+3. Press Try it free.","Four steps with pictures, a Free list and a $19 list. All six answers open. Try it free opens the editor.",2026-12-26
+FOL-08,1 Sales pages,Should,Computer,Guides,"1. Press Guides at the bottom of the home page.
+2. Open ""How to Host a Single HTML Portfolio for Free"" and skim it.
+3. Go back and open one other guide.",Six guides are listed. Each opens a readable article and its links work.,2026-12-26
+FOL-09,1 Sales pages,Must,Computer,Refund policy and privacy note,"1. Press Refund policy at the bottom of the home page and read it.
+2. Go back and do the same with Privacy note.","Refunds are 14 calendar days, even after downloading. Both pages show support@ownyourfolio.app, and you agree with every promise on them.",2026-12-26
+FOL-10,1 Sales pages,Extra,Computer,A wrong address gives a helpful page,"1. Open ownyourfolio.app/nope.
+2. Press Open the editor.","""Page not found"" appears with two links, Folio home and Open the editor. The link opens the editor.",2026-12-26
+FOL-11,1 Sales pages,Extra,Computer,Address with www,1. Open www.ownyourfolio.app.,You end up on the Folio home page.,2026-12-26
+FOL-12,1 Sales pages,Extra,Any phone or chat app,Link preview when shared,1. Send yourself ownyourfolio.app in a chat app or a private LinkedIn message.,"A preview card appears with a picture and ""A portfolio website you can keep.""",2026-12-26
+FOL-13,2 Getting a résumé in,Must,"Computer, private window",First visit,1. Open a private window and go to ownyourfolio.app/create.,"The editor asks ""Where is your résumé?"" with three choices: Paste my résumé, Choose a PDF or Word file, See an example. The Export button is grey. The right side says ""Your website appears here"".",2026-12-26
+FOL-14,2 Getting a résumé in,Must,Computer,See an example,"1. Open ownyourfolio.app/create.
+2. If you already have text there, open the résumé name and choose New résumé.
+3. Press See an example.
+4. Press Use my résumé in the coloured strip above the text.","A finished website for a nurse, Elena Vasquez, appears. After step 4 the three starting choices are back.",2026-12-26
+FOL-15,2 Getting a résumé in,Must,Computer,Paste a résumé,"1. Open a new résumé (résumé name, then New résumé).
+2. Open 01-resume-full.txt, select all and copy.
+3. Press Paste my résumé, then paste.","The website shows Marlowe Quillfeather, Restaurant General Manager, 3 roles, 1 project and 6 skills. The bottom bar says ""Nothing to improve"".",2026-12-26
+FOL-16,2 Getting a résumé in,Should,Computer,Paste without pressing anything first,"1. Open a new résumé (résumé name, then New résumé).
+2. Copy the text of 01-resume-full.txt.
+3. Click an empty part of the page and press Ctrl+V.","The résumé goes in and the website appears, the same as pressing Paste my résumé first.",2026-12-26
+FOL-17,2 Getting a résumé in,Must,Computer,Import a PDF,"1. Open a new résumé (résumé name, then New résumé).
+2. Press Import and choose 07-resume.pdf.","Same result as pasting: 3 roles, 1 project, 6 skills, with bullets under every job.",2026-12-26
+FOL-18,2 Getting a résumé in,Must,Computer,Import a Word file,"1. Open a new résumé (résumé name, then New résumé).
+2. Press Import and choose 06-resume-word.docx.","Same result as pasting: 3 roles, 1 project, 6 skills, with bullets under every job.",2026-12-26
+FOL-19,2 Getting a résumé in,Should,Computer,Drag a file in,"1. Open a new résumé (résumé name, then New résumé).
+2. Drag 07-resume.pdf from its folder onto the left side of the editor.","A dashed box says ""Drop to import .md, .txt, .json, .pdf or .docx"". After you let go, the website appears.",2026-12-26
+FOL-20,2 Getting a résumé in,Should,Computer,Text damaged by copying,"1. Open a new résumé (résumé name, then New résumé).
+2. Import 02-resume-messy.txt.","2 roles and 5 skills. The bullet ends ""across two shifts."" on one line, and ""Page 1 of 2"" appears nowhere on the website.",2026-12-26
+FOL-21,2 Getting a résumé in,Should,Computer,Two-column PDF,"1. Open a new résumé (résumé name, then New résumé).
+2. Import 08-resume-two-columns.pdf.","It should show 2 roles, with contact details and skills kept out of the jobs. Known fault on December 26: only 1 role is found, and part of the second job lands under Skills. Mark Fail until that is fixed. The ""Check 2 things"" line should at least appear.",2026-12-26
+FOL-22,2 Getting a résumé in,Must,Computer,Your own real résumé,"1. Open a new résumé (résumé name, then New résumé).
+2. Import your own current résumé, the file you really send out.
+3. Compare every job, date, bullet, school and certificate with the original.",Everything is there and in the right place. Write down each thing that came out wrong; this is the most useful result in the whole list.,2026-12-26
+FOL-23,2 Getting a résumé in,Extra,Computer,JSON Resume file,"1. Open a new résumé (résumé name, then New résumé).
+2. Import 04-resume.json.","The bottom bar says ""Parsed as JSON"", with 2 roles and 5 skills.",2026-12-26
+FOL-24,2 Getting a résumé in,Extra,Computer,Example menu,"1. Press Example above the text and choose Structural welder.
+2. Press Example again and choose Academic researcher.
+3. Press Undo in the strip at the bottom.",Each example replaces the text and the website. Undo brings back the welder.,2026-12-26
+FOL-25,3 Files that cannot be read,Must,Computer,Photo of a résumé,"1. Open a new résumé (résumé name, then New résumé).
+2. Import 09-photo-of-resume.png (choose All files if the window hides it), or drag it in.",A red message says it is a photo or image and tells you to paste the text or use a PDF or Word file.,2026-12-26
+FOL-26,3 Files that cannot be read,Should,Computer,Scanned PDF,"1. Open a new résumé (résumé name, then New résumé).
+2. Import 10-scanned-no-text.pdf.",The message says the file has no selectable text and what to do instead.,2026-12-26
+FOL-27,3 Files that cannot be read,Should,Computer,Password-protected PDF,"1. Open a new résumé (résumé name, then New résumé).
+2. Import 11-password-protected.pdf.",The message says the file is password-protected and what to do instead.,2026-12-26
+FOL-28,3 Files that cannot be read,Extra,Computer,Rich text and empty files,"1. Open a new résumé (résumé name, then New résumé).
+2. Drag in 12-unsupported.rtf and read the message.
+3. Import 13-empty.txt and read the message.",The first says to save as .docx. The second says the file is empty.,2026-12-26
+FOL-29,3 Files that cannot be read,Should,Computer,A bad file does not lose your work,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Drag in 09-photo-of-resume.png.",The error appears and Marlowe's text and website are still there.,2026-12-26
+FOL-30,4 Fixing what came out wrong,Must,Computer,Type in the text box,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. On the left, change Bluebird Diner to Bluebird Grill.",The website shows Bluebird Grill within a second or so.,2026-12-26
+FOL-31,4 Fixing what came out wrong,Must,Computer,Edit a job from the website,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. On the website, press Edit this job under Shift Lead.
+3. Change the title to Morning Lead, press Add bullet, type a sentence and press Save job.
+4. Press Undo this change.",The website and the text on the left both show the new title and bullet. Undo puts the job back as it was.,2026-12-26
+FOL-32,4 Fixing what came out wrong,Should,Computer,Move and remove bullets,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Press Edit this job under General Manager.
+3. Press Move down on bullet 1, press Remove on the last bullet, then Save job.",The bullets are in the new order and the removed one is gone. The other jobs are unchanged.,2026-12-26
+FOL-33,4 Fixing what came out wrong,Should,Computer,"Dates and ""I still work here""","1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Press Edit this job under Assistant Manager.
+3. Tick ""I still work here (Present)"" and save.",The End date box turns grey while ticked. The website shows Jun 2017 – Present.,2026-12-26
+FOL-34,4 Fixing what came out wrong,Should,Computer,Add a job,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Press Add a job below the last job, then press Save job with everything empty.
+3. Fill in Barista, Juniper Coffee, Jan 2013, Apr 2014 and press Save job.","The empty form says ""Enter a title or employer."" After saving there are 4 roles.",2026-12-26
+FOL-35,4 Fixing what came out wrong,Extra,Computer,This isn't a job,"1. After the ""Add a job"" case, press Edit this job under Barista.
+2. Press This isn't a job.
+3. Press Undo this change.","The line moves to ""Additional information"" near the end of the website and there are 3 roles. Undo brings the job back.",2026-12-26
+FOL-36,4 Fixing what came out wrong,Should,Computer,Edit your details,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Press Edit your details under the name.
+3. Change the headline and save.",The new headline shows on the website and in the text on the left.,2026-12-26
+FOL-37,4 Fixing what came out wrong,Should,Computer,Title and employer the wrong way round,"1. Open a new résumé (résumé name, then New résumé).
+2. Import 03-resume-unsure-job.txt.
+3. Press ""Check 2 things Folio wasn't sure about"".
+4. Press Swap title and employer on the first job.
+5. Press Undo in the green item.","After the swap, the first job reads title Doula, employer Moonbeam, and the item says ""Swapped."" Undo puts it back.",2026-12-26
+FOL-38,4 Fixing what came out wrong,Should,Computer,The report at the bottom,"1. With 03-resume-unsure-job.txt loaded, click the bottom bar (""Parsed as ..."") to open the report.
+2. Click a line with a number such as L6.
+3. Read the ""Optional improvements"" list.","Clicking jumps to that line in the text. The improvements make sense for the résumé (summary, projects and education are missing in this file).",2026-12-26
+FOL-39,4 Fixing what came out wrong,Should,Computer,References stay private,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Search the website for Tobias Wrenfield.","He is not on the website. A line at the bottom says ""References were left out of the portfolio and comparison"", and his details are still in your text.",2026-12-26
+FOL-40,4 Fixing what came out wrong,Must,Computer,Clear and undo,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Press Clear.
+3. Press Undo in the strip at the bottom.",Clear empties the editor. Undo brings back all the text and the website.,2026-12-26
+FOL-41,4 Fixing what came out wrong,Extra,Computer,Undo after more typing,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Import 02-resume-messy.txt over it.
+3. Type a word in the text.
+4. Press Undo in the strip at the bottom.","Folio asks ""Restore the previous résumé? This will replace your newer edits."" Keep edits keeps the new text; Restore previous brings Marlowe's full résumé back.",2026-12-26
+FOL-42,4 Fixing what came out wrong,Extra,Computer,Input format buttons,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Press JSON above the text and read the bottom bar.
+3. Press Auto.","JSON gives an ""Invalid JSON"" issue without losing the text. Auto returns to normal.",2026-12-26
+FOL-43,5 Designs and preview,Must,Computer,All six designs,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Press each design at the top: Minimal, Brutal, Glass, Classic, Craft, Dossier.
+3. Scroll through each one.","Each looks finished, all text is easy to read, and nothing overlaps or is cut off.",2026-12-26
+FOL-44,5 Designs and preview,Should,Computer,Screen sizes,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Use the three small icons above the website: Desktop, Tablet, Mobile.",The website narrows each time and stays readable.,2026-12-26
+FOL-45,5 Designs and preview,Should,Computer,Links in the preview,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Press Get in touch, Let's talk and LinkedIn on the website.","The first two take you to the contact section or open your email program. LinkedIn opens the address from the résumé (it is invented, so LinkedIn will say it does not exist).",2026-12-26
+FOL-46,5 Designs and preview,Extra,Computer,Resize the two halves,"1. Drag the line between the text and the website left and right.
+2. Double-click the line.",Both sides resize smoothly. Double-click puts the line back.,2026-12-26
+FOL-47,5 Designs and preview,Extra,Computer,Long names and long text,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Change the name on the first line to Alexandria-Josephine Quillfeather-Wrenfieldson.
+3. Go through all six designs.",The name wraps or shrinks and never runs off the page.,2026-12-26
+FOL-48,6 Several résumés and saving,Must,Computer,Work is still there after closing,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Change one word and wait two seconds.
+3. Close the browser completely, open it again and go to ownyourfolio.app/create.",The same résumé opens with your change and the same design.,2026-12-26
+FOL-49,6 Several résumés and saving,Should,Computer,Make a copy and rename,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Press the résumé name and choose Make a copy. Keep the suggested name and confirm.
+3. Choose Rename and call it Test copy.
+4. Change some text in the copy, then switch back to the first résumé.",Both are in the list. The change is only in the copy.,2026-12-26
+FOL-50,6 Several résumés and saving,Should,Computer,Each résumé keeps its own design,"1. Pick Classic for one résumé.
+2. Switch to another résumé and pick Glass.
+3. Switch back.",The first one is still Classic.,2026-12-26
+FOL-51,6 Several résumés and saving,Should,Computer,Delete a résumé,"1. Open Test copy, press its name and choose Delete.
+2. Press Cancel, then do it again and press Delete.","Folio warns that it is permanent. Only the copy is removed. With one résumé left, the menu says ""Delete (keep at least one)"".",2026-12-26
+FOL-52,6 Several résumés and saving,Extra,Two browsers,Nothing is shared between browsers,"1. Load a résumé in Chrome.
+2. Open ownyourfolio.app/create in Edge or Firefox.","The second browser starts empty, because résumés stay in the browser where you entered them.",2026-12-26
+FOL-53,7 Compare with a job ad,Must,Computer,Compare a résumé with an ad,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Press Compare with a job ad.
+3. Paste the text of 05-job-ad.txt.","7 requirements: 2 Listed (food safety certificate, associate degree), 1 Check this (5+ years) and 4 Not mentioned (one of them is French).",2026-12-26
+FOL-54,7 Compare with a job ad,Should,Computer,Filters and Go to résumé,"1. After the case above, press Listed, then Not mentioned.
+2. Press Go to résumé on French.",Each filter shows only its own items. Go to résumé closes the window and puts the cursor in your text.,2026-12-26
+FOL-55,7 Compare with a job ad,Should,Computer,Copy for this job,"1. With the ad pasted, press Make a copy for this job.
+2. Tick ""Keep this job ad on this device with the copy"" and press Create copy.
+3. Close the window, reload the page and press Compare with a job ad.","It says you are working in the copy and the original was not changed. After the reload the ad is still there, with a Remove saved ad link.",2026-12-26
+FOL-56,7 Compare with a job ad,Extra,Computer,Ad is not kept unless you ask,"1. In a résumé without a saved ad, paste an ad in the window.
+2. Reload the page and open the window again.",The box is empty.,2026-12-26
+FOL-57,7 Compare with a job ad,Should,Computer,A real job ad,"1. With your own résumé loaded, paste a real ad you would apply for.","The requirements it lists are really in the ad, and the Listed and Not mentioned labels are fair. Write down any that are wrong.",2026-12-26
+FOL-58,8 Free exports,Should,Computer,Print or save as PDF,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Press Export, then Print / save as PDF.
+3. Look at the print preview.","Only the website is printed, with no editor or buttons. No job heading is left alone at the bottom of a page.",2026-12-26
+FOL-59,8 Free exports,Should,Computer,Backup and restore,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Press Export, then Download source.
+3. Make a new résumé and import the file you just saved.",A file named after the résumé is saved. Importing it gives the same website.,2026-12-26
+FOL-60,8 Free exports,Extra,Computer,JSON Resume,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Press Export, then Copy JSON Resume, and paste it into Notepad.
+3. Press Export, then Download resume.json.","The button briefly says Copied, then Saved. Both contain Marlowe's jobs.",2026-12-26
+FOL-61,9 Buying and downloading,Must,Computer,Download window before buying,"1. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+2. Press Download website · $19 once under the website.
+3. Read the whole window, then press Buy the website download. Do not pay.","The window offers buying ($19 once, 14-day refund) and entering a key. Phone is off; Email and Locations are on. Buy opens the $19 Payhip page.",2026-12-26
+FOL-62,9 Buying and downloading,Must,Computer,A wrong key is refused,"1. Open the download window.
+2. Type NOT-A-REAL-KEY and press Verify and download.","It says ""That license key was not recognized"" and shows how to get help. Nothing is downloaded.",2026-12-26
+FOL-63,9 Buying and downloading,Must,Computer,A real key downloads the website,"1. Find a license key you already have. If you have none that still works, mark this Blocked.
+2. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
+3. Open the download window, paste the key and press Verify and download.","""Your website is ready"" appears and marlowe-quillfeather-portfolio.html is in Downloads.",2026-12-26
+FOL-64,9 Buying and downloading,Must,Computer,The downloaded file,"1. Open the downloaded file by double-clicking it.
+2. Turn off Wi-Fi and reload it.
+3. Compare it with the preview and press its links.","It looks like the preview and works without internet. The phone number 828-555-0142 is nowhere in it, and neither is Tobias Wrenfield.",2026-12-26
+FOL-65,9 Buying and downloading,Should,Computer,Privacy choices reach the file,"1. Open the download window with your key.
+2. Tick Phone number and untick Email address and Locations.
+3. Download and open the file.",The phone number is there. The email address and Asheville are not.,2026-12-26
+FOL-66,9 Buying and downloading,Should,Computer,Design and colour choices reach the file,"1. Open the download window with your key.
+2. Choose a different Design and a different Website accent, then download.","The file has that design and colour, and the preview behind the window changed to that design too.",2026-12-26
+FOL-67,9 Buying and downloading,Should,Computer,Saved key,"1. After a successful download, press Done and look at the button under the website.
+2. Reload the page and open the download window.
+3. Press Forget saved key.","The button no longer shows a price. The key is filled in after the reload. After Forget, the box is empty and ""Saved license removed from this browser."" appears.",2026-12-26
+FOL-68,9 Buying and downloading,Should,Computer,Save again,"1. On the ""Your website is ready"" window, press Save website.",A second copy is saved without entering the key again.,2026-12-26
+FOL-69,9 Buying and downloading,Extra,Computer,No internet while checking the key,"1. Open the download window and paste your key.
+2. Turn off Wi-Fi and press Verify and download.
+3. Turn Wi-Fi on and press it again.",The first try says it could not connect and that you do not need to buy again. The second try works.,2026-12-26
+FOL-70,9 Buying and downloading,Should,Computer,Put the file online,"1. Copy the downloaded file into a new folder and rename the copy index.html.
+2. Follow ""How to put this online"" in the download window, using Netlify Drop or Cloudflare Pages and a free account.
+3. Open the address in a private window. Delete the site afterwards if you like.","The instructions were enough on their own, and the website opens at its own address. Note every step where you had to guess.",2026-12-26
+FOL-71,9 Buying and downloading,Extra,Computer,A full real purchase,"1. OPTIONAL, COSTS MONEY ($19, refundable).
+2. Buy from the home page with a real card.
+3. Use the key from the receipt to download a website.","The receipt arrives by email with a key that works, and the sale shows in Payhip and Stripe. Finding the key took no help.",2026-12-26
+FOL-72,9 Buying and downloading,Extra,Computer,A refund,"1. OPTIONAL, follows the real purchase. Refund that order in Payhip.
+2. Enter the same key in the download window.",The money goes back to the card. The key is refused with a message that it was disabled or refunded.,2026-12-26
+FOL-73,9 Buying and downloading,Should,Email,Support address works,"1. From an address other than the Folio one, send a short email to support@ownyourfolio.app.","It arrives in the Folio Gmail inbox, and not in spam.",2026-12-26
+FOL-74,10 On a phone,Must,Phone,Home page on a phone,1. Open ownyourfolio.app on your phone and scroll to the bottom.,"Everything fits the width, the text is readable, and the buttons are easy to press.",2026-12-26
+FOL-75,10 On a phone,Must,Phone,From file to website on a phone,"1. Send 07-resume.pdf to your phone (or open the Drive folder there).
+2. Open ownyourfolio.app/create, press Choose a PDF or Word file and pick it.
+3. Press Editor, then See my website.","After choosing the file you land on the finished website. Editor shows the text, and See my website goes back.",2026-12-26
+FOL-76,10 On a phone,Should,Phone,Paste on a phone,"1. Start a new résumé.
+2. Copy a résumé from an email or document, press Paste my résumé and paste.",The website appears by itself after pasting.,2026-12-26
+FOL-77,10 On a phone,Should,Phone,Edit a job on a phone,"1. On the website, press Edit this job.
+2. Change the title with the phone keyboard open, scroll the form and press Save job.","The form scrolls, Save job can always be reached, and the change shows on the website.",2026-12-26
+FOL-78,10 On a phone,Should,Phone,Download window on a phone,"1. Press Download website under the website.
+2. Scroll the window to the end. If you have a key, download the file and open it.",Nothing is cut off and Verify and download stays in reach. The file opens on the phone.,2026-12-26
+FOL-79,10 On a phone,Extra,Phone,Phone held sideways,1. Turn the phone sideways on the editor and on the website.,You can still reach everything by scrolling.,2026-12-26
+FOL-80,11 Browsers and accessibility,Should,Edge or Firefox,Short run in a second browser,"1. In a browser you did not use above, paste 01-resume-full.txt, change the design, edit one job and open the download window.",Everything works as in the first browser.,2026-12-26
+FOL-81,11 Browsers and accessibility,Extra,iPhone or Mac,Safari,"1. On a real iPhone or Mac, import 07-resume.pdf, and download with your key if you have one.",The website appears and the file is saved.,2026-12-26
+FOL-82,11 Browsers and accessibility,Should,Computer,Keyboard only,"1. Open the editor and do not touch the mouse.
+2. Use Tab, Enter, the arrow keys and Escape to load an example, change the design, and open and close the download window.","You can always see where you are, every button can be reached, and Escape closes the window.",2026-12-26
+FOL-83,11 Browsers and accessibility,Extra,Computer,Zoomed in,"1. Press Ctrl and + until the browser shows 200%.
+2. Look at the home page, the editor and the download window.",Nothing is hidden for good. You can scroll to everything.,2026-12-26
+FOL-84,11 Browsers and accessibility,Extra,Computer,Dark mode,1. Switch your computer to dark mode and reload the home page and the editor.,All text stays readable.,2026-12-26

@@ -23,7 +23,7 @@ describe("reference sections are left out however the title is written", () => {
   it.each([
     "Refrences", "Referances", "REFERENCE", "REFRENCES", "Professional Refrences", "Profesional References", "Refernces:", "References:",
     "My References", "Business references", "List of References", "**Refrences**", "## Refrences", "Referees", "Refrees", "References (2)",
-    "People for references", "References and contacts",
+    "People for references", "Personal Refs", "References and contacts",
   ])("%s", title => expectOmitted(`${title}\n${people}`));
 
   it.each([
@@ -78,6 +78,12 @@ describe("what only resembles a reference section stays", () => {
       expect(omitted(source)).toBe(false);
       expect(parseResume(source).resume.basics.contact.email).toBe("tamsin@example.test");
     }
+  });
+
+  it("keeps an unknown section above a list of people", () => {
+    const { resume } = parseResume(`${owner}\n\n${job}\n\nPREFERENCES\nNight shifts\n\nWHO TO CALL\n${people}`);
+    expect(JSON.stringify(resume)).toContain("Night shifts");
+    expect(JSON.stringify(resume)).not.toMatch(LEAK);
   });
 
   it("keeps a dated job with duties below a slip", () => {

@@ -27,7 +27,7 @@ const OTHER_WORD = /^(?:pr?e|per|def|rev)|^refer(?:ee|eed|eeing|red|rer|rers|ral
 type WordMatch = "exact" | "slip" | null;
 
 function referenceWord(word: string): WordMatch {
-  if (/^(?:references?|referees)$/.test(word)) return "exact";
+  if (/^(?:references?|referees|refs)$/.test(word)) return "exact";
   if (OTHER_WORD.test(word)) return null;
   return ["references", "reference", "referees"].some(known => isMisspelling(word, known)) ? "slip" : null;
 }
@@ -89,9 +89,9 @@ function namesPerson(text: string): boolean {
     !looksLikeOrganization(name) && !looksLikeInstitution(name) && !roleScore(name);
 }
 
-/** Two or more people, each with their own phone number or email, and nothing dated among them. */
+/** Starts with a person and has two or more, each with their own phone number or email, and nothing dated among them. */
 function listsReferees(content: readonly SourceLine[]): boolean {
-  if (content.some(line => hasAnyDate(line.text))) return false;
+  if (!content[0] || !namesPerson(content[0].text) || content.some(line => hasAnyDate(line.text))) return false;
   let people = 0;
   let sinceName = Infinity;
   for (const line of content) {

@@ -520,7 +520,127 @@ function joinHeaders(lines: RepairedLine[]): RepairedLine[] {
     if (rest && /\([^()]*$/.test(end) === (rest[1] !== "")) result[result.length - 1] = { ...above!, last: line.last, raw: `${end} ${text}` };
     else result.push(line);
   }
-  return joinTitles(result);
+  return joinTitles(joinBroken(result));
+}
+
+const HEADER_DIVIDER = /(\s{3,}|\s*\|\s*|\s+[-–—]\s+|\s(?:at|for|@)\s|:\s+|,\s+)/;
+const TOWN = /^[^,|]{2,30},\s*\p{Lu}{2}$/u;
+
+/**
+ * What a job header is made of, line by line: "x - x / d | place". Names and titles look alike here, so two jobs
+ * written the same way have the same shape, and one that was broken over a line more has another.
+ */
+function headerShape(lines: readonly string[]): { shape: string; names: string[] } {
+  const names: string[] = [];
+  const shape = lines.map(raw => {
+    const dates = findDateRange(raw);
+    const text = (dates ? `${raw.slice(0, dates.index)}\0${raw.slice(dates.index + dates.text.length)}` : raw).trim();
+    return text.split(/(\s{3,}|\s*\|\s*|\s+[-–—]\s+)/).map((part, i) => {
+      if (i % 2) return /\S/.test(part) ? part.includes("|") ? "|" : "-" : "   ";
+      const place = /^(.*?)(?:,\s+|\s*\()([^,()]+,\s*\p{Lu}{2})(\)?)$/u.exec(part);
+      const rest = TOWN.test(part) && isLocationLike(part) ? "" : place && isLocationLike(place[2]!) ? place[1]! : part;
+      const pieces = rest.split(/(\s(?:at|for|@)\s|:\s+|,\s+)/).map((piece, at) => {
+        if (at % 2) return piece.trim();
+        if (!/\p{L}/u.test(piece)) return piece.includes("\0") ? "d" : "";
+        names.push(piece.replace(/\0/g, "").replace(/^[\s(:]+|[\s(:,]+$/g, ""));
+        return piece.includes("\0") ? "xd" : "x";
+      });
+      return pieces.join("") + (rest !== part ? "p" : "");
+    }).join("");
+  }).join("/");
+  return { shape, names };
+}
+
+/**
+ * A title or an employer broken over two lines, shown by the other jobs: one of them has a line less, and this one has
+ * the same shape as soon as two of its lines are one. Where no job is whole, two that were broken in different places
+ * and agree once they are joined show the same. An employer over "Title - Department" looks alike too, so a line that
+ * could stand alone is joined only when the words agree as well.
+ */
+function joinBroken(lines: RepairedLine[]): RepairedLine[] {
+  type Join = { at: number; shape: string; slot: number; left: string; right: string; alone: "above" | "below" | "both" | null };
+  const blocks: { shape: string; size: number; names: string[]; joins: Join[] }[] = [];
+  let jobs = false;
+  for (let i = 0; i < lines.length; i++) {
+    const { raw } = lines[i]!, opens = opensJobs(raw), above = lines[i - 1]?.raw ?? "";
+    if (opens !== null) { jobs = opens; continue; }
+    if (!jobs || isBlank(raw) || isBullet(raw) || !isBlank(above) && !isBullet(above) && opensJobs(above) === null && !/[.!?]$/.test(content(above)) && !/^\p{Ll}/u.test(content(above))) continue;
+    const block: string[] = [];
+    let dated = -1;
+    for (let at = i; at < i + 6 && lines[at]; at++) {
+      const line = lines[at]!.raw, text = content(line);
+      if (!text || isBullet(line) || text.length > 160 || opensJobs(line) !== null || !/^[(\p{Lu}\d]/u.test(text) || /[.!?]$/.test(text) && LINKED.test(text) || dated > 0 || dated === 0 && at > i + 1) break;
+      if (hasDateRange(line)) { if (dated >= 0) break; dated = at - i; }
+      block.push(text);
+    }
+    if (dated < 0) continue;
+    // Below dates that come first the next line can be the employer's or the first of the text.
+    if (dated === 0 && block.length > 1 && !(isNameLike(block[1]! + " ") && wordCount(block[1]!) <= 10)) block.length = 1;
+    const { shape, names } = headerShape(block);
+    const joins = block.slice(1).flatMap((below, at): Join[] => {
+      const first = block[at]!, left = first.split(HEADER_DIVIDER).at(-1)!.trim(), right = below.split(HEADER_DIVIDER)[0]!.trim();
+      if (!canBeHalves(left, right)) return [];
+      const rest = (skip: number) => headerShape(block.filter((_, other) => other !== skip)).shape;
+      const joined = headerShape([...block.slice(0, at), `${first} ${below}`, ...block.slice(at + 2)]);
+      const alone = [rest(at) === joined.shape, rest(at + 1) === joined.shape];
+      return [{ at: i + at, shape: joined.shape, slot: joined.names.findIndex(name => name === `${left} ${right}`), left, right,
+        alone: alone[0] && alone[1] ? "both" : alone[0] ? "below" : alone[1] ? "above" : null }];
+    });
+    blocks.push({ shape, size: block.length, names, joins });
+  }
+  if (blocks.length < 2 || !blocks.some(block => block.joins.length)) return lines;
+
+  let all: string | null = null;
+  const written = (join: Join) => new RegExp(`(?<!\\p{L})${`${join.left} ${join.right}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "[ \\t]+")}(?!\\p{L})`, "iu").test(all ??= lines.map(line => line.raw).join("\n"));
+  /** Broken in more than one place, so it is not simply how this person writes. */
+  const shared = new Map<string, Set<number>>();
+  for (const block of blocks) for (const join of block.joins) shared.set(join.shape, (shared.get(join.shape) ?? new Set()).add(join.slot));
+  const everywhere = (shape: string) => (shared.get(shape)?.size ?? 0) > 1 && blocks.every(block => block.joins.some(join => join.shape === shape));
+  const found = new Map<number, boolean>();
+  for (const block of blocks) {
+    const whole = (shape: string) => blocks.filter(other => other !== block && other.shape === shape && other.size < block.size);
+    const fitting = block.joins.flatMap(join => {
+      if (join.slot < 0) return [];
+      const models = whole(join.shape);
+      if (!models.length && !everywhere(join.shape)) return [];
+      if (written(join)) return [{ join, sure: true, proven: true }];
+      const isTitle = endsLikeTitle(join.right) && !looksLikeOrganization(join.right);
+      const only = block.names.filter(name => name !== join.left && name !== join.right);
+      const backwards = models.some(model => model.names.some((name, i) => i !== join.slot && endsLikeTitle(name)) || looksLikeOrganization(model.names[join.slot] ?? ""));
+      /** The company is in its place, and nothing in the other jobs says that this is not where the title is. */
+      const beside = !backwards && only.length === 1 && (looksLikeOrganization(only[0]!) || only[0]!.includes("&"));
+      /** Whether the other jobs have their title in the place of the joined words. */
+      const titles = models.length ? models.filter(model => isTitleAt(model.names, join.slot)).length * 2 > models.length : isTitle;
+      if (PART_OF_EMPLOYER.test(join.right) || PART_OF_EMPLOYER.test(join.left) || OWN_REMARK.test(join.right)) return [];
+      // Neither line is a header without the other.
+      if (join.alone === null) return isTitle && titles || wordCount(join.right) < 2 || isBusinessNoun(join.right) ? [{ join, sure: true, proven: false }] : [];
+      // Three names, one to a line: only a title shows where it was broken.
+      if (join.alone === "both") return isTitle && titles && wordCount(join.left) <= 2 && !endsLikeTitle(join.left) ? [{ join, sure: false, proven: false }] : [];
+      if (join.alone === "above") return isTitle && (titles || beside) && !endsLikeTitle(join.left) ? [{ join, sure: titles, proven: false }] : [];
+      if (wordCount(join.right) > 1 || block.names.length < 3) return [];
+      // An employer's last word, then: only one that names a business, or it could be a title that is not known.
+      if (!isTitle) return titles || !isBusinessNoun(join.right) && !/\p{L}(?:ery|works|house|yard)$/iu.test(join.right) ? [] : [{ join, sure: false, proven: false }];
+      // A company or a heading stands over "Cook | Copper Pot" too, and there the row has all it needs.
+      const at = /\s(?:at|@)\s/.test(lines[join.at + 1]!.raw);
+      return titles && !endsLikeTitle(join.left) && !/^the\s/i.test(join.left) && (at || wordCount(join.left) === 1) ? [{ join, sure: false, proven: false }] : [];
+    });
+    const best = fitting.length > 1 ? fitting.filter(item => item.proven) : fitting;
+    if (best.length === 1) found.set(best[0]!.join.at, best[0]!.sure);
+  }
+  if (!found.size) return lines;
+  return lines.flatMap((line, i) => found.has(i - 1) ? [] : !found.has(i) ? [line] :
+    [{ ...line, last: lines[i + 1]!.last, raw: `${line.raw.trimEnd()} ${content(lines[i + 1]!.raw)}`, ...(found.get(i) ? {} : { unsure: true }) }]);
+}
+
+function isTitleAt(names: readonly string[], slot: number): boolean {
+  const name = names[slot] ?? "";
+  return endsLikeTitle(name) || Boolean(name) && !looksLikeOrganization(name) && names.some((other, i) => i !== slot && looksLikeOrganization(other));
+}
+
+/** Two parts of one name: neither is a place, a kind of work or a whole title or company by itself. */
+function canBeHalves(left: string, right: string): boolean {
+  const isPart = (text: string) => /^\p{Lu}/u.test(text) && /^[\p{L}\s'’&.-]+$/u.test(text) && !/[.]$/.test(text) && !isLocationLike(text) && !isRegionName(text) && !employmentTypeOf(text) && isNameLike(text + " ") && !classifySectionTitle(text);
+  return isPart(left) && isPart(right) && wordCount(left) <= 5 && wordCount(right) <= 4 && !hasRoleEnding(left) && !looksLikeOrganization(left);
 }
 
 /** "Pendulum House - Marfa, TX (01/2020" and "Larkin Bread Co, 2019 - 2022": an employer that shows as one. */

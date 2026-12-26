@@ -1,0 +1,25 @@
+Priya Natarajan
+Cincinnati, OH
+priya.natarajan@example.com | 513-555-0164
+
+Profile
+Tier 1 and Tier 2 desktop support technician who enjoys fixing stubborn printer, VPN, and laptop issues for non-technical staff.
+
+Work Experience
+March 2022 - Present  IT Support Specialist, Queen City Logistics (Cincinnati, OH)
+- Resolve 25 to 35 ServiceNow tickets a day covering Windows 11, Microsoft 365, Okta resets, and Zebra warehouse label printers
+- Image and ship replacement ThinkPads for remote dispatchers using Intune Autopilot
+- Wrote 14 one-page troubleshooting guides that cut repeat VPN calls
+
+08/2020 to 02/2022  Help Desk Technician, TriState Managed IT (Blue Ash, OH)
+- Handled phone and email queue for 19 small-business clients including dental offices and law firms
+- Set up new user accounts in Active Directory and migrated mailboxes to Exchange Online
+
+What I'm good at
+Windows 10/11, Active Directory, Microsoft 365, Intune, ServiceNow, PowerShell basics, Zebra thermal printers, calm phone support
+
+Education
+Cincinnati State Technical and Community College — AAS, Computer Support & Administration, 2020
+
+Languages
+English, Tamil

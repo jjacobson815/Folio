@@ -1,0 +1,25 @@
+Sonia Patel
+Westerville, OH | sonia.patel@example.com | 614-555-0124
+
+Summary
+QA automation engineer with five years writing Cypress, Playwright, and Postman regression suites for healthcare and fintech web apps.
+
+Experience
+QA Automation Engineer for Cardinal Health Digital, 7000 Cardinal Pl, Dublin, OH
+04/2022 to Present
+- Built and maintain 240 Playwright tests running in GitHub Actions that cut manual release
+  regression time from two days to 45 minutes
+- Verify REST API contracts in Postman and log reproducible bug tickets in Jira
+
+Manual QA Tester for MidOhio Credit Union, 450 Polaris Pkwy, Westerville, OH
+2020-2022
+- Tested mobile check deposit and bill-pay releases across iOS and Android devices
+
+Volunteer
+Tech workshop volunteer — Girls Who Code Columbus chapter (2022-Present)
+
+Education
+Wright State University — B.S. in Information Technology, 2020
+
+Skills
+Playwright, Cypress, TypeScript, Postman, SQL, Jira, GitHub Actions, Accessibility testing

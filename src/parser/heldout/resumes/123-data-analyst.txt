@@ -1,0 +1,20 @@
+Hannah Cho
+Cincinnati, OH | hannah.cho@example.com | 513-555-0159
+
+Summary
+Operations data analyst skilled in SQL, Python, and Power BI for retail supply-chain and inventory forecasting.
+
+Experience
+Data Analyst	Midwest Grocery Analytics	Cincinnati, OH	07/2022 to Present
+- Built Power BI shrink and out-of-stock dashboards across 95 stores using PostgreSQL views and
+  scheduled Python refresh scripts
+- Partnered with regional buyers to cut perishable over-ordering by 11% in Q3
+
+Junior Business Analyst	Tri-State Packaging Group	Mason, OH	2020-2022
+- Automated weekly freight-cost variance reports in Excel Power Query and SQL Server
+
+Education
+Miami University — B.S. in Analytics, 2020
+
+Skills
+SQL, PostgreSQL, Python (pandas), Power BI, Excel Power Query, Tableau, Git

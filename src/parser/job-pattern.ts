@@ -1,5 +1,5 @@
 import { isEmployerLocationLike, isLocationLike, isRegionName } from "./contact";
-import { COMPANY_HINTS, employmentTypeOf, looksLikeOrganization, peelQualifier } from "./organizations";
+import { COMPANY_HINTS, companyScore, employmentTypeOf, looksLikeOrganization, peelQualifier } from "./organizations";
 import { hasRoleEnding, isWholeKnownRole, roleScore } from "./roles";
 import { wordCount } from "./text";
 
@@ -150,7 +150,7 @@ function splitFor(value: string): { pair: Pair; sure: boolean } | null {
   const organization = namesOrganization(employer) || !more.length && namesOrganization(rest);
   // "Advocate for Children, County Court": the comma divides title from employer.
   if (more.length && (!organization || more.some(namesOrganization))) return null;
-  if (!organization && !/^(?:the\s+)?[\p{Lu}\d]/u.test(employer)) return null;
+  if (!organization && !/^(?:the\s+)?[\p{Lu}\d]|^(?:various|several|different|many|private|local)\s/u.test(employer)) return null;
   const evidence = wordEvidence(title).title;
   return { pair: [title, rest], sure: organization && (wordCount(title) > 1 || evidence.shape + evidence.form > 0) };
 }
@@ -169,6 +169,11 @@ function splitList(value: string): Pair | null {
     else pieces.push(piece);
   }
   return pieces.length === 2 && pieces[0] && pieces[1] ? [pieces[0], pieces[1]] : null;
+}
+
+/** Whether a header line without its dates is one "title for employer" or "title at employer" phrase. */
+export function isJobPhrase(value: string): boolean {
+  return Boolean(splitAt(value) ?? splitFor(value));
 }
 
 /** `lines` holds each header line's divider-separated parts, with dates and links already removed. */
@@ -396,6 +401,10 @@ function decideGroup(jobs: readonly { header: HeaderSlots; current: JobHeader["c
       const blank = !current.role || !current.company;
       return { arrangement: blank && best.margin >= LEAN_MARGIN ? arrange(header, best.title, best.employer) : null, unsure: true };
     }
+    // With no word of either kind to go by, the reading was only the default order.
+    if (best.margin >= LEAN_MARGIN && header.slots.length === 2 && !roleScore(current.role) && !companyScore(current.company)) {
+      return title === best.title ? { arrangement: null, unsure: true } : { arrangement: arrange(header, best.title, best.employer), unsure: true };
+    }
     const swapMargin = Math.max(scores[title]!.group - scores[employer]!.group, lean(title, employer));
     return { arrangement: null, unsure: swapMargin < CLEAR_MARGIN };
   });
@@ -407,11 +416,15 @@ export function decideJobPatterns(jobs: readonly JobHeader[]): JobPatternDecisio
   // When the other jobs all say "title at employer" or "title for employer", an unsettled one most likely does too.
   const phrases = jobs.filter(({ header }) => header?.slots[1]?.separator === "at").length;
   const open = jobs.filter(({ header }) => header?.maybe).length;
-  const alike = open > 0 && phrases >= open && phrases + open === jobs.length;
+  // Several jobs that all read "X for Y", with nothing else that could be the employer, settle one another too.
+  const alike = open > 0 && phrases + open === jobs.length && (phrases >= open || jobs.length > 1);
   const groups = new Map<string, number[]>();
   jobs.forEach(({ header }, index) => {
     if (header?.maybe) {
-      decisions[index] = { arrangement: alike ? arrange(header.maybe, 0, 1) : null, unsure: true };
+      const { title } = wordEvidence(header.maybe.slots[0]!.value);
+      // Alone, "Door greeter for Moonbeam" still names who did the work, which "Habitat for Humanity" does not.
+      const worker = !jobs[index]!.current.role && title.shape + title.form > 0;
+      decisions[index] = { arrangement: alike || worker ? arrange(header.maybe, 0, 1) : null, unsure: true };
       return;
     }
     // One part has nothing to choose between; five or more is not a header this can read.

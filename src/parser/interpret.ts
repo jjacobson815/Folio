@@ -1,11 +1,12 @@
 import { isCityState, isEmployerLocationLike, isLocationLike, isPlaceBelowStreet, isStreetAddress, peelStreetAddress, US_STATE_NAMES } from "./contact";
 import { columnText as datedColumns, findDateRange, removeDateText, splitNoDatesNote, wholePeriod, type DateMatch } from "./dates";
-import { datedRoleColumn, describesWork, explodeBulletEntries, groupEntries, isProse, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
+import { datedColumn, datedRoleColumn, describesWork, explodeBulletEntries, groupEntries, isProse, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
+import { isProviderAndCourse } from "./headings";
 import { isLanguageLevel, languagePieces, namesSpokenLanguage, spokenLanguageIn, splitLeadingLevel } from "./languages";
 import { decideJobPatterns, isJobPhrase, readHeaderSlots, type JobHeader } from "./job-pattern";
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, type SourceLine } from "./lines";
 import { COMPANY_HINTS, companyScore, employmentTypeOf, looksLikeOrganization, peelQualifier, splitParts } from "./organizations";
-import { hasRoleEnding, isWholeKnownRole, roleScore } from "./roles";
+import { endsLikeTitle, hasRoleEnding, isWholeKnownRole, roleScore } from "./roles";
 import type { RawSection } from "./segment";
 import { isPortfolioExtraSectionTitle } from "./sections";
 import { canonicalizeSkill, detectTechnologies, groupByCategory, lookupTech, techRatio } from "./taxonomy";
@@ -378,14 +379,25 @@ function dropRepeatedTitle(lines: string[][]): void {
   }
 }
 
-function readHeaderOnly(entry: RawEntry): { reading: JobReading; parts: string[][] } {
+/** "Snowmaker (moved up to Slope Lead)": what became of the job, which is no part of its title. "(Night Shift)" is. */
+export const MOVE_NOTE = /\s*\(((?:later\s+|since\s+)?(?:moved\s+(?:up|over|on)|promoted|advanced|transferred)\b[^()]*)\)/i;
+
+/** `notes` are remarks taken out of the header, which the job keeps as text. */
+function readHeaderOnly(entry: RawEntry): { reading: JobReading; parts: string[][]; notes: string[] } {
   const labels = labelledFields(entry.header);
   const extracted = extractPeriod(labels?.header ?? entry.header, true);
+  const notes: string[] = [];
+  extracted.texts = extracted.texts.map(text => {
+    const note = MOVE_NOTE.exec(text);
+    if (note) notes.push(note[1]!);
+    return note ? text.replace(note[0], "") : text;
+  }).filter(text => text.trim());
   // "Bixby Packing: Trimmer" on a line of its own; "Project Manager: Payments" is one title.
   const colon = extracted.texts.length === 1 ? /^([^:|]{2,60}):\s+([^:|]+)$/.exec(extracted.texts[0]!) : null;
   const parts = colon && !roleScore(colon[1]!) && !/\s[-–—]\s/.test(colon[0]) ? [colon.slice(1).map(trimDecorations)] : extracted.texts.map(headerParts);
   dropRepeatedTitle(parts);
-  return { reading: readJobHeader(entry, extracted.period && wholePeriod(extracted.period), parts), parts };
+  const reading = readJobHeader(entry, extracted.period && wholePeriod(extracted.period), parts);
+  return { reading: { ...reading, unused: [...reading.unused, ...notes] }, parts, notes };
 }
 
 export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
@@ -610,7 +622,8 @@ export function interpretEducation(entry: RawEntry): Draft<Education> {
           candidates.push(qualification, columns[2]!);
         } else if (isDegree(part) || namesProgram(columns)) candidates.push(...columns);
         else candidates.push(part);
-      } else candidates.push(part);
+      } else if (isProviderAndCourse(part.split(/,\s+/))) candidates.push(...part.split(/,\s+/));
+      else candidates.push(part);
     }
   }
 
@@ -1004,6 +1017,23 @@ function inheritEmployer(entries: readonly RawEntry[]): Map<RawEntry, RawEntry> 
   return heirs;
 }
 
+/**
+ * "Marram Canvas Co -- Loft Foreman (Astoria, OR)   2022 - Present" and, straight below its text, "Sail Stitcher
+ * (Astoria, OR)   2019 - 2022": one name with the same place and its dates in the same column is a later title there.
+ */
+function inheritFromLine(entries: readonly RawEntry[]): void {
+  entries.forEach((entry, index) => {
+    const above = entries[index - 1], [line, more] = entry.header, owner = above?.header[0];
+    if (!above?.reading || !entry.reading || !line || more || !owner || above.header.length > 1 || !datedColumn(line) || !datedColumn(owner)) return;
+    const { role, company, location } = entry.reading, name = role || company;
+    const last = Math.max(...[...above.header, ...above.body, ...above.bullets].map(part => part.last ?? part.line));
+    if (role && company || !name || !location || location !== above.reading.location || !above.reading.role || !above.reading.company || line.line !== last + 1 || looksLikeOrganization(name)) return;
+    const indent = (part: EntryLine) => part.raw!.length - part.raw!.trimStart().length;
+    if (!endsLikeTitle(name) && indent(line) <= indent(owner)) return;
+    entry.reading = { ...entry.reading, role: name, company: above.reading.company };
+  });
+}
+
 export function interpretEntrySection(section: RawSection, mode: "experience" | "projects" | "education"): RawEntry[] {
   const inspectWorkHeader = mode === "experience" ? (entry: RawEntry) => {
     const { reading: job, parts } = readHeaderOnly(entry);
@@ -1057,6 +1087,7 @@ export function interpretEntrySection(section: RawSection, mode: "experience" | 
       } else owner = null;
     }
     applyJobPatterns(entries);
+    inheritFromLine(entries);
     // The first job's reading has set the address and place apart from the name they share.
     for (const [entry, { reading, header }] of heirs) {
       if (reading?.company && entry.reading && header[0]!.text.startsWith(reading.company)) entry.reading = { ...entry.reading, company: reading.company, location: entry.reading.location && !header[0]!.text.includes(entry.reading.location) ? entry.reading.location : reading.location };
@@ -1067,17 +1098,17 @@ export function interpretEntrySection(section: RawSection, mode: "experience" | 
 
 /** Reads the title/employer order from all of a section's jobs together. */
 function applyJobPatterns(entries: readonly RawEntry[]): void {
-  const jobs = entries.map((entry): JobHeader & { reading: JobReading } => {
-    const { reading, parts } = readHeaderOnly(entry);
+  const jobs = entries.map((entry): JobHeader & { reading: JobReading; notes: string[] } => {
+    const { reading, parts, notes } = readHeaderOnly(entry);
     // A shared employer heading already settles which part is which.
-    return { reading, current: reading, header: entry.groupedEmployer ? null : readHeaderSlots(parts) };
+    return { reading, notes, current: reading, header: entry.groupedEmployer ? null : readHeaderSlots(parts) };
   });
   decideJobPatterns(jobs).forEach(({ arrangement, unsure }, index) => {
     const entry = entries[index]!;
-    const { reading } = jobs[index]!;
+    const { reading, notes } = jobs[index]!;
     // Kept on the entry, so every later reader of this job sees the section's answer.
     entry.reading = arrangement
-      ? { ...reading, ...arrangement, location: arrangement.location ?? reading.location } : reading;
+      ? { ...reading, ...arrangement, unused: [...arrangement.unused, ...notes], location: arrangement.location ?? reading.location } : reading;
     if (unsure) entry.titleEmployerUnsure = true;
   });
 }

@@ -1,8 +1,8 @@
 import { parseResume } from "./index";
 import { isLoneDate, parseDateToken, wholePeriod } from "./dates";
 import { META_LINE_RE } from "./entries";
-import { interpretEntrySection, interpretExperience } from "./interpret";
-import { readLines, isContentLine, type SourceLine } from "./lines";
+import { interpretEntrySection, interpretExperience, MOVE_NOTE } from "./interpret";
+import { readLines, isContentLine, leavesJob, type SourceLine } from "./lines";
 import { omitReferenceLines } from "./references";
 import { segment } from "./segment";
 import { normalizeSource, smartCase } from "./text";
@@ -104,14 +104,18 @@ export function findJobEdits(source: string, result: ParseResult): JobEdit[] {
       const limit = nextBody ? nextBody.line - 1 : lastLine;
       const continues = (line: SourceLine | undefined) => line?.kind === "text" && (line.indent >= 2 || /^[a-z(&%$0-9]/.test(line.text));
       while (bulletLast < limit && continues(at(bulletLast + 1)[0])) bulletLast = lastOfNumber(bulletLast + 1);
-      const physical = lines.filter(line => line.number >= bulletFirst && line.number <= bulletLast! && line.aside !== "skill");
+      const physical = lines.filter(line => line.number >= bulletFirst && line.number <= bulletLast! && !leavesJob(line));
       const anchors = new Set(entry.bullets.map(b => b.line));
       if (physical.some(l => anchors.has(l.number) ? l.kind !== "bullet" :
         l.kind !== "blank" && !continues(l))) return [];
       if (entry.body.some(b => b.line >= bulletFirst && b.line <= bulletLast!)) return [];
     }
     const heading = first.kind === "heading" ? "#".repeat(first.level) + " " : "";
-    const asides = lines.filter(line => line.aside === "skill" && bulletFirst !== null && line.number > bulletFirst && line.number <= bulletLast!).map(line => line.number);
+    const own = bulletFirst === null ? [] : lines.filter(line => leavesJob(line) && line.number >= bulletFirst && line.number <= bulletLast!);
+    // Beside a bullet, on its own line of the text: the bullets can't be rewritten without it.
+    if (own.some(line => at(line.number).length > 1)) return [];
+    // A section goes back whole, below the single items, which would otherwise look like more of it.
+    const asides = own.toSorted((a, b) => Number(a.aside !== "skill") - Number(b.aside !== "skill")).map(line => line.number);
     return [{ index, fields: jobFields(job), firstLine, lastLine, headerLast, bulletFirst, bulletLast, heading, ...(asides.length ? { asides } : {}) }];
   });
 }
@@ -216,7 +220,9 @@ function rewrite(source: string, preference: FormatPreference, index: number, fi
   // round. Then write the same facts in a form that says which is which.
   let accepted: string | null = null;
   let refusal: JobEditResult | null = null;
-  for (const header of headerSpellings(requested, old.employmentType)) {
+  // "(promoted from Cashier)" is no part of the title, but it stays behind the new one.
+  const note = requested.role && MOVE_NOTE.exec(lineParts(source).slice(edit.firstLine - 1, edit.headerLast).join(""))?.[0].trim();
+  for (const header of headerSpellings(note ? { ...requested, role: `${requested.role} ${note}` } : requested, old.employmentType)) {
     const result = read(withHeader(header));
     if (!result.ok) refusal ??= result;
     else if (wantedUnsure === null || result.unsure === wantedUnsure) return { ok: true, source: result.source };

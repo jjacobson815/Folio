@@ -158,6 +158,9 @@ function tokenizeLines(rawLines: readonly RepairedLine[]): SourceLine[] {
   return lines;
 }
 
+/** A line from another column of the page, which the text around it does not know about. */
+export const leavesJob = (line: SourceLine): boolean => line.aside !== undefined && line.aside !== "name";
+
 export function isContentLine(line: SourceLine): boolean {
   return line.kind !== "blank" && line.kind !== "rule";
 }

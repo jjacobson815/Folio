@@ -123,32 +123,32 @@ export function computeStats(resume: Resume, now: Date = new Date()): ResumeStat
   };
 }
 
-/** Weighted checklist that powers the editor's "portfolio strength" meter and its suggestions. */
+/** Weighted checklist behind the editor's "Optional improvements" list. It says nothing about import accuracy. */
 export function computeCompleteness(resume: Resume): { score: number; checks: CompletenessCheck[] } {
   const { basics } = resume;
   const skillCount = resume.skills.reduce((total, group) => total + group.items.length, 0);
   const checks: CompletenessCheck[] = [
-    { id: "name", label: "Name", weight: 14, passed: Boolean(basics.name), hint: "Put your full name on the first line (or as a # heading)." },
-    { id: "headline", label: "Headline", weight: 10, passed: Boolean(basics.headline), hint: "Add a one-line headline under your name, e.g. “Senior Frontend Engineer”." },
+    { id: "name", label: "Name", weight: 14, passed: Boolean(basics.name), hint: "Put your full name on the first line." },
+    { id: "headline", label: "Headline", weight: 10, passed: Boolean(basics.headline), hint: "Add a one-line headline under your name, e.g. “Registered Nurse”." },
     {
       id: "contact",
       label: "Contact",
       weight: 12,
       passed: Boolean(basics.contact.email || basics.contact.profiles.length),
-      hint: "Add an email or a LinkedIn/GitHub link so visitors can reach you.",
+      hint: "Add an email or a profile link so visitors can reach you.",
     },
-    { id: "summary", label: "Summary", weight: 10, passed: basics.summary.length > 0, hint: "Add a short “Summary” or “About” section — it becomes your hero pitch." },
-    { id: "experience", label: "Experience", weight: 18, passed: resume.experience.length > 0, hint: "Add an “Experience” section with your roles and dates." },
+    { id: "summary", label: "Summary", weight: 10, passed: basics.summary.length > 0, hint: "Add a short “Summary” or “About” section." },
+    { id: "experience", label: "Experience", weight: 18, passed: resume.experience.length > 0, hint: "Add an “Experience” section with your jobs and dates." },
     {
       id: "impact",
-      label: "Impact bullets",
+      label: "Job details",
       weight: 10,
       passed: resume.experience.some((entry) => entry.highlights.length >= 2),
-      hint: "Give each role two or more bullet points describing measurable outcomes.",
+      hint: "Add two or more bullet points to a job, saying what you did there.",
     },
-    { id: "projects", label: "Projects", weight: 12, passed: resume.projects.length > 0, hint: "Add a “Projects” section — showcased work converts better than a job list." },
-    { id: "skills", label: "Skills", weight: 9, passed: skillCount >= 5, hint: "List at least five skills, ideally grouped (“Frontend: React, Next.js”)." },
-    { id: "education", label: "Education", weight: 5, passed: resume.education.length > 0, hint: "Add education, a bootcamp or relevant training." },
+    { id: "projects", label: "Projects", weight: 12, passed: resume.projects.length > 0, hint: "If you have work to show, add a “Projects” section." },
+    { id: "skills", label: "Skills", weight: 9, passed: skillCount >= 5, hint: "List at least five skills. You can group them, e.g. “Kitchen: food safety, inventory”." },
+    { id: "education", label: "Education", weight: 5, passed: resume.education.length > 0, hint: "Add a school, course or training." },
   ];
   const total = checks.reduce((sum, check) => sum + check.weight, 0);
   const earned = checks.filter((check) => check.passed).reduce((sum, check) => sum + check.weight, 0);

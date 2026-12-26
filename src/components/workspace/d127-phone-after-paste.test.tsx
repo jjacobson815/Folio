@@ -89,7 +89,7 @@ describe("D127 after pasting on a phone", () => {
     const html = renderToStaticMarkup(<EditorHarness source={quinn} result={old} pending="reading" nameIsStale />);
     expect(html).toContain("Reading your résumé…");
     expect(html).toContain("Quinn Example");
-    for (const stale of ["Maya", "Waiting for input", "No résumé yet", "Parsed as", "1 role", `${old.completeness.score}%`, "Plain text</span>"]) expect(html).not.toContain(stale);
+    for (const stale of ["Maya", "Waiting for input", "No résumé yet", "Parsed as", "1 role", "optional improvement", "Nothing to improve", "Plain text</span>"]) expect(html).not.toContain(stale);
 
     const preview = (pending: "reading" | "cleared" | null) => renderToStaticMarkup(<TooltipProvider><PreviewPanel result={old} isStale pending={pending} /></TooltipProvider>);
     expect(preview(null)).toContain("Maya Okafor");

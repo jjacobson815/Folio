@@ -21,31 +21,6 @@ const LEVEL_STYLES: Record<Diagnostic["level"], { icon: typeof Info; className: 
   info: { icon: Info, className: "text-muted-foreground" },
 };
 
-function StrengthRing({ score }: { score: number }) {
-  const radius = 7;
-  const circumference = 2 * Math.PI * radius;
-  const tone = score >= 80 ? "text-success" : score >= 50 ? "text-warning" : "text-destructive";
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <svg viewBox="0 0 18 18" className="size-4 -rotate-90" aria-hidden="true">
-        <circle cx="9" cy="9" r={radius} fill="none" strokeWidth="2.5" className="stroke-border" />
-        <circle
-          cx="9"
-          cy="9"
-          r={radius}
-          fill="none"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - score / 100)}
-          className={cn("stroke-current transition-[stroke-dashoffset] duration-700 ease-out-expo", tone)}
-        />
-      </svg>
-      <span className="tabular-nums">{score}%</span>
-    </span>
-  );
-}
-
 /** Retain the replacement snapshot until explicitly resolved, but never silently replace newer work. */
 function UndoBanner() {
   const undo = usePortfolioStore((state) => state.undo);
@@ -159,7 +134,9 @@ export function StatusBar({ result, pending = null, importState, importReview, o
         ) : null}
         <span className="ml-auto flex shrink-0 items-center gap-2 text-muted-foreground">
           {problems.length ? <span className="tabular-nums">{plural(problems.length, "issue")}</span> : null}
-          {blank ? null : <StrengthRing score={result.completeness.score} />}
+          {blank ? null : suggestions.length ? (
+            <span className="tabular-nums">{plural(suggestions.length, "optional improvement")}</span>
+          ) : problems.length ? null : <span>Nothing to improve</span>}
           <svg viewBox="0 0 12 12" aria-hidden="true" className={cn("size-3 transition-transform duration-300", open && "rotate-180")}>
             <path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -211,14 +188,13 @@ export function StatusBar({ result, pending = null, importState, importReview, o
             </section>
             {suggestions.length ? (
               <section>
-                <h3 className="mb-2 font-semibold text-muted-foreground">Boost your portfolio</h3>
+                <h3 className="mb-2 font-semibold text-muted-foreground">Optional improvements</h3>
                 <ul className="space-y-1">
                   {suggestions.map((check) => (
                     <li key={check.id} className="flex items-start gap-2 px-2 py-1 leading-relaxed">
-                      <Lightbulb aria-hidden="true" className="mt-px size-3.5 shrink-0 text-warning" />
+                      <Lightbulb aria-hidden="true" className="mt-px size-3.5 shrink-0 text-muted-foreground" />
                       <span>
                         <span className="font-medium">{check.label}:</span> {check.hint}
-                        <span className="text-muted-foreground"> (+{check.weight}%)</span>
                       </span>
                     </li>
                   ))}

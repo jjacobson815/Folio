@@ -301,23 +301,44 @@ export function rangeDuration(range: DateRange | null, now: Date = new Date()): 
   return interval ? formatDuration(interval[1] - interval[0]) : "";
 }
 
-/** Total months covered by a set of ranges, merging overlaps so concurrent roles are not double counted. */
+function isYearOnly(value: DateValue): boolean {
+  return !value.isPresent && value.year !== null && value.month === null && !/^Q[1-4]\s/i.test(value.raw);
+}
+
+/**
+ * The fewest months a set of ranges can cover, merging overlaps so concurrent roles are not double counted.
+ * A year-only start counts from the end of that year and a year-only end from its beginning. Ranges that can
+ * meet within a shared year ("2010 – 2014", "2014 – 2018") are one unbroken stretch, so only its outer edges
+ * are narrowed. After a year-only start, the unfinished current month is not counted either: "2025 – Present"
+ * may have begun on 31 December. Dates that state a month are used as written.
+ */
 export function totalMonths(ranges: ReadonlyArray<DateRange | null>, now: Date = new Date()): number {
-  const intervals = ranges
-    .map((range) => rangeToInterval(range, now))
-    .filter((interval): interval is [number, number] => interval !== null)
-    .sort((a, b) => a[0] - b[0]);
+  const periods = ranges
+    .flatMap((range) => {
+      const widest = rangeToInterval(range, now);
+      if (!range?.start || !widest) return [];
+      const end = range.end ?? range.start;
+      const vagueStart = isYearOnly(range.start);
+      return [{
+        widest,
+        latestStart: widest[0] + (vagueStart ? 12 : 0),
+        earliestEnd: widest[1] - (isYearOnly(end) ? 12 : vagueStart && end.isPresent ? 1 : 0),
+      }];
+    })
+    .sort((a, b) => a.widest[0] - b.widest[0]);
   let total = 0;
-  let current: [number, number] | null = null;
-  for (const interval of intervals) {
-    if (!current || interval[0] > current[1]) {
-      if (current) total += current[1] - current[0];
-      current = [interval[0], interval[1]];
+  let current: { reach: number; start: number; end: number } | null = null;
+  for (const { widest, latestStart, earliestEnd } of periods) {
+    if (!current || widest[0] >= current.reach) {
+      if (current) total += Math.max(0, current.end - current.start);
+      current = { reach: widest[1], start: latestStart, end: earliestEnd };
     } else {
-      current[1] = Math.max(current[1], interval[1]);
+      current.reach = Math.max(current.reach, widest[1]);
+      current.start = Math.min(current.start, latestStart);
+      current.end = Math.max(current.end, earliestEnd);
     }
   }
-  if (current) total += current[1] - current[0];
+  if (current) total += Math.max(0, current.end - current.start);
   return total;
 }
 

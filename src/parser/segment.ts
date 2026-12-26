@@ -1,7 +1,9 @@
 import { findDateRange, hasDateRange, hasAnyDate } from "./dates";
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, syntheticLine, type SourceLine } from "./lines";
 import { classifySectionTitle, ENTRY_SECTIONS, isBilingualSectionTitle, isPublicationSectionTitle, isShortCustomSectionTitle, isPortfolioExtraSectionTitle, type SectionKind, type SectionMatch } from "./sections";
+import { listsSpokenLanguages } from "./languages";
 import { inferHeading, isLicenseTitle } from "./headings";
+import { isDegree, looksLikeInstitution } from "./interpret";
 import { headsEntry, recoverPreamble } from "./preamble";
 import { smartCase, wordCount } from "./text";
 import { roleScore } from "./roles";
@@ -91,6 +93,11 @@ export function segment(lines: readonly SourceLine[]): Outline {
     });
   };
 
+  /** "TRAINING" can head schooling or a list of cards and courses; its content decides. */
+  const trainingOrTitle = (match: SectionMatch | null, index: number, before: SourceLine | null, separated: boolean): SectionMatch | null =>
+    match?.kind === "education" && match.strength === "weak" && isLicenseTitle(lines[index]!.text) && unlistedHeading(index, before, separated) === "certifications"
+      ? { kind: "certifications", strength: "weak" } : match;
+
   let previous: SourceLine | null = null;
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index]!;
@@ -128,7 +135,7 @@ export function segment(lines: readonly SourceLine[]): Outline {
         open("other", line.text, line, line.level);
         continue;
       }
-      const match = classifySectionTitle(line.text, { allowKeywords: !deeper });
+      const match = trainingOrTitle(classifySectionTitle(line.text, { allowKeywords: !deeper }), index, before, separated);
       if (match && !deeper && !(active && match.kind === active.kind && match.strength === "weak")) {
         open(match.kind, line.text, line, line.level);
         continue;
@@ -175,7 +182,7 @@ export function segment(lines: readonly SourceLine[]): Outline {
       }
       const headingLike = line.style !== null || (wordCount(line.text) <= 6 && !/[.,;]$/.test(line.text));
       if (headingLike) {
-        const exact = classifySectionTitle(line.text);
+        const exact = trainingOrTitle(classifySectionTitle(line.text), index, before, separated);
         const keyword = !exact && line.style !== null ? classifySectionTitle(line.text, { allowKeywords: true }) : null;
         const headingText = line.text.replace(/[:\s]+$/, "").trim();
         const wholeHeading = /^(?:(?:clinical|driving|teaching|military & civilian|relevant industry|professional|related|additional|technical|selected)\s+experience|(?:education|training)\s+(?:&|and)\s+(?:education|training|qualifications|licensure|licenses|certifications))$/i.test(headingText);
@@ -209,7 +216,7 @@ export function segment(lines: readonly SourceLine[]): Outline {
           open(match.kind, line.text, line, null);
           continue;
         }
-        const unlisted = !acceptable && !isPortfolioExtraSectionTitle(line.text) ? unlistedHeading(index, before, separated) : null;
+        const unlisted = match?.strength !== "strong" && !isPortfolioExtraSectionTitle(line.text) ? unlistedHeading(index, before, separated) : null;
         if (unlisted) {
           open(unlisted, line.text, line, null);
           continue;
@@ -255,8 +262,11 @@ export function segment(lines: readonly SourceLine[]): Outline {
       const inline = INLINE_SECTION_RE.exec(line.text);
       if (inline && line.kind === "text" && !line.links.some((link) => (inline[1] ?? "").includes(link.label))) {
         const label = inline[1] ?? "";
-        const match = classifySectionTitle(label) ??
-          (active && ENTRY_SECTIONS.has(active.kind) && isLicenseTitle(label) ? { kind: "certifications" as const, strength: "weak" as const } : null);
+        const known = classifySectionTitle(label);
+        const credentials = isLicenseTitle(label) && !(known?.kind === "education" && (isDegree(inline[2] ?? "") || looksLikeInstitution(inline[2] ?? "")));
+        const match = known && !(credentials && known.kind === "education") ? known :
+          (active && (ENTRY_SECTIONS.has(active.kind) || active.kind === "languages") && credentials ? { kind: "certifications" as const, strength: "weak" as const } : known);
+        const spoken = match?.kind === "languages" && active?.kind !== "languages" && listsSpokenLanguages([inline[2] ?? ""]);
         // Inside entries, "Stack: …" / "Achievements: …" are entry labels; only a blank-line-separated, strong,
         // non-skills alias ("Education: …") breaks out. Inside Skills, weak labels ("Languages:", "Tools:") stay put.
         const blocked =
@@ -267,7 +277,7 @@ export function segment(lines: readonly SourceLine[]): Outline {
         // A separate "Skills: …" or "Licenses: …" line after the last entry is a section of its own. Above
         // another entry, or directly under a job, it describes that job.
         const ownSection = !!match && active !== null && ENTRY_SECTIONS.has(active.kind) &&
-          (match.kind === "skills" && match.strength === "strong" || match.kind === "certifications" && isLicenseTitle(label)) &&
+          (match.kind === "skills" && match.strength === "strong" || spoken || match.kind === "certifications" && isLicenseTitle(label)) &&
           (separated || active.kind === "education") && !entryFollows(lines, index);
         const allowed = match && (ownSection || !blocked) && (ownSection || match.strength === "strong" || active === null || active.kind !== "summary");
         if (match && allowed) {

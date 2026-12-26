@@ -1,6 +1,7 @@
 import { isEmployerLocationLike, isLocationLike, US_STATE_NAMES } from "./contact";
 import { findDateRange, removeDateText, type DateMatch } from "./dates";
 import { datedRoleColumn, explodeBulletEntries, groupEntries, isProse, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
+import { isLanguageLevel, namesSpokenLanguage, splitJoinedLanguages, splitLeadingLevel } from "./languages";
 import { decideJobPatterns, readHeaderSlots, type JobHeader } from "./job-pattern";
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, type SourceLine } from "./lines";
 import { COMPANY_HINTS, companyScore, employmentTypeOf, looksLikeOrganization, peelQualifier, splitParts } from "./organizations";
@@ -584,6 +585,9 @@ export function interpretEducation(entry: RawEntry): Draft<Education> {
   return { institution: trimDecorations(institution), degree, field, location, period, score, details };
 }
 
+/** "expires 2027" and "renewed 03/2021" say what their date means, so they stay with the credential's name. */
+const CERT_STATUS_RE = /[\s,;(–-]*\b((?:expir(?:es|ed|ing|ation)|exp\.?|renew(?:ed|s|al)|issued|valid|good|current)(?:\s+(?:in|on|through|thru|until|till|to|date))?:?\s+(?:[a-z]{3,9}\.?\s+)?(?:\d{1,2}[/-])*(?:19|20)\d{2})\b\)?/gi;
+
 const ISSUER_HINTS: ReadonlyArray<[RegExp, string]> = [
   [/\b(aws|amazon)\b/i, "Amazon Web Services"],
   [/\b(google|gcp)\b/i, "Google Cloud"],
@@ -652,13 +656,16 @@ export function interpretCertifications(section: RawSection): Array<Draft<Certif
       return [item];
     })
     .map((item) => {
-      const found = findDateRange(item.text);
-      const text = trimDecorations(found ? removeDateText(item.text, found) : item.text);
+      const statuses = [...item.text.matchAll(CERT_STATUS_RE)].map(match => match[1]!);
+      const plain = statuses.length ? trimDecorations(item.text.replace(CERT_STATUS_RE, "")) : item.text;
+      const written = findDateRange(plain);
+      const found = written ?? findDateRange(statuses.find(status => /^(?:issued|renewed)/i.test(status)) ?? "");
+      const text = trimDecorations(written ? removeDateText(plain, written) : plain);
       const { name, issuer } = splitNameIssuer(removeLinkText(text, item.links) || text, item.fromPipeList);
       const inferred = issuer ?? ISSUER_HINTS.find(([pattern]) => pattern.test(name))?.[1] ?? null;
       const link = item.links[0];
       return {
-        name: trimDecorations(name),
+        name: [trimDecorations(name), ...statuses].join(", "),
         issuer: inferred,
         date: found ? (found.range.end ?? found.range.start) : null,
         url: link ? normalizeUrl(link.url) : null,
@@ -702,7 +709,19 @@ export function interpretAwards(section: RawSection): Array<Draft<Award>> {
 export function interpretLanguages(section: RawSection): Array<Draft<SpokenLanguage>> {
   const results: Array<Draft<SpokenLanguage>> = [];
   for (const item of sectionItems(section.lines)) {
-    for (const piece of splitList(item.text)) {
+    const before = results.length;
+    for (const piece of splitList(item.text).flatMap(splitJoinedLanguages)) {
+      const leading = splitLeadingLevel(piece);
+      if (leading) {
+        results.push({ language: trimDecorations(leading.language), fluency: leading.fluency });
+        continue;
+      }
+      // "Polish, fluent"
+      const last = results.length > before ? results.at(-1) : undefined;
+      if (last && !namesSpokenLanguage(piece) && (isLanguageLevel(piece) || last.fluency && namesSpokenLanguage(last.language))) {
+        last.fluency = last.fluency ? `${last.fluency}, ${piece}` : piece;
+        continue;
+      }
       const match = /^(.+?)\s*(?:\(([^)]+)\)|[:\-–—]\s*(.+))$/.exec(piece);
       const language = trimDecorations(match ? (match[1] ?? piece) : piece);
       const fluency = match ? trimDecorations(match[2] ?? match[3] ?? "") || null : null;

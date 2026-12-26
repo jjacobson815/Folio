@@ -2,12 +2,14 @@ import { EMAIL_RE, findPhone, isEmployerLocationLike, isLocationLike } from "./c
 import { findDateRange, hasAnyDate, hasDateRange, removeDateText } from "./dates";
 import { isProse } from "./entries";
 import { isDegree, looksLikeInstitution } from "./interpret";
+import { listsSpokenLanguages } from "./languages";
 import { isContentLine, isDecoratedCredentialCode, isKnownShortCredentialCode, isShortCredentialCode, type SourceLine } from "./lines";
 import { roleScore } from "./roles";
 import {
   classifySectionTitle, fuzzySectionTitle, isPortfolioExtraSectionTitle, isPublicationSectionTitle, normalizeHeading,
   type KnownSectionKind, type SectionKind,
 } from "./sections";
+import { techRatio } from "./taxonomy";
 import { splitList, stripInlineMarkdown, wordCount } from "./text";
 
 /**
@@ -17,13 +19,16 @@ import { splitList, stripInlineMarkdown, wordCount } from "./text";
  * How much content is needed depends on what the title itself says; see `titleEvidence`.
  */
 
-type Cue = "experience" | "education" | "skills" | "certifications" | "personal";
+type Cue = "experience" | "education" | "training" | "skills" | "certifications" | "languages" | "personal";
 
 /** Everyday words that say what a section holds. Matched against whole words, so keep them general. */
 const CUES: ReadonlyArray<[RegExp, Exclude<Cue, "personal">]> = [
   [/^(?:skills?|abilities|strengths|good|can|know|knowledge|talents)$/, "skills"],
-  [/^(?:school|schooling|schools|education|educational|training|studies|studied|classes|learned)$/, "education"],
-  [/^(?:licen[cs]es?|licen[cs]ed|certificates?|certs?|certifications?|certified|endorsements?)$/, "certifications"],
+  [/^(?:school|schooling|schools|education|educational|studies|studied|learned)$/, "education"],
+  // Schooling or credentials: the content decides.
+  [/^(?:trainings?|courses?|coursework|classes|workshops)$/, "training"],
+  [/^(?:licen[cs]es?|licen[cs]ed|certificates?|certs?|certifications?|certified|endorsements?|credentials?|permits?|tickets?|cards|clearances?|registrations?)$/, "certifications"],
+  [/^languages?$/, "languages"],
   [/^(?:work|works|worked|working|jobs?|employment|employed|employers?|experiences?|career|positions|roles)$/, "experience"],
 ];
 /** Free-time and unpaid sections: kept as written, never counted as paid work. */
@@ -34,8 +39,12 @@ const FILLER = new Set((
   "a an the and & of in on at to for with from by or so far now is are was am been be do did does done have has had held could " +
   "what where when which who how all other others some more most years over up as well after before since until time " +
   "past previous prior recent current earlier latest last former paid related relevant additional selected key main special general " +
-  "professional personal practical places place things thing stuff history background record list summary went got get gone done like love enjoy attended"
+  "professional personal practical places place things thing stuff history background record list summary went got get gone done like love enjoy attended " +
+  "safety spoken speak"
 ).split(" "));
+
+/** Plurals that only ever name papers a person holds. */
+const WRITTEN_CREDENTIALS = /^(?:licen[cs]es|certificates|certifications|certs|permits|endorsements|credentials)$/;
 
 interface TitleEvidence {
   fuzzy: KnownSectionKind | null;
@@ -43,6 +52,8 @@ interface TitleEvidence {
   firstPerson: boolean;
   /** Only filler and cue words. */
   pure: boolean;
+  /** "Licenses and insurance", "Food safety permits": names written credentials beside anything short. */
+  half: boolean;
 }
 
 function titleEvidence(text: string): TitleEvidence {
@@ -50,9 +61,16 @@ function titleEvidence(text: string): TitleEvidence {
   const cueOf = (word: string): Cue | null => PERSONAL.test(word) ? "personal" : CUES.find(([pattern]) => pattern.test(word))?.[1] ?? null;
   const cues = words.map(cueOf);
   const firstPerson = words.some(word => FIRST_PERSON.test(word));
+  const halves = normalizeHeading(text).split(/\s+&\s+|\s*\/\s*/);
+  const own = cues.filter((cue): cue is Cue => cue !== null);
+  // "Training and certificates" lists credentials, and so does "Work permits": the last word is what is listed.
+  const credentials = own.includes("certifications") &&
+    (own.every(cue => cue === "certifications" || cue === "training") || halves.length === 1 && cues.at(-1) === "certifications");
   return {
     fuzzy: fuzzySectionTitle(text),
-    cue: cues.includes("personal") ? "personal" : cues.find(Boolean) ?? null,
+    cue: own.includes("personal") ? "personal" : credentials ? "certifications" : own[0] ?? null,
+    half: halves.length === 2 && halves.every(half => half && wordCount(half) <= 2) && halves.some(half => WRITTEN_CREDENTIALS.test(half)) ||
+      halves.length === 1 && words.length <= 4 && WRITTEN_CREDENTIALS.test(words.at(-1) ?? ""),
     firstPerson,
     pure: words.length > 0 && words.every((word, i) => cues[i] !== null || FILLER.has(word) || FIRST_PERSON.test(word)),
   };
@@ -64,10 +82,10 @@ export function saysItsKind(text: string): boolean {
   return fuzzy !== null || cue !== null && pure;
 }
 
-/** "License" or "My licenses", but not "Licensed Electrician". */
+/** "License", "My licenses" or "Training", but not "Licensed Electrician". */
 export function isLicenseTitle(text: string): boolean {
   const { cue, pure } = titleEvidence(text);
-  return cue === "certifications" && pure;
+  return (cue === "certifications" || cue === "training") && pure;
 }
 
 /** Short, undated, unpunctuated and not contact data. Whether it stands alone is the caller's question. */
@@ -191,6 +209,39 @@ function listItems(block: Block): string[] | null {
   return items.length ? items : null;
 }
 
+/** A line that states a credential rather than an achievement: no sentence, not a job. */
+const isCredentialLine = (line: SourceLine) => !isProse(line.text) && !/^\p{L}+ed\s/u.test(line.text);
+
+/** Licences, training and languages: short lists whose title is only believed when the content agrees. */
+function ownListKind(
+  lines: readonly SourceLine[], index: number, context: { active: SectionKind | null; separated: boolean; previous: SourceLine | null },
+  cue: Cue | null, half: boolean,
+): SectionKind | null {
+  const { active, separated } = context;
+  const line = lines[index]!;
+  const inEntries = active === "experience" || active === "education" || active === "projects";
+  const block = readBlock(lines, index);
+  if (!block.lines.length) return null;
+  if (cue === "languages") {
+    if (active === "languages") return null;
+    const texts = block.lines.map(item => item.text);
+    if (listsSpokenLanguages(texts)) return "languages";
+    // Programming languages are sorted out later; inside Skills this is a category label.
+    const items = listItems(block);
+    return items && active !== "skills" && separated && techRatio(items) >= 0.5 ? "languages" : null;
+  }
+  if (active === "certifications" || active === null && !separated && line.style === null) return null;
+  // A job below it means the line was a job's own first line ("Permits" at a town hall).
+  if (block.first?.role && block.first.parts.length >= 2) return null;
+  if (block.dated && (roleScore(block.lines[0]!.text) > 0 || block.lines.some(item => item.kind === "bullet") && block.lines[0]!.kind !== "bullet")) return null;
+  if (half && cue !== "certifications") return separated && !block.dated ? "certifications" : null;
+  const credentials = block.lines.every(isCredentialLine);
+  if (!separated && inEntries && !(credentials && (!block.dated || active === "education"))) return null;
+  if (cue === "certifications") return "certifications";
+  const school = schoolEvidence(block);
+  return credentials && !school.institution && !school.degree ? "certifications" : null;
+}
+
 /** Whether an unlisted title is a section heading, and of which kind. Null when unsure. */
 export function inferHeading(
   lines: readonly SourceLine[],
@@ -200,9 +251,11 @@ export function inferHeading(
   const line = lines[index]!;
   if (!hasHeadingShape(line)) return null;
   const { active } = context;
-  const { fuzzy, cue, pure, firstPerson } = titleEvidence(line.text);
+  const { fuzzy, cue, pure, half, firstPerson } = titleEvidence(line.text);
   const styled = line.kind === "heading" || line.style !== null;
   const afterContact = active === null && !!context.previous && (EMAIL_RE.test(context.previous.text) || findPhone(context.previous.text) !== null);
+  const own = (cue === "certifications" || cue === "training" || cue === "languages") && pure || half ? ownListKind(lines, index, context, cue, half) : null;
+  if (own) return own;
   const standsAlone = context.separated || styled || afterContact;
   // A misspelled title directly below the previous list still counts, given matching content.
   if (!standsAlone && !(fuzzy && context.previous?.kind === "bullet")) return null;
@@ -241,11 +294,10 @@ export function inferHeading(
   const complete = !!first && first.parts.length >= 2 && first.role;
   if (cue === "experience" && first && !(school.degree && !first.role) &&
       (pure ? first.parts.length > 0 : complete && !titleRole && !looksLikeInstitution(line.text))) return "experience";
-  if (cue === "education" && !startsWithRole && (school.institution || school.degree) &&
+  if ((cue === "education" || cue === "training") && !startsWithRole && (school.institution || school.degree) &&
       (pure || active !== "education" && !titleRole && /\b(?:schooling|education|studies)\b/i.test(line.text))) return "education";
   if (cue === "skills" && !titleRole && items && active !== "skills" && (context.separated || !inEntries) &&
       (pure || !line.text.includes("/") && /\b(?:skills|abilities|strengths)\b/i.test(line.text))) return "skills";
-  if (cue === "certifications" && pure && !first && active !== "certifications" && (context.separated || !inEntries)) return "certifications";
 
   // Only typography or a first-person phrase: the content alone has to show the kind. An employer can head
   // several jobs and a style of writing can be an entry's own label, so stay out of matching entry sections.

@@ -11,6 +11,8 @@ export const FOLIO_EVENTS = {
   unlockOpened: "folio_unlock_opened",
   keyAccepted: "folio_key_accepted",
   fileDownloaded: "folio_file_downloaded",
+  copyMade: "folio_copy_made",
+  comparisonRun: "folio_comparison_run",
 } as const;
 
 type FunnelEvent = typeof FOLIO_EVENTS[keyof typeof FOLIO_EVENTS];

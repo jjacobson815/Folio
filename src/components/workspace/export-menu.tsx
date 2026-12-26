@@ -10,7 +10,7 @@ import { FOLIO_EVENTS, recordFolioEvent } from "@/lib/folio-funnel";
 import { LICENSE_STORAGE_KEY, verifyWebsiteLicense } from "@/lib/folio-license-client";
 import { savedLicenseChanged } from "@/lib/folio-saved-license";
 import { licenseFailureMessage, normalizedLicenseKey } from "@/lib/folio-license-contract";
-import { KEY_PASTE_HELP, WEBSITE_DOWNLOAD_DESCRIPTION, WEBSITE_SAVE_FAILED, WEBSITE_SAVE_REQUESTED, pastedLicenseKey, requestWebsiteSave, type PreparedWebsite } from "@/lib/folio-purchase-recovery";
+import { KEY_PASTE_HELP, WEBSITE_DOWNLOAD_DESCRIPTION, WEBSITE_FOLDER_FAILED, WEBSITE_FOLDER_LABEL, WEBSITE_FOLDER_NOTE, WEBSITE_FOLDER_REQUESTED, WEBSITE_SAVE_FAILED, WEBSITE_SAVE_REQUESTED, pastedLicenseKey, requestWebsiteFolderSave, requestWebsiteSave, type PreparedWebsite } from "@/lib/folio-purchase-recovery";
 import { PurchaseRecoveryHelp, PurchaseSupport } from "./folio-purchase-help";
 import { WebsiteHostingHelp } from "./website-hosting-help";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -19,6 +19,7 @@ import { DEFAULT_SITE_PRIVACY, accentColor, defaultSiteAccent, siteAccentsForThe
 import { THEMES, THEME_IDS, isThemeId, type ThemeId } from "@/lib/themes";
 import { downloadText } from "@/lib/download";
 import { cn, slugify } from "@/lib/utils";
+import { websiteFileBase } from "@/lib/website-file-name";
 import { toJsonResume, type ParseResult, type SourceFormat } from "@/parser";
 import { documentLabel } from "@/storage/documents";
 import { usePortfolioStore } from "@/store/portfolio-store";
@@ -48,6 +49,17 @@ function LicenseNotice({ id, error, status }: { id?: string; error: string; stat
     <div id={id} className={error || status ? undefined : "sr-only"}>
       <p role="alert" aria-atomic="true" className={error ? "text-sm text-foreground" : "sr-only"}>{error}</p>
       <p role="status" aria-live="polite" aria-atomic="true" className={status ? "text-sm text-foreground" : "sr-only"}>{status}</p>
+    </div>
+  );
+}
+
+/** The second choice once the website is ready. The label is long, so it may wrap on a narrow phone. */
+export function WebsiteFolderChoice({ onSave }: { onSave: () => void }) {
+  const noteId = useId();
+  return (
+    <div className="space-y-1.5">
+      <Button type="button" variant="outline" aria-describedby={noteId} onClick={onSave} className="h-auto min-h-9 max-w-full shrink whitespace-normal py-1.5">{WEBSITE_FOLDER_LABEL}</Button>
+      <p id={noteId} className="text-xs text-muted-foreground">{WEBSITE_FOLDER_NOTE}</p>
     </div>
   );
 }
@@ -192,13 +204,23 @@ export function ExportMenu({ result, websiteDownload }: { result: ParseResult; w
     setLicenseMessage("");
   }
 
+  /** The file and the folder are one download: whichever is saved first counts, once. */
+  function recordDownload() {
+    if (downloadRecorded.current) return;
+    downloadRecorded.current = true;
+    recordFolioEvent(FOLIO_EVENTS.fileDownloaded, siteTheme);
+  }
+
   function saveSite(site: PreparedWebsite, retry = false) {
     const requested = requestWebsiteSave(site);
-    if (requested && !downloadRecorded.current) {
-      downloadRecorded.current = true;
-      recordFolioEvent(FOLIO_EVENTS.fileDownloaded, siteTheme);
-    }
+    if (requested) recordDownload();
     setLicenseMessage([requested ? (retry ? WEBSITE_SAVE_REQUESTED : "") : WEBSITE_SAVE_FAILED, storageWarning.current].filter(Boolean).join(" "), requested ? "info" : "failure");
+  }
+
+  function saveSiteFolder(site: PreparedWebsite) {
+    const requested = requestWebsiteFolderSave(site);
+    if (requested) recordDownload();
+    setLicenseMessage([requested ? WEBSITE_FOLDER_REQUESTED : WEBSITE_FOLDER_FAILED, storageWarning.current].filter(Boolean).join(" "), requested ? "info" : "failure");
   }
 
   const verifyAndDownload = async (event: FormEvent<HTMLFormElement>) => {
@@ -230,9 +252,12 @@ export function ExportMenu({ result, websiteDownload }: { result: ParseResult; w
       savedLicenseChanged();
 
       // All résumé content stays in this browser. Re-verify even a remembered key before every export.
-      const publicName = sitePrivacyFilter(result.resume, sitePrivacy).personName(result.resume.basics.name);
+      const { personName } = sitePrivacyFilter(result.resume, sitePrivacy);
+      const { documents, activeDocumentId } = usePortfolioStore.getState();
+      // A copy's suggested title starts with the résumé's name line, so hidden details leave it the same way.
+      const title = personName(documents.find((document) => document.id === activeDocumentId)?.title ?? "");
       const site = {
-        filename: `${slugify(publicName) || "your-name"}-portfolio.html`,
+        filename: `${websiteFileBase(personName(result.resume.basics.name), title)}.html`,
         html: renderSite(result.resume, { privacy: sitePrivacy, accent: siteAccent, theme: siteTheme, stats: result.stats }),
       };
       // Safari can drop a download that starts after a network wait, so keep the file ready for a direct press.
@@ -318,6 +343,7 @@ export function ExportMenu({ result, websiteDownload }: { result: ParseResult; w
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain scroll-py-2 px-5 py-4 sm:px-6" onFocusCapture={revealFocusedDialogControl}>
                 <p className="text-sm break-words">File name: <span className="font-medium">{verifiedSite.filename}</span></p>
                 <LicenseNotice error={licenseError} status={licenseStatus} />
+                <WebsiteFolderChoice onSave={() => saveSiteFolder(verifiedSite)} />
                 <WebsiteHostingHelp guideHref={guideHref} afterDownload />
                 <PurchaseSupport />
               </div>

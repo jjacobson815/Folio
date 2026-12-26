@@ -10860,12 +10860,12 @@
       "licenses": [],
       "languages": [
         {
-          "language": "Spanish (fluent)",
-          "fluency": null
+          "language": "Spanish",
+          "fluency": "fluent"
         },
         {
-          "language": "English (conversational)",
-          "fluency": null
+          "language": "English",
+          "fluency": "conversational"
         }
       ],
       "summary": []
@@ -12837,8 +12837,8 @@
           "fluency": null
         },
         {
-          "language": "Spanish (fluent)",
-          "fluency": null
+          "language": "Spanish",
+          "fluency": "fluent"
         }
       ],
       "summary": [
@@ -13510,8 +13510,8 @@
           "fluency": null
         },
         {
-          "language": "French (conversational)",
-          "fluency": null
+          "language": "French",
+          "fluency": "conversational"
         }
       ],
       "summary": [
@@ -14214,8 +14214,8 @@
           "fluency": null
         },
         {
-          "language": "Arabic (native)",
-          "fluency": null
+          "language": "Arabic",
+          "fluency": "native"
         }
       ],
       "summary": [
@@ -14801,8 +14801,8 @@
           "fluency": null
         },
         {
-          "language": "Spanish (fluent)",
-          "fluency": null
+          "language": "Spanish",
+          "fluency": "fluent"
         }
       ],
       "summary": []
@@ -15405,8 +15405,8 @@
       "licenses": [],
       "languages": [
         {
-          "language": "Spanish (native)",
-          "fluency": null
+          "language": "Spanish",
+          "fluency": "native"
         },
         {
           "language": "English",
@@ -15657,8 +15657,8 @@
           "fluency": null
         },
         {
-          "language": "Russian (fluent)",
-          "fluency": null
+          "language": "Russian",
+          "fluency": "fluent"
         }
       ],
       "summary": [

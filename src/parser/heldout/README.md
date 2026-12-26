@@ -58,3 +58,7 @@ words appear somewhere in the result). Job location is recorded but not scored.
   none appear anywhere in the result. They are read from the résumé text: phones
   and emails in the block, and names as the two to four capitalised words that
   start a line. Anything also written outside the block is not counted.
+- **Damaged text.** An entry with `"damaged": true` is a résumé damaged by copying
+  (broken lines, odd bullets, page lines, mixed columns). Its key gives what the
+  person meant, so its lines need not be verbatim in the source, and "nothing lost"
+  is not scored for it, because dropping page lines and bullet debris is correct.

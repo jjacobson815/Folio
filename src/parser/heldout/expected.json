@@ -8288,6 +8288,7 @@
     },
     {
       "file": "130-forklift-operator.txt",
+      "damaged": true,
       "name": "MARCUS DELGADO",
       "email": "marcus.delgado@example.com",
       "phone": "614-555-0142",
@@ -8454,6 +8455,7 @@
     },
     {
       "file": "132-commercial-cleaner.txt",
+      "damaged": true,
       "name": "Tanya Brooks",
       "email": "tanya.brooks@example.com",
       "phone": "330-555-0194",
@@ -8558,6 +8560,7 @@
     },
     {
       "file": "134-lot-porter.txt",
+      "damaged": true,
       "name": "Robert \"Bobby\" Vance",
       "email": "bobby.vance@example.com",
       "phone": "330.555.0168",
@@ -8678,6 +8681,7 @@
     },
     {
       "file": "136-unit-secretary.txt",
+      "damaged": true,
       "name": "keisha m. jordan",
       "email": "keisha.jordan@example.com",
       "phone": "513-555-0131",
@@ -8835,6 +8839,7 @@
     },
     {
       "file": "138-administrative-assistant.txt",
+      "damaged": true,
       "name": "Rachel Lindstrom",
       "email": "rachel.lindstrom@example.com",
       "phone": "614-555-0190",
@@ -8897,6 +8902,7 @@
     },
     {
       "file": "139-apprentice-electrician.txt",
+      "damaged": true,
       "name": "Trevor McAllister",
       "email": "trevor.mcallister@example.com",
       "phone": "330-555-0118",
@@ -9041,6 +9047,7 @@
     },
     {
       "file": "141-line-cook.txt",
+      "damaged": true,
       "name": "Carlos Mendoza",
       "email": "carlos.mendoza@example.com",
       "phone": "614-555-0151",
@@ -9196,6 +9203,7 @@
     },
     {
       "file": "143-budtender.txt",
+      "damaged": true,
       "name": "Sierra Novak",
       "email": "sierra.novak@example.com",
       "phone": "216-555-0129",
@@ -9307,6 +9315,7 @@
     },
     {
       "file": "145-cosmetologist.txt",
+      "damaged": true,
       "name": "Jasmine Patel",
       "email": "jasmine.patel@example.com",
       "phone": "614/555-0163",
@@ -9441,6 +9450,7 @@
     },
     {
       "file": "147-call-center-rep.txt",
+      "damaged": true,
       "name": "Vanessa Okafor",
       "email": "vanessa.okafor@example.com",
       "phone": "614-555-0148",
@@ -9661,6 +9671,7 @@
     },
     {
       "file": "150-dental-assistant.txt",
+      "damaged": true,
       "name": "Megan Gallagher",
       "email": "megan.gallagher@example.com",
       "phone": "440-555-0192",
@@ -9824,6 +9835,7 @@
     },
     {
       "file": "152-barista.txt",
+      "damaged": true,
       "name": "Chloe Ramirez",
       "email": "chloe.ramirez@example.com",
       "phone": "740-555-0122",
@@ -9937,6 +9949,7 @@
     },
     {
       "file": "154-lpn-nurse.txt",
+      "damaged": true,
       "name": "Tamika Dorsey, LPN",
       "email": "tamika.dorsey@example.com",
       "phone": "937-555-0144",
@@ -10047,6 +10060,7 @@
     },
     {
       "file": "156-daycare-teacher.txt",
+      "damaged": true,
       "name": "Courtney Miller",
       "email": "courtney.miller@example.com",
       "phone": "740-555-0146",
@@ -10201,6 +10215,7 @@
     },
     {
       "file": "158-inside-sales-rep.txt",
+      "damaged": true,
       "name": "Jordan Mercer",
       "email": "jordan.mercer@example.com",
       "phone": "513-555-0185",
@@ -10263,6 +10278,7 @@
     },
     {
       "file": "159-drywall-finisher.txt",
+      "damaged": true,
       "name": "Ray Delgado",
       "email": "ray.delgado@example.com",
       "phone": "513-555-0149",
@@ -10393,6 +10409,7 @@
     },
     {
       "file": "161-shift-supervisor.txt",
+      "damaged": true,
       "name": "Destiny Price",
       "email": "destiny.price@example.com",
       "phone": "740-555-0184",
@@ -10536,6 +10553,7 @@
     },
     {
       "file": "163-phlebotomist.txt",
+      "damaged": true,
       "name": "Alisha Freeman",
       "email": "alisha.freeman@example.com",
       "phone": "937-555-0176",
@@ -10648,6 +10666,7 @@
     },
     {
       "file": "165-barber.txt",
+      "damaged": true,
       "name": "Dante Holloway",
       "email": "dante.holloway@example.com",
       "phone": "614-555-0139",
@@ -10763,6 +10782,7 @@
     },
     {
       "file": "167-room-attendant.txt",
+      "damaged": true,
       "name": "Rosa Benitez",
       "email": "rosa.benitez@example.com",
       "phone": "513-555-0112",
@@ -10977,6 +10997,7 @@
     },
     {
       "file": "170-hvac-helper.txt",
+      "damaged": true,
       "name": "Nathaniel \"Nate\" Cruz",
       "email": "nate.cruz@example.com",
       "phone": "614-555-0179",
@@ -11139,6 +11160,7 @@
     },
     {
       "file": "172-kennel-attendant.txt",
+      "damaged": true,
       "name": "Haley Zimmerman",
       "email": "haley.zimmerman@example.com",
       "phone": "513-555-0104",
@@ -11257,6 +11279,7 @@
     },
     {
       "file": "174-school-bus-aide.txt",
+      "damaged": true,
       "name": "Darlene Whitaker",
       "email": "darlene.whitaker@example.com",
       "phone": "740-555-0119",
@@ -11367,6 +11390,7 @@
     },
     {
       "file": "176-sterile-processing-tech.txt",
+      "damaged": true,
       "name": "Monique Sanders",
       "email": "monique.sanders@example.com",
       "phone": "330-555-0152",
@@ -11491,6 +11515,7 @@
     },
     {
       "file": "178-junior-software-developer.txt",
+      "damaged": true,
       "name": "Priya Subramanian",
       "email": "priya.subramanian@example.com",
       "phone": "614-555-0186",
@@ -11554,6 +11579,7 @@
     },
     {
       "file": "179-nail-tech.txt",
+      "damaged": true,
       "name": "Linh Nguyen",
       "email": "linh.nguyen@example.com",
       "phone": "937-555-0123",
@@ -11671,6 +11697,7 @@
     },
     {
       "file": "181-framing-carpenter.txt",
+      "damaged": true,
       "name": "Brett Zimmerman",
       "email": "brett.zimmerman@example.com",
       "phone": "330-555-0141",
@@ -11793,6 +11820,7 @@
     },
     {
       "file": "183-accounts-payable-clerk.txt",
+      "damaged": true,
       "name": "Stephanie Morales",
       "email": "stephanie.morales@example.com",
       "phone": "937-555-0160",
@@ -11915,6 +11943,7 @@
     },
     {
       "file": "185-account-executive.txt",
+      "damaged": true,
       "name": "Evan Kowalski",
       "email": "evan.kowalski@example.com",
       "phone": "614-555-0145",
@@ -12037,6 +12066,7 @@
     },
     {
       "file": "187-office-manager.txt",
+      "damaged": true,
       "name": "Sandra K. McBride",
       "email": "sandra.mcbride@example.com",
       "phone": "614-555-0110",

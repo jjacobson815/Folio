@@ -5,15 +5,31 @@ export interface InlineLink {
   url: string;
 }
 
-const ZERO_WIDTH = /[​-‍⁠﻿]/g;
+/** Zero-width and direction marks, which show nothing and break words apart. */
+const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
+const SPACES = /[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g;
+const LIGATURES: Record<string, string> = { "\uFB00": "ff", "\uFB01": "fi", "\uFB02": "fl", "\uFB03": "ffi", "\uFB04": "ffl", "\uFB05": "st", "\uFB06": "st" };
+/** Full-width letters, digits and the signs that divide a header line. */
+const FULL_WIDTH = /[\uFF08\uFF09\uFF0B\uFF0D-\uFF19\uFF20-\uFF3A\uFF41-\uFF5A\uFF5C]/g;
 
-/** Normalises line endings, invisible characters and tabs so later regexes can stay simple. */
+/** Normalises line endings, invisible characters, look-alike characters and tabs so later regexes can stay simple. */
 export function normalizeSource(input: string): string {
-  return input
-    .replace(/\r\n?/g, "\n")
-    .replace(ZERO_WIDTH, "")
-    .replace(/[   ]/g, " ")
-    .replace(/\t/g, "    ");
+  let text = input.replace(/\r\n?/g, "\n");
+  // Everything below concerns characters outside plain ASCII.
+  if (/[^\x00-\x7F]/.test(text)) {
+    text = text
+      .replace(INVISIBLE, "")
+      // A soft hyphen shows only where a word is split at the end of a line.
+      .replace(/\u00AD(?=[ \t]*\n)/g, "-")
+      .replace(/\u00AD/g, "")
+      .replace(SPACES, " ")
+      .replace(/[\uFB00-\uFB06]/g, letters => LIGATURES[letters]!)
+      .replace(FULL_WIDTH, letter => String.fromCharCode(letter.charCodeAt(0) - 0xfee0))
+      .replace(/[\u2010\u2011\u2212]/g, "-")
+      // "Summer ’19"
+      .replace(/(?<=\p{L}\.? ?)[‘’](?=\d{2}(?![\ds]))/gu, "'");
+  }
+  return text.replace(/\t/g, "    ");
 }
 
 const MD_IMAGE = /!\[[^\]]*\]\([^)]*\)/g;

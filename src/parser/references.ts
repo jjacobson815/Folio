@@ -2,7 +2,7 @@ import { EMAIL_RE, findPhone } from "./contact";
 import { hasAnyDate, hasDateRange } from "./dates";
 import { hasHeadingShape, inferHeading, saysItsKind } from "./headings";
 import { looksLikeInstitution } from "./interpret";
-import { isContentLine, tokenize, type SourceLine } from "./lines";
+import { isContentLine, readLines, type SourceLine } from "./lines";
 import { looksLikeOrganization } from "./organizations";
 import { roleScore } from "./roles";
 import { humanizeKey, normalizeSource } from "./text";
@@ -210,6 +210,14 @@ export function omitJsonReferenceFields(value: unknown): {value: unknown; omitte
 }
 
 export function omitReferenceText(source: string): string {
-  const filtered = omitReferenceLines(tokenize(normalizeSource(source)));
-  return filtered.first === null ? source : filtered.lines.map(l=>l.raw).join("\n");
+  const text = normalizeSource(source);
+  const lines = readLines(text);
+  const filtered = omitReferenceLines(lines);
+  if (filtered.first === null) return source;
+  // Take the lines out of the text as it was written, not out of its repaired form.
+  const kept = new Set(filtered.lines);
+  const blanked = new Set(filtered.lines.filter(line => line.kind === "blank").map(line => line.number));
+  const omitted = new Map(lines.filter(line => !kept.has(line)).flatMap(line =>
+    Array.from({ length: (line.last ?? line.number) - line.number + 1 }, (_, i) => [line.number + i, line.number] as const)));
+  return text.split("\n").flatMap((raw, i) => !omitted.has(i + 1) ? [raw] : blanked.has(i + 1) ? [""] : []).join("\n");
 }

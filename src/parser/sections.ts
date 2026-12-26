@@ -107,6 +107,13 @@ const KEYWORD_RULES: ReadonlyArray<[RegExp, KnownSectionKind]> = [
   [/\b(summary|profile|objective|about)\b/, "summary"],
 ];
 
+const TITLES_BY_LETTERS = new Map([...ALIAS_INDEX.keys()].map(title => [title.replace(/[^\p{L}]/gu, ""), title]));
+
+/** The known title whose letters these are, wherever the spaces fell: "W O R K H I S T O R Y". */
+export function sectionTitleFromLetters(text: string): string | null {
+  return TITLES_BY_LETTERS.get(text.toLowerCase().replace(/[^\p{L}]/gu, "")) ?? null;
+}
+
 export interface SectionMatch {
   kind: KnownSectionKind;
   strength: "strong" | "weak";

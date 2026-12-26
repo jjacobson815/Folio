@@ -1,6 +1,6 @@
 import { parseResume } from "./index";
 import { classifyUrl } from "./contact";
-import { tokenize } from "./lines";
+import { readLines } from "./lines";
 import { segment } from "./segment";
 import { normalizeSource, normalizeUrl } from "./text";
 import type { FormatPreference, ParseResult, Resume } from "./types";
@@ -44,7 +44,7 @@ function safeUrl(raw: string): string | null {
 // Never edit a work, education, or summary line even if it repeats the same text.
 // Contact header lines can include inline pipe-delimited chunks.
 function contactIndices(source: string) {
-  const outline = segment(tokenize(normalizeSource(source)));
+  const outline = segment(readLines(normalizeSource(source)));
   return new Set([...outline.header, ...outline.sections.filter(s => s.kind === "contact").flatMap(s => s.lines)]
     .map(l => l.number - 1));
 }

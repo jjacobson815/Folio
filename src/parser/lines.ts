@@ -1,3 +1,4 @@
+import { repairPaste } from "./repair";
 import { classifySectionTitle } from "./sections";
 import { isAllCaps, isStrongOnly, stripInlineMarkdown, wordCount, type InlineLink } from "./text";
 
@@ -15,6 +16,8 @@ export type HeadingStyle = "atx" | "setext" | "caps" | "colon" | "bold";
 export interface SourceLine {
   /** 1-based line number in the original input. */
   number: number;
+  /** The last original line that this one takes in, when a broken sentence was joined. */
+  last?: number;
   raw: string;
   /** Inline-Markdown-stripped, whitespace-collapsed content. */
   text: string;
@@ -69,14 +72,22 @@ export function isDecoratedCredentialCode(text: string): boolean {
 
 /** Splits normalised source into typed lines. Markdown and plain text share this tokenizer. */
 export function tokenize(source: string): SourceLine[] {
-  const rawLines = source.split("\n");
+  return tokenizeLines(source.split("\n").map((raw, index) => ({ number: index + 1, last: index + 1, raw })));
+}
+
+/** The typed lines of a résumé as it was pasted, with the damage of copying undone. */
+export function readLines(source: string): SourceLine[] {
+  return tokenizeLines(repairPaste(source));
+}
+
+function tokenizeLines(rawLines: readonly { number: number; last: number; raw: string }[]): SourceLine[] {
   const lines: SourceLine[] = [];
 
   for (let index = 0; index < rawLines.length; index++) {
-    const raw = rawLines[index] ?? "";
+    const { number, last, raw } = rawLines[index]!;
     const trimmed = raw.trim();
     const indent = raw.length - raw.trimStart().length;
-    const base = { number: index + 1, raw, indent, links: [] as InlineLink[], strong: false, style: null, level: 0 };
+    const base = { number, ...(last > number ? { last } : {}), raw, indent, links: [] as InlineLink[], strong: false, style: null, level: 0 };
 
     if (!trimmed) {
       lines.push({ ...base, text: "", kind: "blank" });

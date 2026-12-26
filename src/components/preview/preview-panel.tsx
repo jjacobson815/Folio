@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import type { EditJobControl } from "@/components/workspace/job-editor";
 import type { ParseResult } from "@/parser";
 import { usePortfolioStore, type PreviewDevice } from "@/store/portfolio-store";
+import type { PendingText } from "@/store/use-resume-document";
 
 const DEVICES: ReadonlyArray<{ id: PreviewDevice; label: string; icon: typeof Monitor }> = [
   { id: "desktop", label: "Desktop", icon: Monitor },
@@ -67,7 +68,7 @@ function DeviceSwitcher() {
  * Memoised so the urgent (keystroke) render skips it: `result` is the previous deferred parse by reference and
  * `isStale` only flips at the start/end of a burst. The heavy <PortfolioView> below is memoised separately.
  */
-export const PreviewPanel = memo(function PreviewPanel({ result, isStale, editJobControl, detailsControl, addControl }: { result: ParseResult; isStale: boolean; editJobControl?: EditJobControl; detailsControl?: ReactNode; addControl?: ReactNode }) {
+export const PreviewPanel = memo(function PreviewPanel({ result, isStale, pending = null, reviewLine, editJobControl, detailsControl, addControl }: { result: ParseResult; isStale: boolean; pending?: PendingText; reviewLine?: ReactNode; editJobControl?: EditJobControl; detailsControl?: ReactNode; addControl?: ReactNode }) {
   const theme = usePortfolioStore((state) => state.theme);
   const device = usePortfolioStore((state) => state.device);
 
@@ -87,6 +88,7 @@ export const PreviewPanel = memo(function PreviewPanel({ result, isStale, editJo
           <DeviceSwitcher />
         </div>
       </div>
+      {reviewLine}
 
       <div className="relative min-h-0 flex-1 overflow-hidden sm:p-4 print:overflow-visible print:p-0">
         <div
@@ -100,7 +102,10 @@ export const PreviewPanel = memo(function PreviewPanel({ result, isStale, editJo
             className="h-full overflow-y-auto overscroll-contain scrollbar-thin print:h-auto print:overflow-visible"
             style={{ viewTransitionName: "portfolio-frame" }}
           >
-            {result.isEmpty ? (
+            {pending === "reading" ? (
+              // The previous résumé's website must not stand in for the new one. The words wait, so a quick read stays calm.
+              <p className="grid h-full place-items-center p-8 text-sm text-muted-foreground transition-opacity delay-150 duration-200 starting:opacity-0">Reading your résumé…</p>
+            ) : result.isEmpty || pending === "cleared" ? (
               <EmptyPortfolio />
             ) : (
               // Keyed by theme: switching design systems remounts the tree so its entry animations replay.

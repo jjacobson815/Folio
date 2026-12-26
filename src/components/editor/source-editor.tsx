@@ -3,7 +3,9 @@
 import { FileUp } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { cn } from "@/lib/utils";
+import { showPastedResume } from "@/store/import-action";
 import { usePortfolioStore } from "@/store/portfolio-store";
+import { focusWebsite } from "./see-website";
 import { openStartExample, StartChoices } from "./start-choices";
 
 const MIRRORED_PROPERTIES = [
@@ -48,6 +50,14 @@ function revealLine(textarea: HTMLTextAreaElement, lineNumber: number, cursor: "
   textarea.scrollTo({ top: Math.max(0, offset - textarea.clientHeight / 3), behavior: reduce ? "auto" : "smooth" });
 }
 
+/** On a phone the text box has just been swapped for the website, so focus follows; side by side it stays put. */
+function followPaste(before: string, after: string) {
+  if (!showPastedResume(before, after)) return;
+  requestAnimationFrame(() => {
+    if (!document.getElementById("resume-source")?.getClientRects().length) focusWebsite();
+  });
+}
+
 /** Fields and dialogs handle their own paste; anywhere else on the page, a paste is the visitor's résumé. */
 const HANDLES_OWN_PASTE = "input, textarea, select, [contenteditable], [role=dialog], [role=alertdialog]";
 
@@ -57,6 +67,8 @@ export function SourceEditor({ onImport, isImporting = false, onPasteSource, onE
   const focusRequest = usePortfolioStore((state) => state.focusRequest);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const dragDepth = useRef(0);
+  /** What the text box will hold once the browser finishes the paste it just announced. */
+  const pasteResult = useRef<string | null>(null);
   const [dragging, setDragging] = useState(false);
   // Someone using the empty text box keeps it; otherwise an empty résumé shows the starting choices.
   const [writing, setWriting] = useState(false);
@@ -81,6 +93,7 @@ export function SourceEditor({ onImport, isImporting = false, onPasteSource, onE
       onPasteSource?.(pasted);
       setSource(pasted);
       textareaRef.current?.focus({ preventScroll: true });
+      followPaste("", pasted);
     };
     document.addEventListener("paste", onPagePaste);
     return () => document.removeEventListener("paste", onPagePaste);
@@ -89,7 +102,7 @@ export function SourceEditor({ onImport, isImporting = false, onPasteSource, onE
   function showExample() {
     openStartExample();
     // The pressed button is gone: carry keyboard and screen reader users to the finished website.
-    requestAnimationFrame(() => document.getElementById("website-preview")?.focus({ preventScroll: true }));
+    focusWebsite();
   }
 
   useEffect(() => {
@@ -148,12 +161,17 @@ export function SourceEditor({ onImport, isImporting = false, onPasteSource, onE
           const pasted = event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
           if (!pasted.trim()) return;
           const field = event.currentTarget;
-          onPasteSource?.(field.value.slice(0, field.selectionStart) + pasted + field.value.slice(field.selectionEnd));
+          const next = field.value.slice(0, field.selectionStart) + pasted + field.value.slice(field.selectionEnd);
+          pasteResult.current = next;
+          onPasteSource?.(next);
         }}
         onChange={(event) => {
           setWriting(true);
           onEditSource?.(source, event.target.value);
           setSource(event.target.value, true);
+          const wasPasted = pasteResult.current === event.target.value;
+          pasteResult.current = null;
+          if (wasPasted) followPaste(source, event.target.value);
         }}
         spellCheck={false}
         autoCapitalize="off"

@@ -95,6 +95,18 @@ export async function importIntoEditor(previous: ImportState, file: File): Promi
   return next;
 }
 
+/** A name or an email on its own is someone writing their résumé piece by piece, not bringing a finished one. */
+function looksLikeWholeResume(text: string): boolean {
+  return text.trim().length >= 200 || text.split("\n").filter((line) => line.trim()).length >= 3;
+}
+
+/** Pasting a résumé into an empty one brings a phone visitor to their website too. Typing never comes through here. */
+export function showPastedResume(before: string, after: string): boolean {
+  if (before.trim() || !looksLikeWholeResume(after)) return false;
+  usePortfolioStore.getState().setMobilePane("preview");
+  return true;
+}
+
 /**
  * React 19 action for `useActionState`: reads a dropped / picked file (including `.pdf` and `.docx`)
  * and swaps the extracted source into the editor.

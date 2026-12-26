@@ -9,7 +9,7 @@ import { ThemeSwitcher } from "./theme-switcher";
 
 export const TopBar = memo(function TopBar({ result }: { result: ParseResult }) {
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 px-3 backdrop-blur sm:px-4 print:hidden">
+    <header className="flex h-14 shrink-0 max-lg:h-16 items-center gap-3 border-b bg-background/80 px-3 backdrop-blur sm:px-4 print:hidden">
       <div className="flex shrink-0 items-center gap-2.5 md:min-w-0 md:shrink">
         <Link
           href="/"

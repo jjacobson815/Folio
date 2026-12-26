@@ -2,7 +2,7 @@
 export function WorkspaceSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading workspace" className="flex h-dvh flex-col">
-      <div className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
+      <div className="flex h-14 shrink-0 max-lg:h-16 items-center gap-3 border-b px-4">
         <span className="size-8 rounded-lg bg-linear-to-br from-violet-500 to-cyan-400 opacity-80" />
         <span className="h-3 w-16 animate-pulse rounded bg-muted" />
         <span className="ml-auto h-8 w-56 animate-pulse rounded-lg bg-muted" />

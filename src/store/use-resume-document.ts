@@ -11,6 +11,27 @@ export interface ResumeDocument {
   parsedSource: string;
   /** True while the preview is still showing the previous parse (a newer keystroke is pending). */
   isStale: boolean;
+  /** Set while `result` still describes a different résumé than the text on screen. */
+  pending: PendingText;
+  /** True when the open document's cached name also belongs to the text that was just replaced. */
+  nameIsStale: boolean;
+}
+
+export type PendingText = "reading" | "cleared" | null;
+
+/**
+ * Ordinary edits leave most of the text alone, so the previous parse still describes the same résumé. A paste,
+ * import or switch replaces it: until the new parse arrives, the previous name and figures belong to other text.
+ */
+export function pendingText(parsedSource: string, source: string): PendingText {
+  if (parsedSource === source) return null;
+  if (!source.trim()) return parsedSource.trim() ? "cleared" : null;
+  const shorter = Math.min(parsedSource.length, source.length);
+  let start = 0;
+  while (start < shorter && parsedSource[start] === source[start]) start += 1;
+  let end = 0;
+  while (end < shorter - start && parsedSource.at(-1 - end) === source.at(-1 - end)) end += 1;
+  return !parsedSource.trim() || (start + end) * 2 < shorter ? "reading" : null;
 }
 
 // A short trailing window lets the browser present the urgent text input
@@ -34,6 +55,7 @@ export function useResumeDocument(): ResumeDocument {
   const source = usePortfolioStore((state) => state.source);
   const preference = usePortfolioStore((state) => state.formatPreference);
   const typing = usePortfolioStore((state) => state.previewTyping);
+  const documentId = usePortfolioStore((state) => state.activeDocumentId);
   const [settledSource, setSettledSource] = useState(source);
   // Subscribe before the next user interaction. The callback cancels any
   // pending draft on document/programmatic changes or an explicit preview
@@ -53,8 +75,17 @@ export function useResumeDocument(): ResumeDocument {
   // explicit tap on Preview do not wait for the typing window.
   const deferredSource = useDeferredValue(typing ? settledSource : source);
   const deferredPreference = useDeferredValue(preference);
+  const deferredDocumentId = useDeferredValue(documentId);
   const result = useMemo(() => parseResume(deferredSource, deferredPreference), [deferredSource, deferredPreference]);
-  return { result, parsedSource: deferredSource, isStale: deferredSource !== source || deferredPreference !== preference };
+  const pending = useMemo(() => pendingText(deferredSource, source), [deferredSource, source]);
+  return {
+    result,
+    parsedSource: deferredSource,
+    isStale: deferredSource !== source || deferredPreference !== preference,
+    pending,
+    // After a switch the document list already has the right name.
+    nameIsStale: pending !== null && deferredDocumentId === documentId,
+  };
 }
 
 /**

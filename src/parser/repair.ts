@@ -3,9 +3,10 @@ import { columnText, findDateRange, hasAnyDate, hasDateRange, removeDateText } f
 import { looksLikeInstitution } from "./interpret";
 import { ORGANIZATION_NOUN } from "./job-pattern";
 import { employmentTypeOf, looksLikeOrganization, ORGANIZATION_ENDING, splitParts } from "./organizations";
+import { isReferenceHeading } from "./references";
 import { endsLikeTitle, hasRoleEnding, isWholeKnownRole, roleScore } from "./roles";
 import { classifySectionTitle, isPortfolioExtraSectionTitle, sectionTitleFromLetters } from "./sections";
-import { putBack, takeColumns, takeLeftColumn, takeSections } from "./side-sections";
+import { putBack, sideKind, takeColumns, takeLeftColumn, takeSections } from "./side-sections";
 import { isAllCaps, wordCount } from "./text";
 
 /**
@@ -77,7 +78,7 @@ export function repairPaste(source: string): RepairedLine[] {
   const side = [...left.side, ...columns.side, ...sections.side].toSorted((a, b) => a.number - b.number);
   const referees = [...left.referees, ...columns.referees];
   const read = putBack(placeDates(joinWrapped(markAsides(sections.main, side))), side);
-  return referees.length ? [...read, { ...referees[0]!, raw: "" }, ...referees] : read;
+  return headerFirst(referees.length ? [...read, { ...referees[0]!, raw: "" }, ...referees] : read);
 }
 
 // --- Page numbers and repeated page headers ---------------------------------------------------------------
@@ -111,6 +112,44 @@ function identityOf(lines: readonly RepairedLine[]): Identity | null {
   if (!email && !phone) return null;
   return { name: first, first: top[0]!.text, lines: new Set(top.map(line => key(line.text))), email, phone, end: top.at(-1)!.index };
 }
+
+const PLACE = /^\p{Lu}[\p{L}.' -]+,?\s\p{Lu}{2}(?:\s+\d{5})?$/u;
+const isContactLine = (text: string) => text.split(/\s*[|•·]\s*|\s{3,}/).every(part => EMAIL_RE.exec(part)?.[0] === part || findPhone(part) === part || isLocationLike(part) || PLACE.test(part) || /^(?:https?:\/\/|www\.)\S+$|^[\w-]+(?:\.[\w-]+)+(?:\/\S*)?$/i.test(part));
+
+/**
+ * A page copied with its side column first: the name and contact lines stand in a paragraph of their own below those
+ * sections. They go to the top. A referee's name and address look the same, so the address has to be made of the
+ * name, and below a References heading the referees have to be written in another way.
+ */
+function headerFirst(lines: RepairedLine[]): RepairedLine[] {
+  const top = lines.find(line => !isBlank(line.raw));
+  if (!top || !startsSection(top.raw) && !sideKind(content(top.raw)) && !isReferenceHeading(content(top.raw))) return lines;
+  const found: { from: number; to: number; own: boolean; jobs: boolean; hidden: boolean; others: boolean }[] = [];
+  let hidden = false, others = false;
+  for (let i = 0; i < lines.length; i++) {
+    const text = content(lines[i]!.raw);
+    if (!text) continue;
+    if (isReferenceHeading(text)) { hidden = true; others = false; continue; }
+    if (startsSection(lines[i]!.raw)) { hidden = false; continue; }
+    const name = text.replace(NICKNAME, "");
+    let to = i + 1;
+    while (to < i + 6 && lines[to] && !isBlank(lines[to]!.raw) && isContactLine(content(lines[to]!.raw))) to++;
+    const person = i > 0 && isBlank(lines[i - 1]!.raw) && to > i + 1 && /^\p{Lu}[\p{L}'’.-]*(?:\s+[\p{L}'’.-]+){1,4}$/u.test(name) && !roleScore(name) && !looksLikeOrganization(name) && !classifySectionTitle(name);
+    if (!person) { others ||= hidden; continue; }
+    const below = lines.slice(i + 1, to).map(line => content(line.raw)).join(" | ");
+    const local = plainLetters(EMAIL_RE.exec(below)?.[0].split("@")[0] ?? ""), words = name.split(/\s+/).map(plainLetters), last = words.at(-1)!;
+    const next = lines.slice(to).find(line => !isBlank(line.raw));
+    if (!local && findPhone(below) === null) continue;
+    found.push({ from: i, to, own: last.length >= 3 && local.includes(last) || words[0]!.length >= 4 && local.includes(words[0]!), hidden, others,
+      jobs: !!next && opensJobs(next.raw) === true });
+    if (next && !startsSection(next.raw) && opensJobs(next.raw) !== true) found.at(-1)!.own = found.at(-1)!.jobs = false;
+    i = to - 1;
+  }
+  const [block] = found;
+  if (found.length !== 1 || !block || !(block.hidden ? block.own && block.others : block.own || block.jobs)) return lines;
+  return [...lines.slice(block.from, block.to), { ...lines[block.from]!, raw: "" }, ...lines.slice(0, block.from), ...lines.slice(block.to)];
+}
+const plainLetters = (value: string) => value.normalize("NFD").replace(/[^\p{L}]/gu, "").toLowerCase();
 
 /** The nearest line above or below that is not blank. */
 function neighbour(lines: readonly RepairedLine[], index: number, step: 1 | -1): number {

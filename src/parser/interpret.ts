@@ -1116,13 +1116,23 @@ export function interpretEntrySection(section: RawSection, mode: "experience" | 
 
 /** Reads the title/employer order from all of a section's jobs together. */
 function applyJobPatterns(entries: readonly RawEntry[]): void {
-  // An earlier title that names no employer says nothing about how the others are written.
+  // An earlier title that names no employer says nothing about how the others are written, and neither does
+  // "Ashby Training Center - Advanced Ropework, 2022": a school with one year, among jobs with their own ranges.
+  const apart = (entry: RawEntry) => {
+    const [line, more] = entry.header;
+    return PROMOTED_FROM.test(line?.text ?? "") || !!line && !more && !entry.body.length && !entry.bullets.length && !findDateRange(line.text)?.range.end && findDateRange(line.text) !== null &&
+      looksLikeInstitution(line.text.split(/,|\s[-–—]\s/)[0]!) && entries.some(other => other !== entry && other.bullets.length > 0);
+  };
   const jobs = entries.map((entry): JobHeader & { reading: JobReading; notes: string[] } => {
     const { reading, parts, notes } = readHeaderOnly(entry);
     // A shared employer heading already settles which part is which.
-    return { reading, notes, current: reading, header: entry.groupedEmployer || PROMOTED_FROM.test(entry.header[0]?.text ?? "") ? null : readHeaderSlots(parts) };
+    return { reading, notes, current: reading, header: entry.groupedEmployer || apart(entry) ? null : readHeaderSlots(parts) };
   });
-  decideJobPatterns(jobs).forEach(({ arrangement, unsure }, index) => {
+  const decisions = decideJobPatterns(jobs);
+  entries.forEach((entry, index) => {
+    if (apart(entry) && !entry.groupedEmployer) [decisions[index]] = decideJobPatterns([{ ...jobs[index]!, header: PROMOTED_FROM.test(entry.header[0]!.text) ? null : readHeaderSlots(readHeaderOnly(entry).parts) }]) as [typeof decisions[number]];
+  });
+  decisions.forEach(({ arrangement, unsure }, index) => {
     const entry = entries[index]!;
     const { reading, notes } = jobs[index]!;
     // Kept on the entry, so every later reader of this job sees the section's answer.

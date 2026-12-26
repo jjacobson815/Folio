@@ -265,6 +265,8 @@ export function takeSections(lines: RepairedLine[]): { main: RepairedLine[]; sid
     if (!kind || kind === "contact") return null;
     // "Equipment Used" behind a gap can label a list of the job itself.
     if (!above && !classifySectionTitle(content(lines[from]!.raw))) return null;
+    const dealt = dealtAt(from, kind);
+    if (dealt) return dealt;
     const marks: [number, "heading" | "item"][] = [[from, "heading"]];
     /** Whether the items since the last heading suit it. */
     const settled = () => {
@@ -300,6 +302,20 @@ export function takeSections(lines: RepairedLine[]): { main: RepairedLine[]; sid
       return /^\p{Ll}/u.test(text) && !/[.!?]$/.test(above) ? done() : null;
     }
     return null;
+  }
+
+  /** A heading over more of the job's own bullets, and then the one line that it stands for: the two columns alternate. */
+  function dealtAt(from: number, kind: KnownSectionKind) {
+    if (!above || kind !== "education" && kind !== "languages") return null;
+    let at = from + 1;
+    while (lines[at] && (isBullet(lines[at]!.raw) ? signOf(lines[at]!.raw) === sign : at > from + 1 && /^\s*\p{Ll}/u.test(lines[at]!.raw))) {
+      const duty = content(lines[at]!.raw).replace(/^\S+\s+/, "");
+      if (isBullet(lines[at]!.raw) && (wordCount(duty) < 4 || !describesWork(duty) || namesSchool(duty))) return null;
+      at++;
+    }
+    const item = content(lines[at]?.raw ?? "");
+    if (at === from + 1 || !item || isBullet(lines[at]!.raw) || !(kind === "languages" ? listsSpokenLanguages([item]) : namesSchool(item) && hasAnyDate(item) && !hasDateRange(item) && !roleScore(item))) return null;
+    return { title: content(lines[from]!.raw).toLowerCase(), from, marks: [[from, "heading"], [at, "item"]] as [number, "heading" | "item"][] };
   }
 
   function showsJob(from: number, end: number): boolean {

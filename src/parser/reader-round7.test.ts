@@ -126,6 +126,80 @@ describe("U4 a job headed \"Promoted from\"", () => {
   });
 });
 
+describe("D1 a side column dealt out between the lines", () => {
+  describe("reads", () => table([
+    ["a list with a title of its own, and a school among the jobs", `Lucan Ashgrove
+My kit
+lucan.ashgrove@example.test | 208-555-0191 | Nampa, ID
+froes, drawknives, shaving horse
+Summary
+steam box, spoke shave
+Chair maker who turns green wood into seating.
+Education
+Work History
+Owyhee Craft Center, Certificate, 2016
+Chair Maker - Heron Bench Works
+2019 to Present | Nampa, ID
+- Rive oak billets and shave spindles to fit.`, { name: "Lucan Ashgrove", phone: "208-555-0191", city: "Nampa, ID", skills: ["froes", "drawknives", "shaving horse", "steam box", "spoke shave"], summary: ["Chair maker who turns green wood into seating."],
+      jobs: [["Chair Maker", "Heron Bench Works", "Rive oak billets and shave spindles to fit."]], schools: [["Owyhee Craft Center", "Certificate", "2016"]] }],
+    ["a heading over a bullet of the job", `Maren Solvik
+Skills
+maren.solvik@example.test | 701-555-0128 | Minot, ND
+wool grading, hand shears
+Experience
+dye baths, carding
+Fleece Sorter | Bluestem Fiber Mill | Minot, ND | 2022 - Present
+- Grade incoming fleeces by staple length and crimp.
+Education
+- Bag sorted lots and label them for the scouring line.
+Dakota Prairie College - Textile Certificate, 2021`, { name: "Maren Solvik", phone: "701-555-0128", city: "Minot, ND", skills: ["wool grading", "hand shears", "dye baths", "carding"],
+      jobs: [["Fleece Sorter", "Bluestem Fiber Mill", "Grade incoming fleeces by staple length and crimp.", "Bag sorted lots and label them for the scouring line."]], schools: [["Dakota Prairie College", "Textile Certificate", "2021"]] }],
+    ["a school below the name", `Ferris "Fitz" Oakhollow
+Sweetgrass Valley High School, 2020
+fitz.oakhollow@example.test | 406-555-0177 | Butte, MT
+Fence Builder, Ridgepole Ranch Supply
+Butte, MT  2021 - Present
+- Set corner braces and stretch wire on leased pasture.`, { name: "Ferris \"Fitz\" Oakhollow", phone: "406-555-0177", schools: [["Sweetgrass Valley High School", null, "2020"]], jobs: [["Fence Builder", "Ridgepole Ranch Supply", "Set corner braces and stretch wire on leased pasture."]] }],
+    ["a school with its diploma below the name, and a jobs heading", `Odell Brisco
+Tarn Valley College - Masonry Diploma, 2018
+odell.brisco@example.test | 802-555-0143 | Barre, VT
+
+Work History
+Stone Setter, Granite Row Memorials
+2019 - Present
+- Set headstones on poured footings.`, { name: "Odell Brisco", phone: "802-555-0143", city: "Barre, VT", schools: [["Tarn Valley College", "Masonry Diploma", "2018"]], jobs: [["Stone Setter", "Granite Row Memorials", "Set headstones on poured footings."]] }],
+    ["languages over the contact line", `Ilse Varga
+Languages
+ilse.varga@example.test | 503-555-0166 | Salem, OR
+Hungarian, German
+
+Work History
+Hop Picker, Willamette Yard Farms
+2020 - Present
+- Train vines and cut bines at harvest.`, { name: "Ilse Varga", phone: "503-555-0166", city: "Salem, OR", languages: ["Hungarian", "German"], jobs: [["Hop Picker", "Willamette Yard Farms", "Train vines and cut bines at harvest."]] }],
+    ["the heading of the schools below the one of the jobs", `Ilse Varga
+Skills
+ilse.varga@example.test | 503-555-0166 | Salem, OR
+bine cutting, baling
+Work History
+Education
+Hop Picker, Willamette Yard Farms
+2020 - Present
+- Train vines and cut bines at harvest.
+Pine High School, Diploma, 2019
+Cider Presser, Orchard Lane Press
+2018 - 2020
+- Pressed and racked cider.`, { phone: "503-555-0166", skills: ["bine cutting", "baling"], schools: [["Pine High School", "Diploma", "2019"]],
+      jobs: [["Hop Picker", "Willamette Yard Farms", "Train vines and cut bines at harvest."], ["Cider Presser", "Orchard Lane Press", "Pressed and racked cider."]] }],
+  ]));
+  describe("keeps", () => table([
+    ["somebody else's address inside a job", work("Baker, Hill Bakery, 2018 - 2022\n• Shaped loaves\nmanager.pell@hillbakery.test | 555-0199"), { phone: "555-0142" }],
+    ["a tagline that is a list", `Ada Quill\nBaker\nada.quill@example.test | 555-0142\n\nSummary\nBread, pastry, cakes\n\nExperience\nBaker, Hill Bakery, 2018 - 2022\n• Shaped loaves`, { summary: ["Bread, pastry, cakes"], skills: [], jobs: [["Baker", "Hill Bakery", "Shaped loaves"]] }],
+    ["a job at a school below the name", `Ada Quill\nCafeteria Aide, Pine High School, 2020\nada.quill@example.test | 555-0142\n\nExperience\nBaker, Hill Bakery, 2018 - 2022\n• Shaped loaves`, { schools: [] }],
+    ["bulleted schools above a plain one", work("Baker, Hill Bakery, 2018 - 2022\n- Shaped loaves\nEducation\n- Certificate in Baking, Oak College, 2017\nPine High School, 2012"), { jobs: [["Baker", "Hill Bakery", "Shaped loaves"]] }],
+  ]));
+});
+
 describe("D2 bars left behind by a column on the right", () => {
   describe("reads", () => table([
     ["bars at the end of headings", `Oona Brackwater | Licenses
@@ -204,6 +278,30 @@ Rigger, Dunmore Hoist
   ]));
 });
 
+describe("D3 a school between the jobs", () => {
+  const glass = (row: string, second = "Shop Sweeper\nPenny Lane Glassworks\n2018-2020\n- Cleared cullet bins at closing.") => work(`Glass Cutter\nSunmere Art Glass\n2021 - Present\n- Score and break sheet glass for leaded panels.\n${row}\n${second}`);
+  const jobs: Job[] = [["Glass Cutter", "Sunmere Art Glass", "Score and break sheet glass for leaded panels."], ["Shop Sweeper", "Penny Lane Glassworks", "Cleared cullet bins at closing."]];
+  describe("reads", () => table([
+    ["set off by gaps", glass("\nMillbrook Trade College - Stained Glass Certificate, 2020\n"), { jobs, schools: [["Millbrook Trade College", "Stained Glass Certificate", "2020"]] }],
+    ["with no gaps", glass("Millbrook Trade College, Diploma, 2017"), { jobs, schools: [["Millbrook Trade College", "Diploma", "2017"]] }],
+    ["over a job without dates", work("Bell Hanger, Carillon & Sons\nRome, NY\n2022-Present\n- Rehang church bells and grease the headstocks.\nHollow Creek High School, Diploma, 2021\nRope Splicer, Northgate Marine Cordage\nRome, NY\n- Spliced mooring eyes and whipped rope ends."),
+      { jobs: [["Bell Hanger", "Carillon & Sons", "Rehang church bells and grease the headstocks."], ["Rope Splicer", "Northgate Marine Cordage", "Spliced mooring eyes and whipped rope ends."]], schools: [["Hollow Creek High School", "Diploma", "2021"]], skills: [] }],
+    ["over a job of one season", work("Kite Maker, Windward Loft\n2021 - Present\n- Sew spars and bridles for show kites.\nPine High School, Diploma, 2020\nBeach Raker, Tolland Shore Parks\nSummer 2019\n- Raked and bagged weed at dawn."),
+      { jobs: [["Kite Maker", "Windward Loft", "Sew spars and bridles for show kites."], ["Beach Raker", "Tolland Shore Parks", "Raked and bagged weed at dawn."]], schools: [["Pine High School", "Diploma", "2020"]] }],
+    ["above the first job, beside schools of their own", work("Tarn Valley College - Masonry Diploma, 2018\nStone Setter, Granite Row Memorials\n2019 - Present\n- Set headstones on poured footings.", "\nEducation\nPine High School, 2014"),
+      { jobs: [["Stone Setter", "Granite Row Memorials", "Set headstones on poured footings."]], schools: [["Pine High School", null, "2014"], ["Tarn Valley College", "Masonry Diploma", "2018"]] }],
+    ["which leaves the order of the other rows alone", work("Oarsman    Greyheron River Lines    March 2022 - Present\n- Row the supply skiff between camps.\nAshby Training Center - Advanced Ropework Certificate, 2022\nSaddler's Mate    Mounted Patrol\n2017-2021\n- Shod the patrol horses."),
+      { jobs: [["Oarsman", "Greyheron River Lines", "Row the supply skiff between camps."], ["Saddler's Mate", "Mounted Patrol", "Shod the patrol horses."]], schools: [["Ashby Training Center", "Advanced Ropework Certificate", "2022"]] }],
+  ]));
+  describe("keeps", () => table([
+    ["a teacher at a school", glass("\nSubstitute Teacher, Elm Ridge Academy, 2020\n"), { jobs: [jobs[0]!, ["Substitute Teacher", "Elm Ridge Academy"], jobs[1]!], schools: [] }],
+    ["a student's job", glass("\nStockroom Aide - Cobblestone Polytechnic, 2019\n"), { jobs: [jobs[0]!, ["Stockroom Aide", "Cobblestone Polytechnic"], jobs[1]!], schools: [] }],
+    ["a clerk who writes certificates", glass("\nCertificate Clerk, Elm Ridge College, 2019\n- Printed and mailed diplomas.\n"), { jobs: [jobs[0]!, ["Certificate Clerk", "Elm Ridge College", "Printed and mailed diplomas."], jobs[1]!], schools: [] }],
+    ["a school with duties below it", glass("\nElm Ridge College, Certificate Office, 2019\n- Printed and mailed diplomas.\n"), { schools: [] }],
+    ["a cadet", glass("\nPolice Academy - Cadet, 2018\n"), { schools: [] }],
+  ]));
+});
+
 describe("D4 a side column on the left", () => {
   describe("reads", () => table([
     ["beside the name and a wrapped summary", `Abilities | Wren Quillfoyle
@@ -276,6 +374,29 @@ describe("D8 hyphen bullets behind a full stop on one line", () => {
     ["a short note", work("Porter, Hem House, 2019 - Present\n- Ran the desk most evenings. - Note: nights only."), { jobs: [["Porter", "Hem House", "Ran the desk most evenings. - Note: nights only."]] }],
     ["days of the week", work("Porter, Hem House, 2019 - Present\n- Ran the front desk alone Mon. - Fri. and trained the new night staff."), { jobs: [["Porter", "Hem House", "Ran the front desk alone Mon. - Fri. and trained the new night staff."]] }],
     ["an initial", work("Porter, Hem House, 2019 - Present\n- Kept the stores on Dock A. - Dock B was closed for the whole of that year."), { jobs: [["Porter", "Hem House", "Kept the stores on Dock A. - Dock B was closed for the whole of that year."]] }],
+  ]));
+});
+
+describe("D9 side sections above the name", () => {
+  const work = "Work History\nKiln Loader - Slate Point Pottery\n2020 - Present\n- Stack bisque ware on the kiln cars.";
+  const jobs: Job[] = [["Kiln Loader", "Slate Point Pottery", "Stack bisque ware on the kiln cars."]];
+  describe("reads", () => table([
+    ["below references", `Skills\nreed knotting, bellows repair\nLanguages\nWelsh, English\nReferences\nIdris Vaughan, Shop Owner, 608-555-0110\n\nSeren Pugh-Vale\nseren.pughvale@example.test\n608-555-0135\nViroqua WI\n\nWork History\nBluebell Reed Organ Shop\nOrgan Tuner\n2021 - Present\n- Voice reeds and replace bellows cloth.`,
+      { name: "Seren Pugh-Vale", phone: "608-555-0135", city: "Viroqua WI", skills: ["reed knotting", "bellows repair"], languages: ["Welsh", "English"], jobs: [["Organ Tuner", "Bluebell Reed Organ Shop", "Voice reeds and replace bellows cloth."]] }],
+    ["below a school", `Skills\nglaze mixing, kiln loading\nEducation\nLarkmoor Community College - Ceramics Certificate, 2019\n\nBryony Hask\nbryony.hask@example.test | 715-555-0149 | Ashland, WI\n\n${work}`,
+      { name: "Bryony Hask", phone: "715-555-0149", city: "Ashland, WI", skills: ["glaze mixing", "kiln loading"], schools: [["Larkmoor Community College", "Ceramics Certificate", "2019"]], jobs }],
+    ["with a nickname, over a summary", `Languages\nDutch, Welsh\n\nBryony "Bee" Hask\n715-555-0149 | bryony.hask@example.test\n\nSummary\nPotter who fires three kilns a week.\n\n${work}`,
+      { name: "Bryony \"Bee\" Hask", phone: "715-555-0149", languages: ["Dutch", "Welsh"], summary: ["Potter who fires three kilns a week."], jobs }],
+  ]));
+  it("never takes a referee for the owner", () => {
+    for (const source of [
+      `Skills\nglaze mixing, kiln loading\nReferences\n\nIdris Vaughan\n608-555-0110 | shop@example.test\n\nMara Pell\n608-555-0111\n\n${work}`,
+      `Skills\nglaze mixing, kiln loading\nReferences\n\nIdris Vaughan\nidris.vaughan@example.test\n\nMara Pell\nmara.pell@example.test\n\n${work}`,
+      `Bryony Hask\nbryony.hask@example.test\n\nReferences\n\nIdris Vaughan\nidris.vaughan@example.test | 608-555-0110\n\n${work}`,
+    ]) expect(JSON.stringify(parseResume(source).resume)).not.toMatch(/Idris|Mara|0110|0111/);
+  });
+  describe("keeps", () => table([
+    ["a header at the top", `Bryony Hask\nbryony.hask@example.test | 715-555-0149\n\nSkills\nglaze mixing, kiln loading\n\n${work}`, { name: "Bryony Hask", phone: "715-555-0149", jobs }],
   ]));
 });
 

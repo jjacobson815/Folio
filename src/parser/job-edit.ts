@@ -108,6 +108,11 @@ export type JobEditResult = { ok: true; source: string } | { ok: false; reason: 
 /** Reparse before returning any change. If the parser would change another job or field,
  * refuse the edit instead of silently corrupting the user's source. */
 export function rewriteJob(source: string, preference: FormatPreference, index: number, fields: JobFields): JobEditResult {
+  return rewrite(source, preference, index, fields, null);
+}
+
+/** `held` is set when this job is only being kept as it was read while a neighbour changes, with whether it was unsure. */
+function rewrite(source: string, preference: FormatPreference, index: number, fields: JobFields, held: { unsure: boolean } | null): JobEditResult {
   const before = parseResume(source, preference);
   const edit = findJobEdits(source, before).find(job => job.index === index);
   const fail = (reason: string): JobEditResult => ({ ok: false, reason });
@@ -138,32 +143,93 @@ export function rewriteJob(source: string, preference: FormatPreference, index: 
       parts.splice(edit.lastLine, 0, requested.highlights.map(b => "- " + b).join(eol) + eol);
     }
   }
-  if ((["role", "company", "location", "start", "end"] as const).some(key => requested[key] !== edit.fields[key])) {
-    const date = [requested.start, requested.end].filter(Boolean).join(" – ");
-    const header = [requested.role, requested.company, requested.location, old.employmentType, date].filter(Boolean).join(" | ");
-    const originalHeader = parts.slice(edit.firstLine - 1, edit.headerLast);
-    const retainedBlanks = originalHeader.filter(physicalBlank);
-    if (retainedBlanks.length) {
-      // Canonicalize only the owned header tokens. Keep every physical blank
-      // byte (including mixed line endings) in order, and leave the rest
-      // of the source untouched. The full reparse below remains mandatory.
-      const ending = originalHeader[0]!.match(/(?:\r\n|\r|\n)$/)?.[0] ?? "";
-      parts.splice(edit.firstLine - 1, originalHeader.length, edit.heading + header + ending, ...retainedBlanks);
-    } else replace(edit.firstLine, edit.headerLast, [edit.heading + header]);
+  const titleOrEmployerChanged = requested.role !== edit.fields.role || requested.company !== edit.fields.company;
+  // Swapping the two answers the reader's "which is which?", so prefer a heading that leaves no doubt about it.
+  const wantedUnsure = held ? held.unsure : requested.role === edit.fields.company && requested.company === edit.fields.role ? false : null;
+  const headerChanged = titleOrEmployerChanged || (["location", "start", "end"] as const).some(key => requested[key] !== edit.fields[key]);
+  const withHeader = (header: string): string => {
+    const next = [...parts];
+    const ownedHeader = next.slice(edit.firstLine - 1, edit.headerLast);
+    // Canonicalize only the owned header tokens. Keep every physical blank
+    // byte (including mixed line endings) in order, and leave the rest
+    // of the source untouched. The full reparse below remains mandatory.
+    const retainedBlanks = ownedHeader.filter(physicalBlank);
+    const ending = (retainedBlanks.length ? ownedHeader[0] : ownedHeader.at(-1))?.match(/(?:\r\n|\r|\n)$/)?.[0] ?? "";
+    next.splice(edit.firstLine - 1, ownedHeader.length, edit.heading + header + ending, ...retainedBlanks);
+    return next.join("");
+  };
+  const followsJobs = (parsed: ParseResult) => !parsed.resume.basics.headline || parsed.diagnostics.some(d => d.code === "headline-fallback");
+  const unsureAt = (parsed: ParseResult, line: number) => parsed.diagnostics.some(d => d.code === "job-title-employer-unsure" && d.line === line);
+  const read = (written: string): JobEditResult & { unsure?: boolean } => {
+    let candidate = written;
+    let after = parseResume(candidate, preference);
+    if (titleOrEmployerChanged && !held) {
+      // The other jobs may have leaned on this heading for their own order. Hold them to what they were read as.
+      const lines = new Map(findJobEdits(source, before).map(job => [job.index, job.firstLine]));
+      for (const [other, job] of before.resume.experience.entries()) {
+        const now = after.resume.experience[other];
+        if (other === index || !now || now.role === job.role && now.company === job.company) continue;
+        const kept = rewrite(candidate, preference, other, jobFields(job), { unsure: unsureAt(before, lines.get(other) ?? 0) });
+        if (!kept.ok) break;
+        candidate = kept.source;
+        after = parseResume(candidate, preference);
+      }
+    }
+    const target = after.resume.experience[index];
+    if (!target || !equal(jobFields(target), requested)) return fail("Folio couldn't read those fields exactly. Try a different title, location or date format.");
+    const expected = structuredClone(before.resume);
+    expected.experience[index] = { ...old, role: requested.role, company: requested.company, location: requested.location || null,
+      period: start || end ? wholePeriod({ start, end }) : null, highlights: requested.highlights };
+    // Only changes to parser-derived values caused by editing the job may follow the edit.
+    if (followsJobs(before) && followsJobs(after)) expected.basics.headline = after.resume.basics.headline;
+    if (before.resume.skills.every(s => s.inferred) && after.resume.skills.every(s => s.inferred)) expected.skills = after.resume.skills;
+    if (!equal(requested.highlights, edit.fields.highlights)) expected.experience[index]!.technologies = target.technologies;
+    if (!equal(expected, after.resume)) return fail("This edit would also change other résumé information. Nothing was saved.");
+    return { ok: true, source: candidate, unsure: unsureAt(after, edit.firstLine) };
+  };
+  if (!headerChanged) {
+    const result = read(parts.join(""));
+    return result.ok ? { ok: true, source: result.source } : result;
   }
-  const candidate = parts.join("");
-  const after = parseResume(candidate, preference);
-  const target = after.resume.experience[index];
-  if (!target || !equal(jobFields(target), requested)) return fail("Folio couldn't read those fields exactly. Try a different title, location or date format.");
-  const expected = structuredClone(before.resume);
-  expected.experience[index] = { ...old, role: requested.role, company: requested.company, location: requested.location || null,
-    period: start || end ? wholePeriod({ start, end }) : null, highlights: requested.highlights };
-  // Only changes to parser-derived values caused by editing the job may follow the edit.
-  if (before.diagnostics.some(d => d.code === "headline-fallback") && after.diagnostics.some(d => d.code === "headline-fallback")) expected.basics.headline = after.resume.basics.headline;
-  if (before.resume.skills.every(s => s.inferred) && after.resume.skills.every(s => s.inferred)) expected.skills = after.resume.skills;
-  if (!equal(requested.highlights, edit.fields.highlights)) expected.experience[index]!.technologies = target.technologies;
-  if (!equal(expected, after.resume)) return fail("This edit would also change other résumé information. Nothing was saved.");
-  return { ok: true, source: candidate };
+  // The reader weighs the words of a header, so the plain "title | employer" line can be read the other way
+  // round. Then write the same facts in a form that says which is which.
+  let accepted: string | null = null;
+  let refusal: JobEditResult | null = null;
+  for (const header of headerSpellings(requested, old.employmentType)) {
+    const result = read(withHeader(header));
+    if (!result.ok) refusal ??= result;
+    else if (wantedUnsure === null || result.unsure === wantedUnsure) return { ok: true, source: result.source };
+    else accepted ??= result.source;
+  }
+  return accepted !== null ? { ok: true, source: accepted } : refusal!;
+}
+
+/** Ways to write one job heading, plainest first. */
+function headerSpellings({ role, company, location, start, end }: JobFields, employmentType: string | null): string[] {
+  const date = [start, end].filter(Boolean).join(" – ");
+  const line = (...names: string[]) => [...names, location, employmentType, date].filter(Boolean).join(" | ");
+  const plain = line(role, company);
+  if (role && company) return [plain, line(`${role} at ${company}`), line(company, role)];
+  if (!role) return [plain];
+  // A title with no employer: "Moonbeam Riser: — 2020 – 2022" leaves the employer's place visibly empty.
+  const qualifier = [location, employmentType].filter(Boolean);
+  if (qualifier.length > 1) return [plain];
+  const name = qualifier.length ? `${role} (${qualifier[0]})` : role;
+  return [plain, `${name}: — ${date}`.trim(), `${name}: ( ) ${date}`.trim()];
+}
+
+/** Exchange a job's title and employer, as the same kind of edit a person makes in the job form. */
+export function swapJob(source: string, preference: FormatPreference, index: number): JobEditResult {
+  const edit = findJobEdits(source, parseResume(source, preference)).find(job => job.index === index);
+  if (!edit) return { ok: false, reason: "Folio couldn't safely locate this job in the text." };
+  return rewriteJob(source, preference, index, swappedFields(edit.fields));
+}
+
+export const swappedFields = (fields: JobFields): JobFields => ({ ...fields, role: fields.company, company: fields.role });
+
+/** "Baker at Corner Bakery", for naming the job a control acts on. */
+export function jobName({ role, company }: Pick<JobFields, "role" | "company">, index: number): string {
+  return [role.trim(), company.trim()].filter(Boolean).join(" at ") || `job ${index + 1}`;
 }
 
 /** Move only the existing, parser-owned physical lines. Reparse the whole

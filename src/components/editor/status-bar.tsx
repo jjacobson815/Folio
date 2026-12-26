@@ -2,11 +2,12 @@
 
 import type { ReactNode } from "react";
 
-import { CircleAlert, CircleCheck, CircleX, Info, Lightbulb, RotateCcw, TriangleAlert, X } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeftRight, CircleAlert, CircleCheck, CircleX, Info, Lightbulb, RotateCcw, TriangleAlert, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import type { JobEdit } from "@/parser/job-edit";
-import type { EditJobControl } from "@/components/workspace/job-editor";
+import { UNSURE_JOB_MESSAGE } from "@/parser/import-review";
+import { jobName, type JobEdit, type JobFields } from "@/parser/job-edit";
+import type { EditJobControl, SwapControl } from "@/components/workspace/job-editor";
 import type { Diagnostic, ParseResult } from "@/parser";
 import type { ImportState } from "@/store/import-action";
 import { usePortfolioStore } from "@/store/portfolio-store";
@@ -95,7 +96,61 @@ function ImportErrorBanner({ state }: { state: ImportState }) {
   );
 }
 
-export function StatusBar({ result, pending = null, importState, importReview, open, onOpenChange, jobEdits, editJobControl, detailsControl }: { result: ParseResult; pending?: PendingText; importState: ImportState; importReview: Diagnostic[]; open: boolean; onOpenChange: (open: boolean) => void; jobEdits: JobEdit[]; editJobControl: EditJobControl; detailsControl?: ReactNode }) {
+/** A pressed button that leaves with its item hands focus to the control that takes its place, once that is there. */
+function useFocusWhenShown(): (id: string) => void {
+  const waiting = useRef<string | null>(null);
+  useEffect(() => {
+    const next = waiting.current && document.getElementById(waiting.current);
+    if (!next) return;
+    waiting.current = null;
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: "nearest" });
+  });
+  return (id) => { waiting.current = id; };
+}
+
+const reportButton = "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-current px-3 text-xs font-semibold underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8";
+
+function JobAsRead({ fields }: { fields: JobFields }) {
+  return <p className="leading-relaxed break-words">Title: {fields.role || "none"} · Employer: {fields.company || "none"}</p>;
+}
+
+/** An unsure job as Folio read it, with the one-tap repair. */
+export function UnsureJob({ job, failed, onSwap, children }: { job: JobEdit; failed: boolean; onSwap: () => void; children?: ReactNode }) {
+  return (
+    <div className="space-y-2 pr-2 pb-2 pl-7.5">
+      <JobAsRead fields={job.fields} />
+      <div className="flex flex-wrap items-center gap-2 [&>button]:mt-0">
+        <button type="button" id={`swap-job-${job.index}`} onClick={onSwap} className={reportButton}
+          aria-label={`Swap title and employer for ${jobName(job.fields, job.index)}`}>
+          <ArrowLeftRight aria-hidden="true" className="size-3.5 shrink-0" />
+          Swap title and employer
+        </button>
+        {children}
+      </div>
+      {failed ? <p role="alert" className="text-destructive">Folio couldn&apos;t swap these. Use “Edit this job” instead.</p> : null}
+    </div>
+  );
+}
+
+/** Takes the item's place once its title and employer are swapped. */
+export function SwappedJob({ job, onUndo }: { job: JobEdit; onUndo: () => void }) {
+  return (
+    <li className="flex items-start gap-2 rounded-md px-2 py-1.5">
+      <CircleCheck aria-hidden="true" className="mt-px size-3.5 shrink-0 text-success" />
+      <div className="min-w-0 flex-1 space-y-2">
+        <p className="leading-relaxed font-medium">Swapped.</p>
+        <JobAsRead fields={job.fields} />
+        <button type="button" id="undo-swap" onClick={onUndo} className={reportButton} aria-label={`Undo swap for ${jobName(job.fields, job.index)}`}>
+          <RotateCcw aria-hidden="true" className="size-3.5 shrink-0" />
+          Undo
+        </button>
+      </div>
+    </li>
+  );
+}
+
+export function StatusBar({ result, pending = null, importState, importReview, open, onOpenChange, jobEdits, editJobControl, swapControl, detailsControl }: { result: ParseResult; pending?: PendingText; importState: ImportState; importReview: Diagnostic[]; open: boolean; onOpenChange: (open: boolean) => void; jobEdits: JobEdit[]; editJobControl: EditJobControl; swapControl?: SwapControl; detailsControl?: ReactNode }) {
   // While new text is being read, nothing here may describe the résumé it replaced.
   const blank = result.isEmpty || pending !== null;
   const referencesNotice = pending ? undefined : result.diagnostics.find(diagnostic => diagnostic.code === "references-omitted");
@@ -105,6 +160,25 @@ export function StatusBar({ result, pending = null, importState, importReview, o
   const suggestions = pending ? [] : result.completeness.checks.filter((check) => !check.passed);
   const hasError = problems.some((diagnostic) => diagnostic.level === "error");
   const skillCount = result.resume.skills.reduce((total, group) => total + group.items.length, 0);
+  const swapped = swapControl?.done;
+  const swappedJob = swapped && !blank ? jobEdits.find(edit => edit.index === swapped.index) : undefined;
+  const [swapFailed, setSwapFailed] = useState<JobEdit | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const focusWhenShown = useFocusWhenShown();
+  function swap(job: JobEdit, position: number) {
+    if (!swapControl?.swap(job.index, position)) {
+      setSwapFailed(job);
+      return;
+    }
+    setSwapFailed(null);
+    setAnnouncement(`Swapped. Title: ${job.fields.company || "none"}. Employer: ${job.fields.role || "none"}.`);
+    focusWhenShown("undo-swap");
+  }
+  function undoSwap(job: JobEdit) {
+    swapControl?.undo();
+    setAnnouncement("Swap undone.");
+    focusWhenShown(`swap-job-${job.index}`);
+  }
   const StatusIcon = blank ? Info : hasError ? CircleX : problems.length ? TriangleAlert : CircleCheck;
 
   return (
@@ -145,21 +219,23 @@ export function StatusBar({ result, pending = null, importState, importReview, o
 
       <div id="parse-report" inert={!open} aria-hidden={!open} className={cn("grid transition-[grid-template-rows] duration-300 ease-out-expo", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
         <div className="min-h-0 overflow-hidden">
-          <div className="max-h-60 space-y-4 overflow-y-auto px-3 pt-1 pb-4 text-xs scrollbar-thin sm:px-4">
+          <div className="relative max-h-[min(15rem,30dvh)] space-y-4 overflow-y-auto px-3 pt-1 pb-4 text-xs scrollbar-thin sm:px-4">
             <section>
               <h3 className="mb-2 font-semibold text-muted-foreground">Parser report</h3>
+              <p role="status" className="sr-only">{announcement}</p>
               {blank ? (
                 <p className="flex items-center gap-2 px-2 text-muted-foreground">
                   <Info aria-hidden="true" className="size-3.5" />
                   {pending === "reading" ? "Reading your résumé…" : "Paste or import your résumé above to check its sections."}
                 </p>
-              ) : diagnostics.length ? (
+              ) : diagnostics.length || swappedJob ? (
                 <ul className="space-y-1">
                   {diagnostics.map((diagnostic, index) => {
                     const { icon: Icon, className } = LEVEL_STYLES[diagnostic.level];
                     const line = diagnostic.line;
-                    const job = line !== null && /^import-review-(employer|dates|title|company|bullets)$/.test(diagnostic.code)
+                    const job = line !== null && /^(import-review-(employer|dates|title|company|bullets)|job-title-employer-unsure)$/.test(diagnostic.code)
                       ? jobEdits.find(edit => line >= edit.firstLine && line <= edit.lastLine) : undefined;
+                    const unsure = swapControl && (diagnostic.code === "job-title-employer-unsure" || diagnostic.message === UNSURE_JOB_MESSAGE);
                     return (
                       <li key={`${diagnostic.code}-${index}`}>
                         <button
@@ -173,11 +249,13 @@ export function StatusBar({ result, pending = null, importState, importReview, o
                           <span className="min-w-0 flex-1 leading-relaxed">{diagnostic.message}</span>
                           {line !== null ? <span className="shrink-0 font-mono text-muted-foreground">L{line}</span> : null}
                         </button>
-                        {job ? <div className="px-8">{editJobControl(job.index)}</div> : null}
+                        {job && unsure ? (
+                          <UnsureJob job={job} failed={swapFailed === job} onSwap={() => swap(job, index)}>{editJobControl(job.index)}</UnsureJob>
+                        ) : job ? <div className="px-8">{editJobControl(job.index)}</div> : null}
                         {diagnostic.code === "import-review-name" ? <div className="px-8">{detailsControl}</div> : null}
                       </li>
                     );
-                  })}
+                  }).toSpliced(swapped?.position ?? 0, 0, ...(swappedJob ? [<SwappedJob key="swapped" job={swappedJob} onUndo={() => undoSwap(swappedJob)} />] : []))}
                 </ul>
               ) : (
                 <p className="flex items-center gap-2 px-2 text-muted-foreground">

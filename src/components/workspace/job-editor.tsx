@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
+import { Fragment, useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
+import { ArrowUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { addJob, emptyJob } from "@/parser/add-job";
-import { moveJobToExtra, rewriteJob, type JobEdit, type JobFields } from "@/parser/job-edit";
+import { jobName, moveJobToExtra, rewriteJob, swappedFields, type JobEdit, type JobFields } from "@/parser/job-edit";
 import { usePortfolioStore } from "@/store/portfolio-store";
 import type { FormatPreference } from "@/parser";
 
@@ -14,7 +15,18 @@ export interface Snapshot {
   documentId: string | null;
 }
 export interface OpenJob extends Snapshot { edit: JobEdit | null; trigger: HTMLElement }
-export interface JobUndo extends Snapshot { after: string; focusUndo?: boolean }
+export interface JobUndo extends Snapshot { after: string; focusUndo?: boolean; swap?: SwapNote }
+/** Which job was swapped from the report, and the place of its item in that list. */
+export interface SwapNote { index: number; position: number }
+
+/** One-tap swap of a job's title and employer, for the report's "wasn't sure" items. */
+export interface SwapControl {
+  /** False when the text could not be changed safely; nothing was saved. */
+  swap: (index: number, position: number) => boolean;
+  /** The swap just made there, while it can still be undone in place. */
+  done: SwapNote | null;
+  undo: () => void;
+}
 
 export type EditJobControl = (index: number) => ReactNode;
 
@@ -47,9 +59,21 @@ export function mergePastedBullets(before: string, after: string, parts: string[
 const inputClass = "min-w-0 w-full rounded-md border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const fields = [["role", "Job title"], ["company", "Employer"], ["location", "Location"], ["start", "Start date"], ["end", "End date"]] as const;
 
+/** Sits between "Job title" and "Employer" in the form. */
+export function SwapFieldsButton({ job, onSwap }: { job: string; onSwap: () => void }) {
+  return (
+    <Button type="button" variant="outline" size="sm" onClick={onSwap} aria-label={`Swap title and employer for ${job}`}
+      className="-mb-3 h-11 justify-self-end sm:h-8">
+      <ArrowUpDown aria-hidden="true" className="size-3.5" />
+      Swap
+    </Button>
+  );
+}
+
 export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onClose: () => void; onSaved: (undo: JobUndo) => void }) {
   const [draft, setDraft] = useState<JobFields>(session.edit?.fields ?? emptyJob());
   const [error, setError] = useState("");
+  const [swapped, setSwapped] = useState("");
   const [bullets, setBullets] = useState(() => draft.highlights.map((text, id) => ({ id, text })));
   const nextId = useRef(bullets.length);
   const movedToExtra = useRef(false);
@@ -75,6 +99,12 @@ export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onC
       const index = old.findIndex(b => b.id === bulletId);
       return index < 0 ? old : [...old.slice(0, index), { id: bulletId, text: merged[0]! }, ...inserted, ...old.slice(index + 1)];
     });
+  }
+  function swap() {
+    const next = swappedFields(draft);
+    setDraft(next);
+    setError("");
+    setSwapped(`Swapped. Job title: ${next.role || "empty"}. Employer: ${next.company || "empty"}.`);
   }
   function save() {
     if (!matchesDocument(session)) {
@@ -114,13 +144,17 @@ export function JobEditor({ session, onClose, onSaved }: { session: OpenJob; onC
         <form className="flex min-h-0 min-w-0 flex-col" onSubmit={e => { e.preventDefault(); save(); }}>
           <div className="grid min-h-0 min-w-0 gap-3 overflow-y-auto overscroll-contain px-5 pb-4">
           {fields.map(([key, label]) => (
-            <label key={key} className="grid gap-1 text-sm font-medium">
-              {label}
-              <input className={inputClass} value={draft[key]} disabled={key === "end" && present}
-                placeholder={key === "start" || key === "end" ? "e.g. Jan 2020" : undefined}
-                onChange={e => setDraft(old => ({ ...old, [key]: e.target.value }))} />
-            </label>
+            <Fragment key={key}>
+              <label className="grid gap-1 text-sm font-medium">
+                {label}
+                <input className={inputClass} value={draft[key]} disabled={key === "end" && present}
+                  placeholder={key === "start" || key === "end" ? "e.g. Jan 2020" : undefined}
+                  onChange={e => setDraft(old => ({ ...old, [key]: e.target.value }))} />
+              </label>
+              {key === "role" && session.edit ? <SwapFieldsButton job={jobName(session.edit.fields, session.edit.index)} onSwap={swap} /> : null}
+            </Fragment>
           ))}
+          <p role="status" className="sr-only">{swapped}</p>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={present} onChange={e => setDraft(old => ({ ...old, end: e.target.checked ? "Present" : "" }))} />
             I still work here (Present)

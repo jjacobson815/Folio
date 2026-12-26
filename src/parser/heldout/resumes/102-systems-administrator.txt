@@ -1,0 +1,31 @@
+Kenneth Takahashi
+Columbus, OH | kenneth.takahashi@example.com | 614-555-0193
+
+Summary
+Systems administrator with 10 years managing hybrid Windows/Linux infrastructure, VMware clusters, and backups for mid-size Ohio businesses.
+
+Experience
+Systems Administrator, Heartland Agri-Supply        05/2022 to Present
+- Maintain 38 Windows Server and Ubuntu VMs on a 4-node VMware vSphere cluster supporting
+  14 grain elevator sites across Ohio and Indiana
+- Automated Veeam off-site backup checks and AD group provisioning with PowerShell
+
+Junior Systems Administrator, Buckeye Regional Bank        03/2020 to 04/2022
+- Patched 320 workstations via WSUS/Intune and managed Fortinet site-to-site VPN tunnels
+
+Desktop Support Lead, OhioHealth Contractor        2018-2020
+- Led Windows 10 rollout across 4 outpatient clinics with minimal clinical downtime
+
+IT Support Technician, Capital City Law Group        2016-2018
+- Supported 85 attorneys on iManage document management, Citrix, and courtroom AV
+
+Computer Lab Assistant, Ohio Dominican University        2014-2016
+- Maintained 60 lab PCs and assisted students with campus Wi-Fi and printing
+
+Education
+Ohio Dominican University — B.S. in Computer Information Systems, 2016
+
+Skills
+Windows Server, VMware vSphere, Linux (Ubuntu), PowerShell, Active Directory, Veeam, Fortinet, Intune
+
+References available on request

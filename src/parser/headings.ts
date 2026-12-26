@@ -2,7 +2,8 @@ import { EMAIL_RE, findPhone, isEmployerLocationLike, isLocationLike } from "./c
 import { columnText, findDateRange, hasAnyDate, hasDateRange, removeDateText } from "./dates";
 import { isProse } from "./entries";
 import { isDegree, looksLikeInstitution } from "./interpret";
-import { listsSpokenLanguages } from "./languages";
+import { looksLikeOrganization } from "./organizations";
+import { listsSpokenLanguages, namesSpokenLanguage, statesLanguages } from "./languages";
 import { isContentLine, isDecoratedCredentialCode, isKnownShortCredentialCode, isShortCredentialCode, type SourceLine } from "./lines";
 import { roleScore } from "./roles";
 import {
@@ -24,9 +25,9 @@ type Cue = "experience" | "education" | "training" | "skills" | "certifications"
 /** Everyday words that say what a section holds. Matched against whole words, so keep them general. */
 const CUES: ReadonlyArray<[RegExp, Exclude<Cue, "personal">]> = [
   [/^(?:skills?|abilities|strengths|good|can|know|knowledge|talents)$/, "skills"],
-  [/^(?:school|schooling|schools|education|educational|studies|studied|learned)$/, "education"],
+  [/^(?:school|schooling|schools|education|educational|studies|studied|learned|diplomas?|degrees?|academics?)$/, "education"],
   // Schooling or credentials: the content decides.
-  [/^(?:trainings?|courses?|coursework|classes|workshops)$/, "training"],
+  [/^(?:trainings?|courses?|coursework|classes|workshops|apprenticeships?)$/, "training"],
   [/^(?:licen[cs]es?|licen[cs]ed|certificates?|certs?|certifications?|certified|endorsements?|credentials?|permits?|tickets?|cards|clearances?|registrations?)$/, "certifications"],
   [/^languages?$/, "languages"],
   [/^(?:work|works|worked|working|jobs?|employment|employed|employers?|experiences?|career|positions|roles)$/, "experience"],
@@ -76,6 +77,38 @@ function titleEvidence(text: string): TitleEvidence {
   };
 }
 
+/** "What I did there" inside a job introduces that job's own list. */
+export const describesJob = (text: string): boolean => isConversational(text) && /\b(?:did|there|duties|responsibilities|responsible)\b/i.test(text);
+
+const QUESTION_LEAD = /^(?:what|where|how|who|why|when)$/;
+
+/** "I work any shift" and "My goal is steady work" are sentences; "Jobs I have had" is a title. */
+function isRemark(text: string): boolean {
+  const words = normalizeHeading(text).replace(/’/g, "'").split(/[\s/]+/).filter(Boolean);
+  return /^(?:i|i'm|i've|i'd|ive|we)$/.test(words[0] ?? "") || words[0] === "my" && words.some(word => /^(?:is|are|was|were|has|will)$/.test(word));
+}
+
+/** "What I'm good at", "Where I went to school": a remark about the writer, which no title or employer is. */
+export function isConversational(text: string): boolean {
+  // "Bath, ME" is a place.
+  if (/,\s*ME\b/.test(text)) return false;
+  if (isRemark(text)) return false;
+  const words = normalizeHeading(text).replace(/’/g, "'").split(/[\s/]+/).filter(Boolean);
+  // "Have my own truck" and "Ask me about nights" are remarks too: in a title "my" comes first, or "I" does something.
+  return words.length > 1 && (words[0] === "my" || words.some(word => /^(?:i|i'm|i've|i'd|ive|we|we've)$/.test(word)) || words.length > 2 && QUESTION_LEAD.test(words[0]!));
+}
+
+/** The section that the label of a "Label: value" line names: "Good at", "Shop skills", "Languages spoken". */
+export function kindOfLabel(label: string): KnownSectionKind | null {
+  const { fuzzy, cue, pure } = titleEvidence(label);
+  if (cue && cue !== "personal" && pure) return cue === "training" ? "education" : cue;
+  if (fuzzy) return fuzzy;
+  if (wordCount(label) > 4 || cue === "personal") return null;
+  // "Computer skills" and "Shop certifications": the last word says what is listed.
+  const last = normalizeHeading(label).split(/\s+/).at(-1) ?? "";
+  return /^(?:skills|abilities|strengths)$/.test(last) ? "skills" : WRITTEN_CREDENTIALS.test(last) ? "certifications" : last === "languages" ? "languages" : null;
+}
+
 /** The words alone name a section kind, allowing for a slip. */
 export function saysItsKind(text: string): boolean {
   const { fuzzy, cue, pure } = titleEvidence(text);
@@ -92,7 +125,8 @@ export function isLicenseTitle(text: string): boolean {
 export function hasHeadingShape(line: SourceLine): boolean {
   if (line.kind !== "text" && line.kind !== "heading") return false;
   const text = line.text.replace(/\s*:$/, "");
-  return text.length <= 48 && wordCount(text) <= 6 && !line.links.length &&
+  const conversational = isConversational(text);
+  return text.length <= (conversational ? 64 : 48) && wordCount(text) <= (conversational ? 10 : 6) && !line.links.length &&
     /\p{L}{3}/u.test(text) && !/[\d,;|•·@:]|[.!?]$|\s[-–—]\s/.test(text) &&
     // "SCHOOL" and "SKLILS" have the letters of a credential code, but say what they are.
     (!isShortCredentialCode(text) || saysItsKind(text)) && !isKnownShortCredentialCode(text) && !isDecoratedCredentialCode(text) &&
@@ -112,7 +146,7 @@ const lineFacts = new WeakMap<SourceLine, { known: boolean; saysKind: boolean; d
 function factsOf(line: SourceLine) {
   let facts = lineFacts.get(line);
   if (!facts) {
-    facts = { known: isKnownBoundary(line), saysKind: hasHeadingShape(line) && saysItsKind(line.text), dated: hasDateRange(line.text) };
+    facts = { known: isKnownBoundary(line), saysKind: hasHeadingShape(line) && (saysItsKind(line.text) || isConversational(line.text)), dated: hasDateRange(line.text) };
     lineFacts.set(line, facts);
   }
   return facts;
@@ -153,12 +187,17 @@ function readBlock(lines: readonly SourceLine[], index: number): Block {
     content.push(line);
   }
 
-  let first: Block["first"] = null;
+  const first = firstJob(content, hasDateRange);
+  return { lines: content, dated: content.some(line => factsOf(line).dated), first };
+}
+
+/** The first dated job header of a block. `isDated` says whether one year is enough, or it takes a range. */
+function firstJob(content: readonly SourceLine[], isDated: (text: string) => boolean): Block["first"] {
   const header: SourceLine[] = [];
   for (const line of content.slice(0, 5)) {
     if (line.kind === "bullet" && header.length) break;
     header.push(line);
-    if (!hasDateRange(line.text)) {
+    if (!isDated(line.text)) {
       if (line.kind === "bullet") break;
       continue;
     }
@@ -166,10 +205,9 @@ function readBlock(lines: readonly SourceLine[], index: number): Block {
     const after = content[header.length];
     if (header.length === 1 && line.kind !== "bullet" && after && after.kind !== "bullet" && !hasAnyDate(after.text) && !isProse(after.text)) header.push(after);
     const parts = header.flatMap(part => headerParts(columnText(part)));
-    first = { parts, role: parts.some(part => roleScore(part) > 0) };
-    break;
+    return { parts, role: parts.some(part => roleScore(part) > 0) };
   }
-  return { lines: content, dated: content.some(line => factsOf(line).dated), first };
+  return null;
 }
 
 const isRow = (line: SourceLine) => columnText(line) !== line.text && namedParts(line) >= 2;
@@ -195,25 +233,49 @@ function listsJobRows(block: Block, namesWork: boolean): boolean {
 function schoolEvidence(block: Block): { institution: boolean; degree: boolean } {
   const top = block.lines.slice(0, 4).map(line => line.text.replace(/,\s*[A-Z]{2}(?=\s*(?:$|[,|\d(]))/g, ""));
   return {
-    institution: top.some(text => looksLikeInstitution(text) || /\b(?:high|elementary|middle|trade|vocational)\b/i.test(text)),
+    // "East High, 2010", but not "stocked the high shelves".
+    institution: top.some(text => looksLikeInstitution(text) || /\p{Lu}\p{L}+\s+(?:high|elementary|middle|trade|vocational)(?:\s+school)?\s*(?:$|[,|(\d–-])/iu.test(text) && !/^\P{Lu}/u.test(text)),
     degree: top.some(isDegree),
   };
 }
 
+/** "Wells ME, trimmer" holds a place, not a master's degree. */
+const withoutRegion = (text: string) => text.replace(/(?<=\p{L},?\s)[A-Z]{2}(?=\s*(?:$|[,|\d(–-]))/gu, "");
+export const namesDegree = (text: string): boolean => isDegree(withoutRegion(text));
+
+/** "Deck hand, Oak High School, 2015" names a job at a school; "Oak High School, 2015" and "Diploma, Oak High School" do not. */
+export function isJobAtSchool(line: SourceLine): boolean {
+  const parts = headerParts(columnText(line));
+  return hasAnyDate(line.text) && parts.length >= 2 && !namesDegree(line.text) && !looksLikeInstitution(parts[0]!) && parts.some(looksLikeInstitution);
+}
+
 const CREDENTIAL_LINE = /\b(?:licen[cs]e[ds]?|certificates?|certifications?|certified|permits?|endorsements?|(?:handler|operator|id|medical|training)['’]?s? card)\b/i;
+
+/** Labels that describe the job or school above them, whatever stands between. */
+export const ENTRY_LABEL = /\b(?:dut(?:y|ies)|responsibilit(?:y|ies)|responsible|tasks?|achievements?|accomplishments?|highlights?|projects?|coursework|courses?|classes|major|minor|gpa|honou?rs|activities|clubs|thesis|focus|manager|supervisor|reason|address|location|city|dates?|company|employer|title|position|role|phone|email|website|environment|stack|promoted|client|clients)\b/i;
+
+/** "CDL Class B with air brakes", but not "CPR trained every new hire". */
+const startsWithCode = (text: string) => wordCount(text) <= 7 && isKnownShortCredentialCode(text.split(/[\s,]/)[0]!) && !/^\S+\s+\p{Ll}+(?:ed|ing)\b/u.test(text);
 
 /** What an unlabelled line below the last job is about, when its own words settle it. */
 export function kindOfLooseLine(line: SourceLine, listed = 3): "education" | "skills" | "certifications" | "languages" | null {
   if (line.kind !== "text" || isProse(line.text) || EMAIL_RE.test(line.text) || /\p{L}{3}[.!?]\s+\p{Lu}/u.test(line.text)) return null;
   const { text } = line;
-  if (listsSpokenLanguages([text]) && splitList(text).every(item => wordCount(item) <= 6)) return "languages";
-  if (wordCount(text) <= 14 && isDegree(text) && looksLikeInstitution(text)) return "education";
+  const label = /^([^:,]{2,40}):\s/.exec(text)?.[1];
+  if (label && ENTRY_LABEL.test(label) && !/^(?:skills|certifications|languages)$/.test(kindOfLabel(label) ?? "")) return null;
+  const spoken = splitList(text);
+  if (statesLanguages(text) || spoken.length > 1 && listsSpokenLanguages(spoken) && spoken.every(item => namesSpokenLanguage(item) && wordCount(item) <= 6)) return "languages";
+  if (wordCount(text) <= 14 && namesDegree(text) && looksLikeInstitution(text)) return "education";
   if (wordCount(text) <= 14 && roleScore(text.split(/,/)[0]!) === 0 && (looksLikeInstitution(text) || /\bhigh school\b/i.test(text) ||
-      /^(?:ged|diploma)\b/i.test(text) || isDegree(text) && hasAnyDate(text) && !CREDENTIAL_LINE.test(text))) return "education";
-  if (wordCount(text) <= 14 && (CREDENTIAL_LINE.test(text) || isKnownShortCredentialCode(text) || isDecoratedCredentialCode(text))) return "certifications";
+      /^(?:ged|diploma)\b/i.test(text) || namesDegree(text) && hasAnyDate(text) && !CREDENTIAL_LINE.test(text))) return "education";
+  if (wordCount(text) <= 14 && (CREDENTIAL_LINE.test(text) || isKnownShortCredentialCode(text) || isDecoratedCredentialCode(text) || startsWithCode(text))) return "certifications";
   const items = itemsOn(line);
-  return items && items.length >= listed ? "skills" : null;
+  // "Alder Foods, Dayton, OH" is a name and a place.
+  return items && items.length >= listed && !isEmployerLocationLike(items.slice(-2).join(", ")) && !/^[A-Z]{2}$/.test(items.at(-1)!) ? "skills" : null;
 }
+
+/** Whether a "Label: value" line gives two or more short items. */
+export const listsItems = (line: SourceLine): boolean => (itemsOn(line)?.length ?? 0) >= 2;
 
 const lineItems = new WeakMap<SourceLine, string[] | null>();
 /** The short items on one line; empty for a page footer, null when the line is not a list. */
@@ -249,6 +311,26 @@ function listItems(block: Block): string[] | null {
 /** A line that states a credential rather than an achievement: no sentence, not a job. */
 const isCredentialLine = (line: SourceLine) => !isProse(line.text) && !/^\p{L}+ed\s/u.test(line.text);
 
+/**
+ * Whether what follows a well-known section title is that section's content. Used where the title has no blank
+ * line above it, so its words alone could be a label inside the entry above.
+ */
+export function contentAgrees(lines: readonly SourceLine[], index: number, kind: SectionKind): boolean {
+  const block = readBlock(lines, index);
+  const top = block.lines[0];
+  if (!top) return false;
+  const school = schoolEvidence(block);
+  const job = !!block.first && block.first.parts.length >= 2 && block.first.role;
+  switch (kind) {
+    case "skills": return !block.dated && (top.kind === "bullet" || listItems(block) !== null || itemsOn(top) !== null && !roleScore(top.text));
+    case "education": return (school.institution || school.degree) && !(roleScore(top.text) > 0 && !school.degree);
+    case "certifications": return !job && isCredentialLine(top) && !(block.dated && roleScore(top.text) > 0);
+    case "languages": return listsSpokenLanguages(block.lines.slice(0, 1).map(line => line.text));
+    case "experience": return !!block.first && block.first.parts.length > 0 && !school.degree;
+    default: return false;
+  }
+}
+
 /** Licences, training and languages: short lists whose title is only believed when the content agrees. */
 function ownListKind(
   lines: readonly SourceLine[], index: number, context: { active: SectionKind | null; separated: boolean; previous: SourceLine | null },
@@ -279,6 +361,32 @@ function ownListKind(
   return credentials && !school.institution && !school.degree ? "certifications" : null;
 }
 
+/** A remark for a title says nothing of work, so the entry has to: not "Boats since 2015" or "Food handler card, 2021". */
+const listsJob = (block: Block, first: Block["first"]): boolean => !!first && !isProse(block.lines[0]!.text) && !CREDENTIAL_LINE.test(block.lines[0]!.text) &&
+  (first.parts.length >= 2 || first.role || first.parts.some(looksLikeOrganization));
+
+/** "What you get with me": a remark can say nothing about its section, so the content below it has to. */
+function kindBelowRemark(
+  block: Block, context: { active: SectionKind | null; separated: boolean; skillsKnown: () => boolean },
+  school: { institution: boolean; degree: boolean }, items: string[] | null,
+): SectionKind | null {
+  const { active } = context;
+  const top = block.lines[0]!;
+  const startsWithRole = roleScore(top.text) > 0;
+  const dated = block.lines.findIndex(line => hasAnyDate(line.text));
+  const named = block.lines.slice(0, dated < 0 || dated > 2 ? 2 : dated + 1).some(line =>
+    !isJobAtSchool(line) && (looksLikeInstitution(line.text) || namesDegree(line.text) || /\bhigh school\b/i.test(line.text)));
+  if (listsJob(block, block.first) && !(named && !block.first!.role) && top.kind !== "bullet") return "experience";
+  if (active !== "education" && (school.degree || school.institution) && named && !startsWithRole && !block.first?.role && top.kind !== "bullet") return "education";
+  if (active !== "languages" && block.lines.every(line => statesLanguages(line.text))) return "languages";
+  if (active !== "certifications" && !block.dated && !school.institution && !school.degree && block.lines.some(line => kindOfLooseLine(line) === "certifications") &&
+      block.lines.every(line => isCredentialLine(line) && wordCount(line.text) <= 8)) return "certifications";
+  if (active !== "skills" && items && items.length >= 2 && !context.skillsKnown() &&
+      (context.separated || active !== "experience" && active !== "projects")) return "skills";
+  if (active === null && isProse(top.text) && (!block.dated || !block.lines.slice(1).some(line => factsOf(line).dated))) return "summary";
+  return null;
+}
+
 /** Whether an unlisted title is a section heading, and of which kind. Null when unsure. */
 export function inferHeading(
   lines: readonly SourceLine[],
@@ -286,7 +394,7 @@ export function inferHeading(
   context: { active: SectionKind | null; separated: boolean; previous: SourceLine | null; skillsKnown: () => boolean; headlineSeen: boolean },
 ): SectionKind | null {
   const line = lines[index]!;
-  if (!hasHeadingShape(line)) return null;
+  if (!hasHeadingShape(line) || line.style === null && line.kind !== "heading" && isRemark(line.text) && (/^my\b/i.test(line.text) || !titleEvidence(line.text).pure)) return null;
   const { active } = context;
   const { fuzzy, cue, pure, half, firstPerson } = titleEvidence(line.text);
   const styled = line.kind === "heading" || line.style !== null;
@@ -295,9 +403,28 @@ export function inferHeading(
   if (own) return own;
   const standsAlone = context.separated || styled || afterContact;
   // A misspelled title directly below the previous list still counts, given matching content.
-  if (!standsAlone && !(fuzzy && context.previous?.kind === "bullet")) return null;
-  if (!standsAlone && active === null) return null;
-  if (!fuzzy && !cue && !firstPerson && !styled) {
+  const conversational = isConversational(line.text);
+  const previous = context.previous;
+  // Nor does a remark about the writer need a gap above it, below a bullet, a sentence or a list.
+  const afterText = !!previous && (previous.kind === "bullet" || active !== "experience" && active !== "projects" || /[.!?]$/.test(previous.text));
+  // "School" straight below the last job's dates or text.
+  const schooling = cue === "education" && pure && !!previous && (hasAnyDate(previous.text) || afterText);
+  if (!standsAlone && !(fuzzy && previous?.kind === "bullet") && !schooling && !(conversational && afterText)) return null;
+  if (!standsAlone && active === null && !conversational) return null;
+  if (!fuzzy && !cue && !conversational && !styled) {
+    const below = context.separated && active !== "education" && active !== "projects" ? readBlock(lines, index) : null;
+    // "Book learning" over a school and its diploma.
+    const study = below && active !== null && schoolEvidence(below);
+    if (study && study.institution && study.degree && !below.dated && !hasAnyDate(line.text) && !roleScore(line.text) &&
+        !looksLikeOrganization(line.text) && !looksLikeInstitution(line.text) && !roleScore(below.lines[0]!.text)) return "education";
+  }
+  // "BOOK LEARNING" over a school and its year. In capitals or bold the line is not somebody's title there.
+  if (!fuzzy && !cue && styled && context.separated && active !== null && active !== "education" && !hasAnyDate(line.text) && !roleScore(line.text) &&
+      !looksLikeOrganization(line.text) && !looksLikeInstitution(line.text)) {
+    const top = lines.slice(index + 1).find(isContentLine);
+    if (top && top.kind !== "bullet" && looksLikeInstitution(top.text) && hasAnyDate(top.text) && !hasDateRange(top.text) && !roleScore(top.text)) return "education";
+  }
+  if (!fuzzy && !cue && !conversational && !styled) {
     const below = context.separated && active !== "experience" && active !== "projects" ? lines.slice(index + 1, index + 4).find(isContentLine) : undefined;
     return below && (factsOf(below).dated || lines.slice(index + 1, index + 6).some(isRow)) && roleScore(line.text) === 0 && !looksLikeInstitution(line.text) &&
       listsJobRows(readBlock(lines, index), false) ? "experience" : null;
@@ -336,7 +463,7 @@ export function inferHeading(
   if (active !== "experience" && active !== "projects" && !titleRole && !looksLikeInstitution(line.text) &&
       cue !== "education" && cue !== "training" && cue !== "skills" && listsJobRows(block, cue === "experience")) return "experience";
   if (cue === "experience" && first && !(school.degree && !first.role && !(pure && !school.institution)) &&
-      (pure ? first.parts.length > 0 : complete && !titleRole && !looksLikeInstitution(line.text))) return "experience";
+      (pure || conversational ? first.parts.length > 0 : complete && !titleRole && !looksLikeInstitution(line.text))) return "experience";
   if ((cue === "education" || cue === "training") && !startsWithRole && (school.institution || school.degree) &&
       (pure || active !== "education" && !titleRole && /\b(?:schooling|education|studies)\b/i.test(line.text))) return "education";
   if (cue === "skills" && !titleRole && items && active !== "skills" && (context.separated || !inEntries) &&
@@ -349,7 +476,7 @@ export function inferHeading(
     if (!nameLike) {
       const jobsFollow = complete && block.lines.slice(0, 1).some(top => hasDateRange(top.text));
       if (jobsFollow && !inEntries) return "experience";
-      if (firstPerson && cue !== "experience" && active !== "education" && !startsWithRole && (school.institution || school.degree) && !first?.role) return "education";
+      if (firstPerson && cue !== "experience" && active !== "education" && !startsWithRole && !(first && first.parts.length >= 2 && !namesDegree(block.lines[0]!.text) && (!looksLikeInstitution(block.lines[0]!.text) || isJobAtSchool(block.lines[0]!))) && (school.institution || school.degree) && !first?.role) return "education";
       if (school.institution && school.degree && !startsWithRole && !block.dated && active !== "education" && active !== "projects" && active !== "certifications") return "education";
       // A second list beside a known skills section is something else (countries, sports); keep it as written.
       if (items && items.length >= 3 && active !== "skills" && active !== null && context.separated &&
@@ -357,10 +484,20 @@ export function inferHeading(
     }
   }
 
+  // "Work I've done" over jobs with one year or season each.
+  const seasonal = !block.dated && (cue === "experience" || cue === null && conversational) ? firstJob(block.lines, hasAnyDate) : null;
+  if (seasonal && (cue ? seasonal.parts.length > 0 : listsJob(block, seasonal)) && block.lines[0]!.kind !== "bullet" && !school.degree &&
+      (seasonal.role || !looksLikeInstitution(block.lines[0]!.text) || isJobAtSchool(block.lines[0]!)) && (pure || conversational)) return "experience";
+
+  if (conversational) {
+    const kind = kindBelowRemark(block, context, school, items);
+    if (kind && !(active === "experience" && kind === "skills" && describesJob(line.text))) return kind;
+  }
+
   // A heading in general words whose content fits no kind keeps its title and its text. Inside a job the same
   // words ("What I did") are a label for that job.
   if (pure && (cue || firstPerson) && context.separated && active !== "experience" && active !== "skills" &&
-      (!inEntries || (firstPerson || cue === "skills") && !block.dated) &&
-      !(active === null && !context.headlineSeen && !styled)) return "other";
+      (!inEntries && !(active === null && block.lines.some(item => item.kind !== "bullet" && hasAnyDate(item.text))) || (firstPerson || cue === "skills") && !block.dated) &&
+      !(active === null && !context.headlineSeen && !styled && !conversational)) return "other";
   return null;
 }

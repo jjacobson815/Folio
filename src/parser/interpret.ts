@@ -1,7 +1,7 @@
 import { isCityState, isEmployerLocationLike, isLocationLike, isPlaceBelowStreet, isStreetAddress, peelStreetAddress, US_STATE_NAMES } from "./contact";
 import { columnText as datedColumns, findDateRange, removeDateText, splitNoDatesNote, wholePeriod, type DateMatch } from "./dates";
 import { datedRoleColumn, describesWork, explodeBulletEntries, groupEntries, isProse, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
-import { isLanguageLevel, namesSpokenLanguage, splitJoinedLanguages, splitLeadingLevel } from "./languages";
+import { isLanguageLevel, languagePieces, namesSpokenLanguage, spokenLanguageIn, splitLeadingLevel } from "./languages";
 import { decideJobPatterns, isJobPhrase, readHeaderSlots, type JobHeader } from "./job-pattern";
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, type SourceLine } from "./lines";
 import { COMPANY_HINTS, companyScore, employmentTypeOf, looksLikeOrganization, peelQualifier, splitParts } from "./organizations";
@@ -750,7 +750,7 @@ export function interpretLanguages(section: RawSection): Array<Draft<SpokenLangu
   const results: Array<Draft<SpokenLanguage>> = [];
   for (const item of sectionItems(section.lines)) {
     const before = results.length;
-    for (const piece of splitList(item.text).flatMap(splitJoinedLanguages)) {
+    for (const piece of languagePieces(item.text)) {
       const leading = splitLeadingLevel(piece);
       if (leading) {
         results.push({ language: trimDecorations(leading.language), fluency: leading.fluency });
@@ -765,7 +765,10 @@ export function interpretLanguages(section: RawSection): Array<Draft<SpokenLangu
       const match = /^(.+?)\s*(?:\(([^)]+)\)|[:\-–—]\s*(.+))$/.exec(piece);
       const language = trimDecorations(match ? (match[1] ?? piece) : piece);
       const fluency = match ? trimDecorations(match[2] ?? match[3] ?? "") || null : null;
-      if (language && wordCount(language) <= 4) results.push({ language, fluency });
+      if (!language) continue;
+      // A longer remark keeps its words beside the language it is about.
+      const named = wordCount(language) > 4 ? spokenLanguageIn(language) : null;
+      results.push(named ? { language: named, fluency: piece } : { language, fluency });
     }
   }
   return uniqueBy(results, (entry) => entry.language.toLowerCase());
@@ -863,7 +866,8 @@ export function finalizeSkillGroups(groups: ReadonlyArray<{ category: string | n
         group.items
           .map((item) => item.replace(LEVEL_SUFFIX_RE, ""))
           .map(explicitSkill)
-          .filter((item) => item.length > 0 && item.length <= 40 && wordCount(item) <= 5),
+          // What someone wrote under Skills stays, however long; only guesses are held to a skill's usual length.
+          .filter((item) => item.length > 0 && (preserveExplicit || item.length <= 40 && wordCount(item) <= 5)),
         (item) => item.toLowerCase(),
       ),
     }))

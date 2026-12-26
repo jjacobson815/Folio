@@ -1,15 +1,15 @@
-import { findDateRange, hasDateRange, hasAnyDate } from "./dates";
+import { findDateRange, hasDateRange, hasAnyDate, removeDateText } from "./dates";
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, syntheticLine, type SourceLine } from "./lines";
 import { classifySectionTitle, ENTRY_SECTIONS, isBilingualSectionTitle, isPublicationSectionTitle, isShortCustomSectionTitle, isPortfolioExtraSectionTitle, SECTION_TITLES, type SectionKind, type SectionMatch } from "./sections";
-import { listsSpokenLanguages } from "./languages";
-import { inferHeading, isLicenseTitle, kindOfLooseLine, namedParts } from "./headings";
+import { listsSpokenLanguages, namesSpokenLanguage } from "./languages";
+import { contentAgrees, describesJob, ENTRY_LABEL, isJobAtSchool, namesDegree, hasHeadingShape, inferHeading, isLicenseTitle, kindOfLabel, kindOfLooseLine, listsItems, namedParts } from "./headings";
 import { isDegree, looksLikeInstitution } from "./interpret";
 import { namesJob } from "./job-pattern";
-import { isProse } from "./entries";
+import { describesWork, isProse, readsAsSentence } from "./entries";
 import { headsEntry, recoverPreamble } from "./preamble";
 import { smartCase, wordCount } from "./text";
 import { roleScore } from "./roles";
-import { isEmployerLocationLike, isLocationLike } from "./contact";
+import { EMAIL_RE, isEmployerLocationLike, isLocationLike, peelStreetAddress } from "./contact";
 
 export interface RawSection {
   kind: SectionKind;
@@ -19,6 +19,8 @@ export interface RawSection {
   level: number | null;
   /** 1-based line of the heading. */
   line: number;
+  /** Opened by a "Label: value" line, so only that line is known to belong to it. */
+  inline?: boolean;
 }
 
 export interface Outline {
@@ -29,6 +31,8 @@ export interface Outline {
 }
 
 const INLINE_SECTION_RE = /^([^:]{2,40}):\s+(\S.*)$/;
+/** "Skills - lifting, forklift": a dash does for a colon, but only after a known section title. */
+const DASHED_SECTION_RE = /^([^:–—-]{2,40}?)\s+[-–—]+\s+(\S.*)$/;
 
 function cleanTitle(text: string): string {
   return smartCase(text.replace(/:\s*$/, "").trim());
@@ -49,6 +53,19 @@ function opensSection(line: SourceLine, match: SectionMatch, current: RawSection
   return true;
 }
 
+/** Whether a dated job header begins at this line: up to two lines above its dates, or the dates beside its name. */
+function startsJob(lines: readonly SourceLine[], index: number): boolean {
+  let named = 0;
+  let role = false;
+  for (const line of lines.slice(index, index + 3)) {
+    if (line.kind !== "text" || isProse(line.text) || classifySectionTitle(line.text) || kindOfLooseLine(line) === "education" || namesDegree(line.text)) return false;
+    named += namedParts(line);
+    role ||= roleScore(line.text) > 0;
+    if (hasDateRange(line.text)) return named >= 2 && (role || lines.slice(index + 3, index + 20).some(other => other.kind !== "bullet" && hasDateRange(other.text)));
+  }
+  return false;
+}
+
 /** Whether another dated entry comes before the next known heading or labelled line. */
 function entryFollows(lines: readonly SourceLine[], index: number): boolean {
   for (let i = index + 1; i < lines.length; i++) {
@@ -66,6 +83,10 @@ function entryFollows(lines: readonly SourceLine[], index: number): boolean {
  * "Skills: React, Go" one-liners, while keeping entry-level labels ("Tools: …") inside their entry.
  */
 export function segment(lines: readonly SourceLine[]): Outline {
+  return settleJobs(outlineOf(lines));
+}
+
+function outlineOf(lines: readonly SourceLine[]): Outline {
   const header: SourceLine[] = [];
   const sections: RawSection[] = [];
   let current: RawSection | null = null;
@@ -81,18 +102,60 @@ export function segment(lines: readonly SourceLine[]): Outline {
     else header.push(line);
   };
 
-  let anySkills: boolean | null = null;
-  const skillsKnown = () => anySkills ??= lines.some(line => line.kind !== "bullet" && line.text.length <= 60 &&
-    classifySectionTitle(INLINE_SECTION_RE.exec(line.text)?.[1] ?? line.text)?.kind === "skills");
+  let skillLines: number[] | null = null;
+  /** Whether some other line than this one opens a skills section. */
+  const skillsKnown = (except = -1) => (skillLines ??= lines.flatMap((line, i) => {
+    if (line.kind === "bullet") return [];
+    const label = INLINE_SECTION_RE.exec(line.text)?.[1];
+    return (label || line.text.length <= 60) && classifySectionTitle(label ?? line.text)?.kind === "skills" ? [i] : [];
+  })).some(i => i !== except);
+  let work: boolean | null = null;
+  /** Whether a job list is open, or some line announces one. */
+  const workNamed = () => sections.some(section => section.kind === "experience") || (work ??= lines.some(line => line.kind !== "bullet" && line.text.length <= 60 &&
+    classifySectionTitle(line.text, { allowKeywords: line.style !== null || line.kind === "heading" })?.kind === "experience"));
   /** The kind of an unlisted heading, judged by its shape and by what follows it. */
   const unlistedHeading = (index: number, before: SourceLine | null, separated: boolean): SectionKind | null => {
     const identity = header.filter(isContentLine);
     // The first line is the name, whatever it looks like.
     if (!identity.length && !current) return null;
     return inferHeading(lines, index, {
-      active: (current as RawSection | null)?.kind ?? null, separated, previous: before, skillsKnown,
+      active: (current as RawSection | null)?.kind ?? null, separated, previous: before, skillsKnown: () => skillsKnown(),
       headlineSeen: identity.slice(1).some(l => l.kind !== "bullet" && !/@|\d{3}/.test(l.text) && !isLocationLike(l.text)),
     });
+  };
+
+  /** The last line of a job or school that already says something, so what stands below it can be another matter. */
+  const afterContent = (active: RawSection, before: SourceLine | null): boolean => {
+    if (!before || !isContentLine(before)) return active.lines.some(isContentLine);
+    return active.kind === "education" || before.kind === "bullet" || /[.!?]$/.test(before.text);
+  };
+
+  /** A "Label: value" line below the last job or school, and the section it makes. */
+  const labelledSection = (line: SourceLine, index: number, active: RawSection, before: SourceLine | null, separated: boolean): { kind: SectionKind; title: string; value: string } | null => {
+    if (line.links.length || !(ENTRY_SECTIONS.has(active.kind) || active.kind === "languages" || active.kind === "certifications" || active.inline)) return null;
+    const colon = INLINE_SECTION_RE.exec(line.text);
+    const dashed = colon ? null : DASHED_SECTION_RE.exec(line.text);
+    const label = (colon ?? dashed)?.[1]?.trim() ?? "", value = (colon ?? dashed)?.[2] ?? "";
+    const known = classifySectionTitle(label);
+    if (!label || dashed && known?.strength !== "strong" || roleScore(label) && !known || entryFollows(lines, index)) return null;
+    const own = ENTRY_SECTIONS.has(active.kind) ? active.lines : [];
+    // Another job with the same label shows that it is a note about each job.
+    const repeated = own.some(other => other.kind !== "blank" && other.text.toLowerCase().startsWith(label.toLowerCase() + ":"));
+    if (repeated) return null;
+    const kind = known?.kind ?? kindOfLabel(label);
+    const flush = !separated && !active.inline;
+    const agrees = kind === "skills" ? known?.strength !== "weak" || !flush && !skillsKnown(index)
+      : kind === "education" ? (isDegree(value) || looksLikeInstitution(value) || /\bhigh school\b/i.test(value)) && active.kind !== "education"
+      : kind === "certifications" ? active.kind !== "certifications"
+      : kind === "languages" ? listsSpokenLanguages(value.split(/\s*[,;]\s*/)) || listsSpokenLanguages([value])
+      : false;
+    if (kind && agrees) {
+      // Straight below a job's own header it could still be about that job, unless the résumé has no other such line.
+      if (flush && kind === "skills" && active.kind === "experience" && skillsKnown(index)) return null;
+      return { kind, title: label, value };
+    }
+    if (kind || known || ENTRY_LABEL.test(label) || wordCount(label) > 4 || hasAnyDate(line.text) || flush || !active.inline && !afterContent(active, before) || !listsItems(line)) return null;
+    return { kind: "other", title: label, value };
   };
 
   /** "TRAINING" can head schooling or a list of cards and courses; its content decides. */
@@ -214,7 +277,11 @@ export function segment(lines: readonly SourceLine[]): Outline {
         const afterEducationSkills = !separated && active?.kind === "education" &&
           /^skills$/i.test(headingText) && active.lines.some(candidate => hasAnyDate(candidate.text)) &&
           !!nextSkill && (nextSkill.kind === "bullet" || /[,;|•·]/.test(nextSkill.text));
-        if (match && acceptable && (opensSection(line, match, active, separated) || afterWorkEducation || afterEducationSkills)) {
+        // "Education" on a line of its own with a school below it, whatever stands above. Inside a job the same
+        // word over that job's own list has more jobs below it.
+        const tight = !separated && !!match && match.strength === "strong" && !!active && ENTRY_SECTIONS.has(active.kind) && match.kind !== active.kind &&
+          /^\p{Lu}/u.test(line.text) && active.lines.some(isContentLine) && contentAgrees(lines, index, match.kind);
+        if (match && acceptable && (opensSection(line, match, active, separated) || afterWorkEducation || afterEducationSkills || tight)) {
           open(match.kind, line.text, line, null);
           continue;
         }
@@ -229,6 +296,7 @@ export function segment(lines: readonly SourceLine[]): Outline {
         // can all belong to an employer or school written in capitals.
         if (!match && active && (ENTRY_SECTIONS.has(active.kind) || active.kind === "skills") &&
             separated && (line.style === "caps" || line.style === "colon" || line.style === "bold") &&
+            !(active.kind === "experience" && describesJob(line.text)) &&
             !hasAnyDate(line.text) && !line.links.length && !isShortCredentialCode(line.text) &&
             !isKnownShortCredentialCode(line.text) && !isDecoratedCredentialCode(line.text) &&
             !isEmployerLocationLike(line.text) && !roleScore(line.text) &&
@@ -264,12 +332,37 @@ export function segment(lines: readonly SourceLine[]): Outline {
         }
       }
 
+      const labelled = active && labelledSection(line, index, active, before, separated);
+      if (labelled) {
+        const section = open(labelled.kind, labelled.title, line, null);
+        section.inline = true;
+        section.lines.push(syntheticLine(line, labelled.value));
+        continue;
+      }
+      // A line below a "Label: value" line that says what it is starts its own section.
+      const loose = active?.inline ? kindOfLooseLine(line) : null;
+      if (active && loose && loose !== active.kind && !(loose === "skills" && (!separated || skillsKnown())) && !entryFollows(lines, index)) {
+        open(loose, SECTION_TITLES[loose], line, null).inline = true;
+        push(line);
+        continue;
+      }
+
+      // Skills or a school above a job list that nothing announces.
+      if (active && (active.inline || active.kind === "education" || active.kind === "skills" || active.kind === "certifications" || active.kind === "languages") &&
+          separated && !workNamed() && startsJob(lines, index)) {
+        open("experience", SECTION_TITLES.experience, line, null);
+        push(line);
+        continue;
+      }
+
       // Inline one-liner: "Skills: TypeScript, React" or "Summary: Product-minded engineer…"
-      const inline = INLINE_SECTION_RE.exec(line.text);
+      const dashed = DASHED_SECTION_RE.exec(line.text);
+      const inline = INLINE_SECTION_RE.exec(line.text) ?? (dashed && before !== null && listsItems(line) && classifySectionTitle(dashed[1]!)?.kind === "skills" ? dashed : null);
       if (inline && line.kind === "text" && !line.links.some((link) => (inline[1] ?? "").includes(link.label))) {
         const label = inline[1] ?? "";
-        const known = classifySectionTitle(label);
-        const credentials = isLicenseTitle(label) && !(known?.kind === "education" && (isDegree(inline[2] ?? "") || looksLikeInstitution(inline[2] ?? "")));
+        // "Abilities: lifting, forklift" in a résumé with no headings.
+        const known = classifySectionTitle(label) ?? (active === null && before !== null && listsItems(line) && !entryFollows(lines, index) && kindOfLabel(label) === "skills" ? { kind: "skills" as const, strength: "strong" as const } : null);
+        const credentials = isLicenseTitle(label) && !(active?.kind === "education" && /\b(?:course|class)/i.test(label)) && !(known?.kind === "education" && (isDegree(inline[2] ?? "") || looksLikeInstitution(inline[2] ?? "")));
         const match = known && !(credentials && known.kind === "education") ? known :
           (active && (ENTRY_SECTIONS.has(active.kind) || active.kind === "languages") && credentials ? { kind: "certifications" as const, strength: "weak" as const } : known);
         const spoken = match?.kind === "languages" && active?.kind !== "languages" && listsSpokenLanguages([inline[2] ?? ""]);
@@ -288,6 +381,7 @@ export function segment(lines: readonly SourceLine[]): Outline {
         const allowed = match && (ownSection || !blocked) && (ownSection || match.strength === "strong" || active === null || active.kind !== "summary");
         if (match && allowed) {
           const section = open(match.kind, inline[1] ?? "", line, null);
+          section.inline = true;
           section.lines.push(syntheticLine(line, inline[2] ?? ""));
           continue;
         }
@@ -311,6 +405,13 @@ export function segment(lines: readonly SourceLine[]): Outline {
     if (compact.length) return { header, sections: [...compact, ...sections], inferred: true };
   }
   if (sections.length === 0) return inferSections(header);
+  // Every section is a "Label: value" line, so nothing announces the jobs above them either.
+  const firstJob = header.findIndex((line, i) => i > 0 && isContentLine(line) && line.kind !== "bullet" && hasDateRange(line.text));
+  if (firstJob > 0 && sections.every(s => s.inline) && !sections.some(s => s.kind === "experience") &&
+      !isProse(header[firstJob]!.text) && kindOfLooseLine(header[firstJob]!) !== "education") {
+    const inferred = inferSections(header);
+    if (inferred.sections.length) return { header: inferred.header, sections: [...inferred.sections, ...sections], inferred: true };
+  }
   const above = recoverPreamble(header);
   if (!above.length && !sections.some(s => s.kind === "experience")) {
     // Only a "Skills:" line is labelled, and the jobs stand above it with nothing to announce them.
@@ -366,44 +467,255 @@ function inferSections(lines: SourceLine[]): Outline {
   let start = firstDated;
   for (let step = 0; step < 2; step++) {
     const previous = lines[start - 1];
-    if (!previous || !isContentLine(previous) || previous.kind === "bullet" || wordCount(previous.text) > 10) break;
+    // "Box maker for Alder Foods, 44 West Third Street, Dayton, OH": an address makes a header long.
+    if (!previous || !isContentLine(previous) || previous.kind === "bullet" || EMAIL_RE.test(previous.text) ||
+        wordCount(peelStreetAddress(previous.text)?.value ?? previous.text) > 10) break;
     start--;
   }
   if (start === 0) start = firstDated;
 
   const anchor = lines[start] ?? lines[0];
   if (!anchor) return { header: lines, sections: [], inferred: false };
-  const { jobs, rest } = splitTail(lines.slice(start));
   return {
     header: lines.slice(0, start),
-    sections: [{ kind: "experience", title: "Experience", lines: jobs, level: null, line: anchor.number }, ...rest],
+    sections: [{ kind: "experience", title: "Experience", lines: lines.slice(start), level: null, line: anchor.number }],
     inferred: true,
   };
 }
 
+/** Life events that explain time without a job. Support only: the line also has to read as a remark. */
+const AWAY = /\b(?:(?:career|employment|work)\s+(?:break|gap)|gap\s+in\s+(?:my\s+)?(?:employment|work)|(?:a|my)\s+break\s+from|(?:time|year|years|months?|break|took|taken|taking|leave|laid)\s+(?:some\s+time\s+|time\s+|a\s+year\s+)?(?:off|away)|out\s+of\s+(?:work|the\s+work\s?force)|between\s+jobs|not\s+working|unemployed|sabbatical|(?:family|medical|parental|maternity|paternity)\s+leave|(?:stayed|staying|stay|was|been|were)\s+(?:at\s+)?home|home\s+(?:with|raising|caring|taking))\b/i;
+const FAMILY = /\b(?:family|mother|mom|father|dad|parents?|grand(?:mother|father|ma|pa|parents?)|child(?:ren)?|kids?|son|daughter|twins|baby|newborn|husband|wife|spouse|brother|sister|relative|aunt|uncle)\b/i;
+const CARING = /\b(?:car(?:e|ed|ing)\s+(?:for|of)|look(?:ed|ing)\s+after|rais(?:e|ed|ing)|help(?:ed|ing)?|tak(?:e|ing)\s+care|took\s+care|care(?:giver|taker)|with)\b/i;
+
+/** "2019 to 2021: home caring for my mother": dated, but nobody's job. "Stay at Home Parent" is a title someone chose. */
+function explainsGap(text: string): boolean {
+  const dates = findDateRange(text);
+  const words = (dates ? removeDateText(text, dates) : text).replace(/^[\s(|:,–—-]+|[\s)|:,–—-]+$/g, "");
+  if (wordCount(words) > 40) return false;
+  const remark = /\b(?:i|my|me|we|our)\b/i.test(words) || words.split(/\s+/).slice(1).some(word => /^\p{Ll}{3,}/u.test(word)) ;
+  return remark && !/^stay[- ]at[- ]home\b/i.test(words) &&
+    (AWAY.test(words) || FAMILY.test(words) && CARING.test(words) && /\b(?:i|my)\b/i.test(words) && !roleScore(words.split(/[,|]/)[0]!));
+}
+
+const EXTRA_TITLE = "Additional information";
+const blankFor = (line: SourceLine): SourceLine => ({ ...line, raw: "", text: "", kind: "blank", style: null, level: 0, links: [] });
+
 /**
- * A résumé without headings ends with its school, skills, licences and languages written straight below the
- * last job. The first line there that says what it is, after a gap or naming a school, closes the job list.
+ * Takes the remarks about time away from work out of a job list. They are dated, so they would be read as jobs
+ * and counted as experience. The text is kept as its own section.
  */
-function splitTail(lines: SourceLine[]): { jobs: SourceLine[]; rest: RawSection[] } {
-  const isSchool = (line: SourceLine) => kindOfLooseLine(line) === "education";
-  const lastJob = lines.findLastIndex(line => line.kind !== "bullet" && hasDateRange(line.text) && !isSchool(line));
+function takeGapRemarks(section: RawSection): SourceLine[] {
+  const taken: SourceLine[] = [];
+  const { lines } = section;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (line.kind !== "text" && line.kind !== "bullet") continue;
+    const above = lines[i - 1];
+    // Mid-paragraph, a line belongs to what it continues.
+    if (above?.kind === "text" && line.kind === "text" && !/[.!?)]$/.test(above.text) && !hasDateRange(line.text)) continue;
+    let end = i + 1;
+    const joined = () => lines.slice(i, end).map(part => part.text).join(" ");
+    while (end < lines.length && end < i + 4 && lines[end]!.kind === "text" && !/[.!?)]$/.test(lines[end - 1]!.text) &&
+      (/^[\p{Ll}\d]/u.test(lines[end]!.text) && (!hasDateRange(lines[end]!.text) || /^(?:from|since|until|between)\b/.test(lines[end]!.text)) || wordCount(lines[end - 1]!.text) > 9 && isProse(joined() + " " + lines[end]!.text) && !hasDateRange(lines[end]!.text))) end++;
+    const text = joined();
+    const alone = !above || !isContentLine(above) || above.kind === "bullet" || line.text.startsWith("(") || hasDateRange(line.text);
+    if (!alone || !hasAnyDate(text) && !(line.kind === "text" && (!above || !isContentLine(above)) && !isContentLine(lines[end] ?? blankFor(line))) || !explainsGap(text)) continue;
+    // Bullets under a dated job are that job's, even when one mentions leave.
+    if (line.kind === "bullet" && !hasDateRange(text)) continue;
+    const wrapped = end;
+    // What is written about it straight below: sentences, not the next job's header.
+    if (line.kind === "text") {
+      while (end < lines.length && isContentLine(lines[end]!) && (lines[end]!.kind === "bullet" || /[.!?]$/.test(lines[end]!.text) && /\s\p{Ll}/u.test(lines[end]!.text)) &&
+        !hasAnyDate(lines[end]!.text)) end++;
+    }
+    if (text !== line.text) lines[i] = { ...line, text, raw: text };
+    for (let at = i; at < end; at++) {
+      if (at === i || at >= wrapped) taken.push(lines[at]!);
+      lines[at] = blankFor(lines[at]!);
+    }
+    i = end - 1;
+  }
+  return taken;
+}
+
+/** "Willing to relocate": a few words that name nothing, neither a title nor an employer. */
+function namesNothing(text: string): boolean {
+  const words = text.replace(/[.!]$/, "").split(/\s+/);
+  return /^\p{Lu}/u.test(text) && words.length >= 3 && words.length <= 14 && !hasAnyDate(text) && !/[:|/]|\s[-–—]\s|\b(?:at|for)\s+\p{Lu}/u.test(text) && !(text.includes(",") && words.length < 7) &&
+    words.slice(1).every(word => /^(?:\p{Ll}|I\b|\d|&)/u.test(word) || namesSpokenLanguage(word)) && roleScore(text.split(",")[0]!) === 0 && !looksLikeInstitution(text);
+}
+
+/** Remarks that stand alone below the last job, once that job has its own text, are not one more job. */
+function takeClosingRemarks(section: RawSection): SourceLine[] {
+  const { lines } = section;
+  const lastJob = lines.findLastIndex(line => line.kind !== "bullet" && hasDateRange(line.text));
+  if (lastJob < 0) return [];
+  let start = lines.length;
+  for (let i = lines.length - 1; i > lastJob; i--) {
+    const line = lines[i]!;
+    if (!isContentLine(line)) continue;
+    if (line.kind !== "text" || isContentLine(lines[i - 1]!) || !namesNothing(line.text)) break;
+    start = i;
+  }
+  if (!lines.slice(lastJob + 1, start).some(line => line.kind === "bullet" || readsAsSentence(line.text) || isProse(line.text))) return [];
+  const taken = lines.slice(start).filter(isContentLine);
+  section.lines = lines.slice(0, start);
+  return taken;
+}
+
+/** Unpaid work in a résumé with no headings: nobody listed it under Experience, so it is not counted as a job. */
+function takeVolunteering(section: RawSection): SourceLine[] {
+  const taken: SourceLine[] = [];
+  const { lines } = section;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (line.kind !== "text" || isContentLine(lines[i - 1] ?? blankFor(line)) || !/^(?:unpaid\b|volunteer(?:ed|ing)?\b)/i.test(line.text)) continue;
+    let end = i;
+    while (end < lines.length && isContentLine(lines[end]!)) end++;
+    if (!lines.slice(i, Math.min(end, i + 3)).some(part => hasAnyDate(part.text))) continue;
+    for (; i < end; i++) {
+      taken.push(lines[i]!);
+      lines[i] = blankFor(lines[i]!);
+    }
+  }
+  return taken;
+}
+
+/** Closes each job list where its jobs end, and keeps what is not a job in sections of its own. */
+function settleJobs(outline: Outline): Outline {
+  const sections: RawSection[] = [];
+  const remarks: SourceLine[] = [];
+  const unpaid: SourceLine[] = [];
+  const known = new Set(outline.sections.map(section => section.kind));
+  for (const [index, section] of outline.sections.entries()) {
+    sections.push(section);
+    if (section.kind === "education" && !outline.sections.slice(index + 1).some(later => later.kind === "education")) {
+      const { schools, rest } = splitSchoolTail(section.lines, known);
+      section.lines = schools;
+      sections.push(...rest);
+    }
+    if (section.kind !== "experience") continue;
+    section.lines = [...section.lines];
+    remarks.push(...takeGapRemarks(section));
+    if (outline.inferred) unpaid.push(...takeVolunteering(section));
+    // A job list that goes on in the next section has not ended.
+    if (outline.sections.slice(index + 1).some(later => later.kind === "experience")) continue;
+    const { jobs, rest } = splitTail(section.lines, outline.inferred ? null : known);
+    section.lines = jobs;
+    sections.push(...rest);
+    remarks.push(...takeClosingRemarks(section));
+  }
+  const asExtra = (title: string, lines: SourceLine[]) => {
+    if (lines.length) sections.push({ kind: "other", title, lines, level: null, line: lines[0]!.number });
+  };
+  asExtra("Volunteering", unpaid);
+  asExtra(EXTRA_TITLE, remarks);
+  return { ...outline, sections: sections.filter(section => section.kind !== "experience" || section.lines.some(isContentLine)) };
+}
+
+/**
+ * A job list ends with the school, skills, licences and languages written straight below the last job, when
+ * they have no heading. The first line there that says what it is, after a gap or naming a school, closes the
+ * list. `headed` holds the sections the résumé does name: there a list is only taken for skills when no
+ * section has them, and when the other jobs have no such list of their own.
+ */
+function splitTail(lines: SourceLine[], headed: ReadonlySet<SectionKind> | null): { jobs: SourceLine[]; rest: RawSection[] } {
+  // "Deck hand, Oak High School, 2010 - 2015" is a job there.
+  const isSchool = (line: SourceLine) => kindOfLooseLine(line) === "education" && !isJobAtSchool(line);
+  // So is "Oak High School, 2010 - 2015" straight below "Cashier".
+  const belowRole = (i: number) => lines[i - 1]?.kind === "text" && !hasAnyDate(lines[i - 1]!.text) && wordCount(lines[i - 1]!.text) <= 5 && roleScore(lines[i - 1]!.text) > 0;
+  const lastJob = lines.findLastIndex((line, i) => line.kind !== "bullet" &&
+    (hasDateRange(line.text) && (!isSchool(line) || belowRole(i) && !namesDegree(line.text)) || isJobAtSchool(line)));
+  const gapAbove = (i: number) => !isContentLine(lines[i - 1] ?? lines[i]!);
+  const isDated = (line: SourceLine) => line.kind !== "bullet" && hasAnyDate(line.text) && !kindOfLooseLine(line);
+  // The kinds of line that the other jobs have too, set off in the same way.
+  const usual = new Set(headed && lastJob > 0 ? lines.slice(0, lastJob).flatMap((line, i) => i > 0 && gapAbove(i) && isContentLine(line) ? [kindOfLooseLine(line)] : []) : []);
+  // Every job is only a header, so there is no text of theirs to confuse with what follows.
+  const bare = lines.slice(0, lastJob + 1).filter(line => line.kind !== "bullet" && hasDateRange(line.text)).length >= 2 &&
+    !lines.slice(0, lastJob + 1).some(line => line.kind === "bullet" || isProse(line.text) || readsAsSentence(line.text));
   let at = -1;
   for (let i = lastJob + 1; i < lines.length && at < 0; i++) {
-    const separated = !isContentLine(lines[i - 1] ?? lines[i]!);
+    const line = lines[i]!;
+    const separated = gapAbove(i);
     const nextLine = lines[i + 1];
-    const kind = isContentLine(lines[i]!) ? kindOfLooseLine(lines[i]!) : null;
+    const titled = isContentLine(line) ? kindUnderTitle(lines, i) : null;
+    const kind = isContentLine(line) ? titled ?? kindOfLooseLine(line) : null;
+    const text = nextLine?.kind === "text" && looksLikeInstitution(line.text) && isDegree(nextLine.text) ? `${line.text}, ${nextLine.text}` : line.text;
+    // A year of its own or a degree: no employer's name is written that way.
+    const above = lines[i - 1];
+    // "Clerk" on the line above makes the school an employer.
+    const underTitle = !separated && above?.kind === "text" && !hasAnyDate(above.text) && /^\p{Lu}/u.test(above.text) && !describesWork(above.text) && !/[.!?]$/.test(above.text);
+    const schooling = !underTitle && !isJobAtSchool(line) && kind === "education" && /^\p{Lu}/u.test(text) && (looksLikeInstitution(text) || namesDegree(text)) && hasAnyDate(text) && !hasDateRange(line.text) && !roleScore(text.split(/[,|]/)[0]!);
+    const belowBullet = /^\p{Lu}/u.test(line.text) && (lines[i - 1]?.kind === "bullet" && !/,$/.test(lines[i - 1]!.text) ||
+      kind === "certifications" && hasAnyDate(line.text) && /[.!?]$/.test(lines[i - 1]?.text ?? "") ||
+      bare && i === lastJob + 1 && (kind === "certifications" || kind === "languages") && !roleScore(line.text));
+    if (headed && kind) {
+      // Under a job without its dates, or above one, the line is that job's own.
+      const below = lines.slice(i + 1).find(isContentLine);
+      if (!separated && !schooling && !belowBullet || lastJob < 0 || usual.has(kind) || below?.kind === "bullet" || lines.slice(i + 1).some(isDated) ||
+          kind === "skills" && (headed.has("skills") || roleScore(line.text.split(",")[0]!) > 0) ||
+          kind === "education" && !titled && (headed.has("education") || !hasAnyDate(text) && !namesDegree(text)) ||
+          // The job above has to be complete: a gap can also stand between its header and its text.
+          !schooling && !lines.slice(lastJob + 1, i).some(isContentLine) && lines.slice(0, lastJob).some(other => other.kind === "bullet" || isProse(other.text))) continue;
+    }
     // "Oak School District" straight below the last job's dates is its employer.
-    if (kind && (separated || i > lastJob + 1 && (kind === "education" || lines[i - 1]!.kind === "bullet")) &&
+    if (kind && (separated || schooling || (headed || bare) && belowBullet || i > lastJob + 1 && (kind === "education" || lines[i - 1]!.kind === "bullet")) &&
         !(nextLine && isContentLine(nextLine) && roleScore(nextLine.text) > 0 && !separated)) at = i;
   }
   if (at < 0) return { jobs: lines, rest: [] };
+  return { jobs: lines.slice(0, at), rest: sectionsOf(lines, at) };
+}
+
+/**
+ * The kind of an unknown title standing over a line that says what it is: "Handy with" over a list, "Classroom
+ * time" over a school. A title over a school could be a job there, so the school has to come with a degree.
+ */
+function kindUnderTitle(lines: readonly SourceLine[], index: number): Exclude<ReturnType<typeof kindOfLooseLine>, null> | null {
+  const line = lines[index]!;
+  if (!hasHeadingShape(line) || kindOfLooseLine(line) || hasAnyDate(line.text) || roleScore(line.text) || isContentLine(lines[index - 1] ?? line)) return null;
+  const below = lines.findIndex((other, i) => i > index && isContentLine(other));
+  if (below < 0 || below > index + 2) return null;
+  const kind = kindOfLooseLine(lines[below]!);
+  return kind === "education" && !namesDegree(lines[below]!.text) ? null : kind;
+}
+
+/** Skills, licences or languages written below the last school with no heading of their own. */
+function splitSchoolTail(lines: SourceLine[], known: ReadonlySet<SectionKind>): { schools: SourceLine[]; rest: RawSection[] } {
+  const keep = { schools: lines, rest: [] };
+  const lastSchool = lines.findLastIndex(line => isContentLine(line) && (namesDegree(line.text) || looksLikeInstitution(line.text) || kindOfLooseLine(line) === "education"));
+  if (lastSchool < 0) return keep;
+  for (let i = lastSchool + 1; i < lines.length; i++) {
+    const line = lines[i]!;
+    const kind = isContentLine(line) ? kindOfLooseLine(line) : null;
+    if (!kind || kind === "education" || known.has(kind) || /\b(?:honou?r|dean|award|member|club|team|gpa)/i.test(line.text)) continue;
+    const separated = !isContentLine(lines[i - 1]!);
+    if (!separated && (kind === "skills" || !/^\p{Lu}/u.test(line.text)) || !separated && !hasAnyDate(lines.slice(0, i).map(other => other.text).join(" "))) continue;
+    if (lines.slice(i + 1).some(other => other.kind === "bullet" || hasAnyDate(other.text) && !kindOfLooseLine(other))) continue;
+    return { schools: lines.slice(0, i), rest: sectionsOf(lines, i) };
+  }
+  return keep;
+}
+
+/** The lines from `at` on as sections of their own, each named for what its lines say. */
+function sectionsOf(lines: readonly SourceLine[], at: number): RawSection[] {
   const rest: RawSection[] = [];
-  for (const line of lines.slice(at)) {
+  const gapAbove = (i: number) => !isContentLine(lines[i - 1] ?? lines[i]!);
+  const add = (kind: SectionKind, title: string, line: SourceLine) => rest.push({ kind, title, lines: [line], level: null, line: line.number });
+  lines.slice(at).forEach((line, i) => {
+    const titled = isContentLine(line) ? kindUnderTitle(lines, at + i) : null;
+    if (titled) {
+      rest.push({ kind: titled, title: cleanTitle(line.text), lines: [], level: null, line: line.number });
+      return;
+    }
     const kind = isContentLine(line) ? kindOfLooseLine(line, 2) : null;
     const section = rest.at(-1);
-    if (section && (!kind || kind === section.kind)) section.lines.push(line);
-    else if (kind) rest.push({ kind, title: SECTION_TITLES[kind], lines: [line], level: null, line: line.number });
-  }
-  return { jobs: lines.slice(0, at), rest };
+    // A sentence set apart from a list is not part of it.
+    const remark = !kind && !!section && isContentLine(line) && line.kind === "text" && gapAbove(at + i) && section.kind !== "other" &&
+      (readsAsSentence(line.text) || isProse(line.text) || section.kind === "languages");
+    if (remark) add("other", EXTRA_TITLE, line);
+    else if (section && (!kind || kind === section.kind)) section.lines.push(line);
+    else if (kind) add(kind, SECTION_TITLES[kind], line);
+  });
+  return rest;
 }

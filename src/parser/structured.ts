@@ -280,7 +280,15 @@ export function parseStructuredText(source: string): StructuredParse {
   const experience = byKind("experience").flatMap((section) =>
     interpretEntrySection(section, "experience").map((entry) => {
       const parsed = interpretExperience(entry);
-      if (!parsed.role && !parsed.company && parsed.highlights.length) {
+      if (!parsed.role && (parsed.company || parsed.summary) && !entry.titleEmployerUnsure) {
+        // The import review reports a missing employer; nothing else reports a missing title.
+        diagnostics.push({
+          level: "warning",
+          code: "experience-untitled",
+          message: parsed.company ? `No job title found for ${describeEntry("", parsed.company)}.` : "An experience entry has text but no role or company line above it.",
+          line: entry.line,
+        });
+      } else if (!parsed.role && !parsed.company && parsed.highlights.length) {
         diagnostics.push({
           level: "warning",
           code: "experience-untitled",

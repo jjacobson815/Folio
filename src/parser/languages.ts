@@ -1,4 +1,5 @@
 import { hasAnyDate } from "./dates";
+import { splitList } from "./text";
 
 /** Names of spoken languages, for telling "Languages: English, Polish" from "Languages: Go, Python". */
 const SPOKEN = new RegExp(String.raw`(?<!\p{L})(?:` + (
@@ -16,6 +17,7 @@ const LEVEL_WORD = new RegExp(String.raw`\b(?:${LEVEL}|(?:speak|read|writ|unders
 const LEADING_LEVEL = new RegExp(String.raw`^(?:(?:i\s+)?speaks?\s+)?(${LEVEL})(?:\s+(?:in|with|speaker\s+of))?\s*:?\s+(.+)$`, "i");
 
 export const namesSpokenLanguage = (text: string): boolean => SPOKEN.test(text);
+export const spokenLanguageIn = (text: string): string | null => SPOKEN.exec(text)?.[0] ?? null;
 export const isLanguageLevel = (text: string): boolean => LEVEL_WORD.test(text) && !SPOKEN.test(text);
 
 /** Whether every line is about spoken languages: names, or how well one is spoken. */
@@ -33,4 +35,24 @@ export function splitLeadingLevel(text: string): { language: string; fluency: st
 export function splitJoinedLanguages(text: string): string[] {
   const names = text.split(/\s+(?:and|&)\s+|\s*\/\s*/i);
   return names.length > 1 && names.every(name => SPOKEN.test(name)) ? names : [text];
+}
+
+/** The languages on one line, one by one. "I speak Polish and Greek." loses its lead-in, and "fluent in" covers both. */
+export function languagePieces(text: string): string[] {
+  const spoken = statesLanguages(text) ? text.replace(/[.!]+$/, "").replace(/^(?:i\s+|i['’]m\s+|i\s+am\s+)?(?:(?:can|also)\s+)*(?:speaks?\s+(?=.)|am\s+)?(?:both\s+)?/i, "") : text;
+  return splitList(spoken).flatMap(item => {
+    const shared = /^(fluent|bilingual|proficient|conversational)\s+in\s+(?:both\s+)?(.+)$/i.exec(item);
+    const names = shared ? splitJoinedLanguages(shared[2]!) : [];
+    return names.length > 1 ? names.map(name => `${shared![1]} in ${name}`) : splitJoinedLanguages(item);
+  });
+}
+
+const FILLER = /^(?:i|am|i'm|can|also|both|and|or|in|at|of|the|a|to|with|as|my|is|are|me|home|very|well|language|languages|level|second|other|&)$/i;
+
+/** "I speak English and Spanish." or "Polish - fluent": names of languages and how well, and nothing else to say. */
+export function statesLanguages(text: string): boolean {
+  if (!listsSpokenLanguages([text]) || !namesSpokenLanguage(text)) return false;
+  const rest = text.replace(new RegExp(SPOKEN.source, "giu"), " ").replace(new RegExp(LEVEL_WORD.source, "gi"), " ")
+    .split(/[^\p{L}'’]+/u).filter(word => word && !FILLER.test(word.replace("’", "'")));
+  return rest.length === 0;
 }

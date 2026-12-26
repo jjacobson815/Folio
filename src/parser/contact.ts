@@ -241,6 +241,12 @@ export function isCityState(text: string): boolean {
     (size === 1 && US_REGIONS.has(words.at(-1)!) || US_STATE_NAMES.has(words.slice(-size).join(" ").toLowerCase())));
 }
 
+/** "columbus, oh" or "columbus oh 43004" from someone who types in lowercase. Only for a line among contact data. */
+function isLowercasePlace(text: string): boolean {
+  const match = /^(\p{Ll}[\p{Ll}.' -]{1,40}?)(,\s*|\s+)([a-z]{2})(\s+\d{5}(?:-\d{4})?)?$/u.exec(text);
+  return !!match && US_REGIONS.has(match[3]!.toUpperCase()) && (match[2]!.startsWith(",") || !!match[4]) && wordCount(match[1]!) <= 3 && !roleScore(text);
+}
+
 /** "jo@site.dev - 555-010-2030 - Dayton, OH": a spaced hyphen separates fields when they are contact data. */
 function splitDashedContact(text: string): string {
   const parts = text.split(/\s+-{1,2}\s+/);
@@ -358,7 +364,7 @@ export function scanContactLines(lines: readonly SourceLine[], seed: ContactInfo
         continue;
       }
 
-      if (isPostalAddress(chunk) || (amongContact || contactEvidence && rawChunk !== chunks[0]) && isCityState(chunk)) {
+      if (isPostalAddress(chunk) || (amongContact || contactEvidence && rawChunk !== chunks[0]) && (isCityState(chunk) || isLowercasePlace(chunk))) {
         contact.location ??= chunk;
         continue;
       }

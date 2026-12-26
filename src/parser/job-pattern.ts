@@ -54,6 +54,8 @@ export interface JobHeader {
 }
 
 export interface JobPatternDecision {
+  /** Whether the title stands before the employer, when this header holds both apart. */
+  titleFirst?: boolean;
   /** Set only when the section's pattern replaces the per-job reading. */
   arrangement: JobArrangement | null;
   unsure: boolean;
@@ -287,7 +289,9 @@ function titleEvidence(value: string, organization: boolean): Evidence & { known
     const last = lastWord(head);
     // English names people who do a job with these endings, whatever the job is.
     const agent = known || organization || last.length < 5 || !/^\p{L}\p{Ll}+$/u.test(last) ? 0
-      : /(?:ist|ician|man|woman|person)$/.test(last) ? 1.5 : /(?:er|or)$/.test(last) ? 1 : 0;
+      : /(?:ist|ician|man|woman|person)$/.test(last) ? 1.5
+      // "Agent", "attendant" and "representative", but not "management" or "department".
+      : /(?:er|or|eer|yst|ative|[dg]ent|[dnt]ant)$/.test(last) ? 1 : 0;
     const form = wordCount(head) > 1 ? agent : agent / 2;
     if (shape + form > best.shape + best.form) best = { shape, form, known };
   }
@@ -331,6 +335,8 @@ function wordEvidence(written: string): { title: Evidence & { known: boolean }; 
   if (/^\p{Ll}/u.test(value) && !/^the\s/.test(value)) title.shape += 1.5;
   const employer = employerEvidence(value, organization, title.known);
   if (value !== written && !title.known) employer.shape += 1.5;
+  // "BrightPath Telecom": a capital inside a word is a made-up name, though "QuickBooks Trainer" only uses one.
+  if (!title.shape && !title.form && /\p{Ll}{2}\p{Lu}\p{Ll}/u.test(value) && !/\s\p{Ll}/u.test(value)) employer.shape += 1.5;
   return { title, employer };
 }
 
@@ -417,7 +423,10 @@ function arrange({ slots, places }: HeaderSlots, title: number, employer: number
   };
 }
 
-function decideGroup(jobs: readonly { header: HeaderSlots; current: JobHeader["current"] }[]): JobPatternDecision[] {
+/** What a section's other jobs say about its order: title first, employer first, or nothing they agree on. */
+type SectionOrder = { titleFirst: boolean; jobs: number } | null;
+
+function decideGroup(jobs: readonly { header: HeaderSlots; current: JobHeader["current"] }[], habit: SectionOrder): JobPatternDecision[] {
   const headers = jobs.map((job) => job.header);
   if (headers[0]!.slots[1]!.separator === "at") {
     return jobs.map(({ header, current }) => {
@@ -429,32 +438,45 @@ function decideGroup(jobs: readonly { header: HeaderSlots; current: JobHeader["c
   const best = bestPair(scores);
   // A place alone may overturn the per-job reading, but "Territory Rep, Columbus, OH" exists too, so it is worth a look.
   const onPlaceAlone = scores[best.title]!.besidesPlace - scores[best.employer]!.besidesPlace < 1;
-  return jobs.map(({ header, current }, job) => {
+  const leans = headers.map((_, job) => scores[best.title]!.perJob[job]! - scores[best.employer]!.perJob[job]!);
+  // Several jobs that each point the same way, and none the other, settle what one job's hint cannot.
+  const agreed = scores.length === 2 && best.margin >= LEAN_MARGIN && leans.every((value) => value >= 0) && leans.filter((value) => value > 0).length >= 2;
+  const clear = best.margin >= CLEAR_MARGIN || agreed;
+  return jobs.map(({ header, current }, job): JobPatternDecision => {
     const at = (value: string) => header.slots.findIndex((slot) => slot.value === value || slot.place && `${slot.value}, ${slot.place.text}` === value);
     const title = at(current.role);
     const employer = at(current.company);
     // "Alder Foods, Wells ME" still has its place attached.
     const whole = employer < 0 || header.slots[employer]!.value === current.company;
     const lean = (a: number, b: number) => scores[a]!.perJob[job]! - scores[b]!.perJob[job]!;
-    if (best.margin >= CLEAR_MARGIN) {
-      if (title === best.title && employer === best.employer) return whole ? KEEP : { arrangement: arrange(header, title, employer), unsure: false };
+    const decide = (a: number, b: number, unsure: boolean): JobPatternDecision =>
+      ({ arrangement: a === title && b === employer && whole ? null : arrange(header, a, b), unsure, titleFirst: a < b });
+    if (clear) {
+      if (title === best.title && employer === best.employer) return decide(title, employer, false);
       // A job whose own words firmly say the opposite was written the other way round.
       const against = lean(best.employer, best.title);
-      if (against < OWN_WORDS_MARGIN) return { arrangement: arrange(header, best.title, best.employer), unsure: onPlaceAlone };
+      if (against < OWN_WORDS_MARGIN) return decide(best.title, best.employer, onPlaceAlone);
       return { arrangement: null, unsure: against < OWN_WORDS_CLEAR };
+    }
+    // The words settle nothing here, but the jobs written in another layout all put the same part first.
+    if (habit !== null && header.slots.length === 2) {
+      const [a, b] = habit.titleFirst ? [0, 1] : [1, 0];
+      // One other job can confirm a reading; it takes two to turn one round.
+      if ((habit.jobs > 1 || a === title && b === employer) && scores[a]!.group >= scores[b]!.group && lean(a, b) >= 0) return decide(a, b, false);
     }
     if (title < 0 || employer < 0) {
       if (header.slots.length > 2) return KEEP;
       // Read alone, this header was never divided and a field is blank, so a lean is worth more than nothing.
       const blank = !current.role || !current.company;
-      return { arrangement: blank && best.margin >= LEAN_MARGIN ? arrange(header, best.title, best.employer) : null, unsure: true };
+      return blank && best.margin >= LEAN_MARGIN ? decide(best.title, best.employer, false) : { arrangement: null, unsure: true };
     }
     // When its title does not read as one, this job's own reading was only a guess.
     if (best.margin >= LEAN_MARGIN && header.slots.length === 2 && scores[title]!.perJob[job]! <= 0 && !companyScore(current.company)) {
-      return title === best.title ? { arrangement: null, unsure: true } : { arrangement: arrange(header, best.title, best.employer), unsure: true };
+      return decide(best.title, best.employer, title !== best.title);
     }
-    const swapMargin = Math.max(scores[title]!.group - scores[employer]!.group, lean(title, employer));
-    return { arrangement: whole ? null : arrange(header, title, employer), unsure: swapMargin < CLEAR_MARGIN };
+    // A lean towards the reading is enough to stay quiet, unless this job's own words pull the other way.
+    const support = Math.max(scores[title]!.group - scores[employer]!.group, lean(title, employer));
+    return decide(title, employer, support < LEAN_MARGIN || lean(title, employer) < 0);
   });
 }
 
@@ -470,9 +492,12 @@ export function decideJobPatterns(jobs: readonly JobHeader[]): JobPatternDecisio
   jobs.forEach(({ header }, index) => {
     if (header?.maybe) {
       const { title } = wordEvidence(header.maybe.slots[0]!.value);
+      const { employer } = wordEvidence(header.maybe.slots[1]!.value);
       // Alone, "Door greeter for Moonbeam" still names who did the work, which "Habitat for Humanity" does not.
       const worker = !jobs[index]!.current.role && title.shape + title.form > 0;
-      decisions[index] = { arrangement: alike || worker ? arrange(header.maybe, 0, 1) : null, unsure: true };
+      // Two or more jobs that all say "somebody for somewhere" leave no doubt. One does, unless its right side reads as an employer.
+      const settled = alike && title.shape + title.form > 0 && (open > 1 || employer.shape + employer.form > 0);
+      decisions[index] = { arrangement: alike || worker ? arrange(header.maybe, 0, 1) : null, unsure: !settled };
       return;
     }
     // One part has nothing to choose between; five or more is not a header this can read.
@@ -480,9 +505,16 @@ export function decideJobPatterns(jobs: readonly JobHeader[]): JobPatternDecisio
     const key = shapeKey(header);
     groups.set(key, [...(groups.get(key) ?? []), index]);
   });
-  for (const members of groups.values()) {
-    const decided = decideGroup(members.map((index) => ({ header: jobs[index]!.header!, current: jobs[index]!.current })));
+  const decide = (members: readonly number[], habit: SectionOrder) => {
+    const decided = decideGroup(members.map((index) => ({ header: jobs[index]!.header!, current: jobs[index]!.current })), habit);
     members.forEach((index, position) => { decisions[index] = decided[position]!; });
+  };
+  for (const members of groups.values()) decide(members, null);
+  // Layouts that settled nothing on their own follow the ones that did, when those all agree.
+  const orders = decisions.flatMap(({ unsure, titleFirst }) => unsure || titleFirst === undefined ? [] : [titleFirst]);
+  if (new Set(orders).size === 1) {
+    const habit = { titleFirst: orders[0]!, jobs: orders.length };
+    for (const members of groups.values()) if (members.every((index) => decisions[index]!.unsure)) decide(members, habit);
   }
   return decisions;
 }

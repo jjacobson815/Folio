@@ -1,5 +1,5 @@
 import { parseResume } from "./index";
-import { parseDateToken } from "./dates";
+import { isLoneDate, parseDateToken, wholePeriod } from "./dates";
 import { META_LINE_RE } from "./entries";
 import { interpretEntrySection, interpretExperience } from "./interpret";
 import { tokenize, isContentLine } from "./lines";
@@ -30,7 +30,12 @@ export interface JobEdit {
 
 export function jobFields(job: WorkExperience): JobFields {
   return { role: job.role, company: job.company, location: job.location ?? "",
-    start: job.period?.start?.raw ?? "", end: job.period?.end?.raw ?? "", highlights: [...job.highlights] };
+    start: job.period?.start?.raw ?? "", end: job.period && !isLoneDate(job.period) ? job.period.end?.raw ?? "" : "", highlights: [...job.highlights] };
+}
+
+/** "2018" as both start and end is the same as "2018" alone. */
+export function loneDate({ start, end }: Pick<JobFields, "start" | "end">): boolean {
+  return isLoneDate({ start: parseDateToken(start), end: parseDateToken(end) });
 }
 
 const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -112,6 +117,7 @@ export function rewriteJob(source: string, preference: FormatPreference, index: 
   if ([fields.role, fields.company, fields.location, fields.start, fields.end, ...fields.highlights].some(v => /[\r\n]/.test(v))) return fail("Use one line per field and bullet.");
   const requested = { role: clean(fields.role), company: clean(fields.company), location: clean(fields.location),
     start: clean(fields.start), end: clean(fields.end), highlights: fields.highlights.map(clean).filter(Boolean) };
+  if (loneDate(requested)) requested.end = "";
   const old = before.resume.experience[index]!;
   const start = requested.start ? parseDateToken(requested.start) : null;
   const end = requested.end ? parseDateToken(requested.end) : null;
@@ -151,7 +157,7 @@ export function rewriteJob(source: string, preference: FormatPreference, index: 
   if (!target || !equal(jobFields(target), requested)) return fail("Folio couldn't read those fields exactly. Try a different title, location or date format.");
   const expected = structuredClone(before.resume);
   expected.experience[index] = { ...old, role: requested.role, company: requested.company, location: requested.location || null,
-    period: start || end ? { start, end } : null, highlights: requested.highlights };
+    period: start || end ? wholePeriod({ start, end }) : null, highlights: requested.highlights };
   // Only changes to parser-derived values caused by editing the job may follow the edit.
   if (before.diagnostics.some(d => d.code === "headline-fallback") && after.diagnostics.some(d => d.code === "headline-fallback")) expected.basics.headline = after.resume.basics.headline;
   if (before.resume.skills.every(s => s.inferred) && after.resume.skills.every(s => s.inferred)) expected.skills = after.resume.skills;

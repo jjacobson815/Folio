@@ -1,5 +1,5 @@
 import { isEmployerLocationLike, isLocationLike, US_STATE_NAMES } from "./contact";
-import { findDateRange, removeDateText, type DateMatch } from "./dates";
+import { findDateRange, removeDateText, wholePeriod, type DateMatch } from "./dates";
 import { datedRoleColumn, explodeBulletEntries, groupEntries, isProse, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
 import { isLanguageLevel, namesSpokenLanguage, splitJoinedLanguages, splitLeadingLevel } from "./languages";
 import { decideJobPatterns, readHeaderSlots, type JobHeader } from "./job-pattern";
@@ -329,7 +329,7 @@ function readJobHeader(entry: RawEntry, period: DateRange | null,
 function readHeaderOnly(entry: RawEntry): { reading: JobReading; parts: string[][] } {
   const extracted = extractPeriod(entry.header, true);
   const parts = extracted.texts.map(headerParts);
-  return { reading: readJobHeader(entry, extracted.period, parts), parts };
+  return { reading: readJobHeader(entry, extracted.period && wholePeriod(extracted.period), parts), parts };
 }
 
 export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
@@ -585,9 +585,6 @@ export function interpretEducation(entry: RawEntry): Draft<Education> {
   return { institution: trimDecorations(institution), degree, field, location, period, score, details };
 }
 
-/** "expires 2027" and "renewed 03/2021" say what their date means, so they stay with the credential's name. */
-const CERT_STATUS_RE = /[\s,;(–-]*\b((?:expir(?:es|ed|ing|ation)|exp\.?|renew(?:ed|s|al)|issued|valid|good|current)(?:\s+(?:in|on|through|thru|until|till|to|date))?:?\s+(?:[a-z]{3,9}\.?\s+)?(?:\d{1,2}[/-])*(?:19|20)\d{2})\b\)?/gi;
-
 const ISSUER_HINTS: ReadonlyArray<[RegExp, string]> = [
   [/\b(aws|amazon)\b/i, "Amazon Web Services"],
   [/\b(google|gcp)\b/i, "Google Cloud"],
@@ -656,16 +653,13 @@ export function interpretCertifications(section: RawSection): Array<Draft<Certif
       return [item];
     })
     .map((item) => {
-      const statuses = [...item.text.matchAll(CERT_STATUS_RE)].map(match => match[1]!);
-      const plain = statuses.length ? trimDecorations(item.text.replace(CERT_STATUS_RE, "")) : item.text;
-      const written = findDateRange(plain);
-      const found = written ?? findDateRange(statuses.find(status => /^(?:issued|renewed)/i.test(status)) ?? "");
-      const text = trimDecorations(written ? removeDateText(plain, written) : plain);
+      const found = findDateRange(item.text);
+      const text = trimDecorations(found ? removeDateText(item.text, found) : item.text);
       const { name, issuer } = splitNameIssuer(removeLinkText(text, item.links) || text, item.fromPipeList);
       const inferred = issuer ?? ISSUER_HINTS.find(([pattern]) => pattern.test(name))?.[1] ?? null;
       const link = item.links[0];
       return {
-        name: [trimDecorations(name), ...statuses].join(", "),
+        name: trimDecorations(name),
         issuer: inferred,
         date: found ? (found.range.end ?? found.range.start) : null,
         url: link ? normalizeUrl(link.url) : null,

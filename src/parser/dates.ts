@@ -7,7 +7,7 @@ const SEASON_INDEX: Record<string, number> = { spring: 3, summer: 6, fall: 9, au
 const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const MONTH = String.raw`(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?`;
-const SEASON = String.raw`(?:spring|summer|fall|autumn|winter)`;
+const SEASON = String.raw`(?:springs?|summers?|falls?|autumns?|winters?)`;
 const YEAR = String.raw`(?:19\d{2}|20\d{2})(?!\d)`;
 const SHORT_YEAR = String.raw`'\d{2}(?!\d)`;
 const MONTH_NUMBER = String.raw`(?:0?[1-9]|1[0-2])`;
@@ -73,10 +73,12 @@ export function parseDateToken(input: string): DateValue | null {
   let match = /^([a-z]+)\.?\s*,?\s*('?\d{2}|\d{4})$/i.exec(raw);
   if (match) {
     const word = (match[1] ?? "").toLowerCase();
-    const month = MONTH_INDEX[word.slice(0, 3)] ?? SEASON_INDEX[word] ?? null;
+    // A season is not a month: only its year is certain.
+    const season = SEASON_INDEX[word.replace(/s$/, "")];
+    const month = season ? null : MONTH_INDEX[word.slice(0, 3)] ?? null;
     const yearText = match[2] ?? "";
     const year = yearText.length === 4 ? Number(yearText) : expandShortYear(yearText);
-    if (month !== null || SEASON_INDEX[word] !== undefined) return { raw, year, month, isPresent: false };
+    if (month !== null || season) return { raw, year, month, isPresent: false };
   }
 
   match = /^(\d{4})\s*[-/.]\s*(\d{1,2})(?:\s*[-/.]\s*\d{1,2})?(?:T.*)?$/.exec(raw);
@@ -181,11 +183,13 @@ export function coerceDate(value: unknown): DateValue | null {
   return found ? parseDateToken(found[1] ?? "") : null;
 }
 
+const SEASON_RAW = /^((spring|summer|fall|autumn|winter)s?)\b/i;
+
 export function formatDate(value: DateValue | null): string {
   if (!value) return "";
   if (value.isPresent) return "Present";
   if (/^Q[1-4]\s+(?:19|20)\d{2}$/i.test(value.raw)) return value.raw.toUpperCase();
-  const season = /^(spring|summer|fall|autumn|winter)\b/i.exec(value.raw);
+  const season = SEASON_RAW.exec(value.raw);
   if (season && value.year !== null) return `${(season[1] ?? "").charAt(0).toUpperCase()}${(season[1] ?? "").slice(1).toLowerCase()} ${value.year}`;
   if (value.year !== null && value.month !== null) return `${MONTH_LABELS[value.month - 1] ?? ""} ${value.year}`.trim();
   if (value.year !== null) return String(value.year);
@@ -205,7 +209,24 @@ function toMonthIndex(value: DateValue, fallbackMonth: number, now: Date): numbe
   if (value.year === null) return null;
   const quarter = /^Q([1-4])\s+(?:19|20)\d{2}$/i.exec(value.raw);
   if (quarter) return value.year * 12 + (Number(quarter[1]) - 1) * 3 + (fallbackMonth === 12 ? 2 : 0);
-  return value.year * 12 + ((value.month ?? fallbackMonth) - 1);
+  return value.year * 12 + ((value.month ?? seasonMonth(value) ?? fallbackMonth) - 1);
+}
+
+/** Roughly when a season falls, for adding up durations only. Never shown or exported. */
+export function seasonMonth(value: DateValue): number | null {
+  const season = value.month === null ? SEASON_RAW.exec(value.raw) : null;
+  return season ? SEASON_INDEX[season[2]!.toLowerCase()]! : null;
+}
+
+/** "2018" or "Summer 2018" beside a job is when it began and when it ended. A lone month may only be the start. */
+export function wholePeriod(period: DateRange): DateRange {
+  const { start, end } = period;
+  return start && !end && start.year !== null && start.month === null ? { start, end: start } : period;
+}
+
+/** Whether a period was written as one year or season, so it says when but not how long. */
+export function isLoneDate({ start, end }: DateRange): boolean {
+  return Boolean(start && end && !start.isPresent && start.month === null && start.raw === end.raw);
 }
 
 /** Converts a range into a half-open [start, end) interval measured in absolute months. */

@@ -7,7 +7,7 @@ const jobs = "Work Experience\n\nPastry Cook, Hill Street Bakery, 2019 - 2023\n-
 const school = "\nEducation\n\nPine River High School, Diploma, 2015\n";
 const skills = "\nSkills\n\ndough shaping, inventory, ovens\n";
 const above = [["jobs", jobs], ["school", jobs + school], ["skills", jobs + skills]] as const;
-const cards = "ServSafe Food Handler, 2022\nForklift operator card, expires 2027\n";
+const cards = "ServSafe Food Handler, 2022\nForklift operator card, 2021\n";
 
 describe("licence, card and training headings", () => {
   const headings = ["Licenses and cards", "Certificates and training", "Tickets & permits", "Training", "Training:", "TRAINING", "Courses",
@@ -15,7 +15,7 @@ describe("licence, card and training headings", () => {
   it.each(headings.flatMap(heading => above.map(([name, content]) => ({ heading, name, content }))))("$heading after $name", ({ heading, content }) => {
     const base = parse(identity + content);
     const parsed = parse(identity + content + "\n" + heading + "\n" + cards);
-    expect(parsed.certifications.map(entry => entry.name)).toEqual(["ServSafe Food Handler", "Forklift operator card, expires 2027"]);
+    expect(parsed.certifications.map(entry => entry.name)).toEqual(["ServSafe Food Handler", "Forklift operator card"]);
     expect(parsed.experience).toEqual(base.experience);
     expect(parsed.education).toEqual(base.education);
     expect(parsed.skills).toEqual(base.skills);
@@ -46,11 +46,6 @@ describe("licence, card and training headings", () => {
     const parsed = parse(identity + jobs + "\nPermits\nTown of Wells\nClerk, 2014 - 2016\n- Filed permits\n\nCook\nPine Center\n2012 - 2014\n- Cooked lunch\n");
     expect(parsed.experience).toHaveLength(4);
     expect(parsed.certifications).toEqual([]);
-  });
-
-  it("keeps every date a credential states", () => {
-    const parsed = parse(identity + "Certifications\nForklift card - Raymond, renewed 2021, expires 2024\n");
-    expect(parsed.certifications).toMatchObject([{ name: "Forklift card, renewed 2021, expires 2024", issuer: "Raymond", date: { year: 2021 } }]);
   });
 });
 

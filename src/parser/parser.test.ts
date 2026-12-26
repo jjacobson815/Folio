@@ -229,7 +229,7 @@ describe("dates", () => {
 
   it("parses short years and seasons", () => {
     expect(parseDateToken("Mar '19")).toMatchObject({ year: 2019, month: 3 });
-    expect(parseDateToken("Fall 2020")).toMatchObject({ year: 2020, month: 9 });
+    expect(parseDateToken("Fall 2020")).toMatchObject({ year: 2020, month: null });
   });
 
   it("merges overlapping ranges when totalling experience", () => {

@@ -1,5 +1,6 @@
 import { plainDegreeNames } from "./degree-names";
 import type { DateRange, Education, Resume } from "@/parser/types";
+import { isLoneDate, seasonMonth } from "@/parser/dates";
 import { comparisonSourceWithoutReferences } from "@/parser/json";
 import { isReferenceHeading } from "@/parser/references";
 import {
@@ -68,6 +69,7 @@ const STOPWORDS = new Set([
 function formatPeriod(period: DateRange | null): string {
   if (!period) return "";
   const start = period.start?.raw ?? "";
+  if (isLoneDate(period)) return start;
   const end = period.end?.isPresent ? "Present" : (period.end?.raw ?? "");
   if (start && end) return `${start} – ${end}`;
   return start || end;
@@ -326,10 +328,10 @@ function computeMergedMonths(ranges: readonly DateRange[], referenceYear: number
   for (const range of ranges) {
     const startYear = range.start?.year;
     // A lone date does not establish a duration or a current position.
-    if (!startYear || !range.end || (!range.end.isPresent && !range.end.year)) continue;
-    const startMonth = range.start?.month ?? 1;
+    if (!startYear || !range.end || (!range.end.isPresent && !range.end.year) || isLoneDate(range)) continue;
+    const startMonth = range.start?.month ?? seasonMonth(range.start!) ?? 1;
     const endYear = range.end.isPresent ? referenceYear : range.end.year!;
-    const endMonth = range.end?.isPresent ? referenceMonth : (range.end?.month ?? 12);
+    const endMonth = range.end?.isPresent ? referenceMonth : (range.end?.month ?? seasonMonth(range.end) ?? 12);
     const startAbs = startYear * 12 + (startMonth - 1);
     const endAbs = endYear * 12 + endMonth;
     if (endAbs > startAbs) intervals.push([startAbs, endAbs]);

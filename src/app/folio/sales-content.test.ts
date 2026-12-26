@@ -45,7 +45,7 @@ describe("Folio gated sales page", () => {
 });
 
 it("explains the buyer steps without promising a particular location of the license in a receipt", () => {
-  expect(BUYER_STEPS.join(" ")).toMatch(/Payhip.*license key.*receipt.*editor.*Export.*Download website.*key exactly/i);
+  expect(BUYER_STEPS.join(" ")).toMatch(/Payhip.*license key.*receipt.*editor.*preview.*Download website.*key exactly/i);
   expect(BUYER_STEPS.join(" ")).not.toMatch(/license key is in (?:the|your) email/i);
   expect(POLICY_LINKS.map(link => link.href)).toEqual(["/refunds", "/privacy"]);
 });

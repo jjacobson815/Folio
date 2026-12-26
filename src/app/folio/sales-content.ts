@@ -17,7 +17,7 @@ export { checkoutHref } from "@/lib/folio-checkout";
 export const BUYER_STEPS = [
   "Buy through Payhip to receive your purchase license key. Keep the receipt and its link to your purchase.",
   "Open the Folio editor, paste your résumé and check the preview.",
-  "Choose Export, then Download website (.html). Enter your license key exactly as issued to save your file.",
+  "Under the preview, press Download website. Enter your license key exactly as issued to save your file.",
 ] as const;
 
 export { POLICY_LINKS } from "./policy-content";

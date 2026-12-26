@@ -316,7 +316,7 @@ export function ExportMenu({ result, websiteDownload }: { result: ParseResult; w
                 {CHECKOUT_HREF && (
                   <section aria-labelledby="folio-buy-choice" className="grid min-w-0 gap-3 rounded-lg border p-4">
                     <h3 id="folio-buy-choice" className="text-sm font-semibold">New here? Buy for $19 once</h3>
-                    <p className="text-center text-sm text-muted-foreground"><a href={CHECKOUT_HREF} rel="noreferrer" onClick={() => recordFolioEvent(FOLIO_EVENTS.buyPressed)} className={cn(buttonVariants({ variant: "brand" }), "mb-2 flex h-11 w-full")}>Buy the website download</a> <span className="whitespace-nowrap">($19 once, 14-day refund)</span></p>
+                    <p className="text-center text-sm text-muted-foreground"><a href={CHECKOUT_HREF} rel="noreferrer" onClick={() => recordFolioEvent(FOLIO_EVENTS.buyPressed)} className={cn(buttonVariants({ variant: "brand" }), "mb-2 flex h-11 w-full")}>Buy the website download</a> <span className="whitespace-nowrap">14-day refund</span></p>
                   </section>
                 )}
                 <section aria-labelledby="folio-key-choice" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded-lg border p-4">

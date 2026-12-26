@@ -24,7 +24,7 @@ describe("a hidden phone number is not kept inside a link", () => {
 
   it("drops the same link from a JSON résumé's profiles", () => {
     const resume = resumeWith("(555) 014-8291", "https://example.com");
-    resume.basics.contact.links = [...(resume.basics.contact.links ?? []), { label: "WhatsApp", url: "https://wa.me/15550148291" }] as never;
+    resume.basics.contact.profiles = [...resume.basics.contact.profiles, { network: "WhatsApp", url: "https://wa.me/15550148291" } as never];
     expect(digitsOf(renderSite(resume))).not.toContain("5550148291");
   });
 

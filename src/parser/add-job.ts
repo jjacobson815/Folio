@@ -1,6 +1,6 @@
 import { parseResume } from "./index";
 import { parseDateToken } from "./dates";
-import { findJobEdits, jobFields, type JobFields, type JobEditResult } from "./job-edit";
+import { findJobEdits, jobFields, loneDate, type JobFields, type JobEditResult } from "./job-edit";
 import { tokenize } from "./lines";
 import { omitReferenceLines } from "./references";
 import { segment } from "./segment";
@@ -19,6 +19,7 @@ export function addJob(source: string, preference: FormatPreference, fields: Job
   const clean = (v: string) => v.trim().replace(/\s+/g, " ");
   const requested = { role: clean(fields.role), company: clean(fields.company), location: clean(fields.location),
     start: clean(fields.start), end: clean(fields.end), highlights: fields.highlights.map(clean).filter(Boolean) };
+  if (loneDate(requested)) requested.end = "";
   const start = requested.start ? parseDateToken(requested.start) : null;
   const end = requested.end ? parseDateToken(requested.end) : null;
   if (!requested.role && !requested.company) return fail("Enter a title or employer.");

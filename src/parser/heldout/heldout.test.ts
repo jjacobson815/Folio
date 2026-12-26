@@ -16,7 +16,10 @@ const files = readdirSync(new URL("./resumes/", import.meta.url)).filter((file) 
 /** Fixture mistakes, so a typo in expected.json is not read as a parser failure. */
 function fixtureProblems(entry: ExpectedResume, source: string): string[] {
   const quoted = [...entry.headings, ...entry.jobs.flatMap((job) => job.lines)];
-  const problems = quoted.filter((text) => !source.includes(text)).map((text) => `not in the source: ${JSON.stringify(text)}`);
+  // A bullet may wrap over several source lines, so compare with whitespace collapsed.
+  const flat = (text: string) => text.replace(/\s+/g, " ");
+  const haystack = flat(source);
+  const problems = quoted.filter((text) => !haystack.includes(flat(text))).map((text) => `not in the source: ${JSON.stringify(text)}`);
   entry.jobs.forEach((job, i) => {
     if (job.lines.length !== job.bulletCount + job.descriptionLines) {
       problems.push(`job ${i + 1}: lines does not match bulletCount + descriptionLines`);

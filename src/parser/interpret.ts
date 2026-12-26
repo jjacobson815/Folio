@@ -1,7 +1,8 @@
-import { isEmployerLocationLike, isLocationLike, US_STATE_NAMES } from "./contact";
-import { findDateRange, removeDateText, type DateMatch } from "./dates";
-import { datedRoleColumn, explodeBulletEntries, groupEntries, isProse, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
-import { decideJobPatterns, readHeaderSlots, type JobHeader } from "./job-pattern";
+import { isCityState, isEmployerLocationLike, isLocationLike, isPlaceBelowStreet, isStreetAddress, peelStreetAddress, US_STATE_NAMES } from "./contact";
+import { columnText as datedColumns, findDateRange, removeDateText, splitNoDatesNote, wholePeriod, type DateMatch } from "./dates";
+import { datedRoleColumn, describesWork, explodeBulletEntries, groupEntries, isProse, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
+import { isLanguageLevel, namesSpokenLanguage, splitJoinedLanguages, splitLeadingLevel } from "./languages";
+import { decideJobPatterns, isJobPhrase, readHeaderSlots, type JobHeader } from "./job-pattern";
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, type SourceLine } from "./lines";
 import { COMPANY_HINTS, companyScore, employmentTypeOf, looksLikeOrganization, peelQualifier, splitParts } from "./organizations";
 import { hasRoleEnding, isWholeKnownRole, roleScore } from "./roles";
@@ -27,6 +28,7 @@ import type {
   Award,
   Certification,
   DateRange,
+  DateValue,
   Education,
   EmploymentType,
   Project,
@@ -64,7 +66,7 @@ function peelLocationSuffix(part: string): { value: string; location: string | n
   const two = /^(.*?),\s*([^,]+,\s*[^,]+)$/.exec(part);
   if (two && (two[1] ?? "").trim() && isEmployerLocationLike(two[2] ?? "")) return { value: (two[1] ?? "").trim(), location: (two[2] ?? "").trim() };
   const one = /^(.*?),\s*([^,]+)$/.exec(part);
-  if (one && (one[1] ?? "").trim() && isLocationLike(one[2] ?? "")) return { value: (one[1] ?? "").trim(), location: (one[2] ?? "").trim() };
+  if (one && (one[1] ?? "").trim() && (isLocationLike(one[2] ?? "") || /\s[A-Z]{2}(?:\s+\d{5})?$/.test(one[2]!) && isCityState(one[2]!.replace(/\s+\d{5}$/, "")))) return { value: (one[1] ?? "").trim(), location: (one[2] ?? "").trim() };
   return { value: part, location: null };
 }
 
@@ -88,8 +90,15 @@ function extractPeriod(lines: readonly EntryLine[], preserveColumns = false): { 
   const texts: string[] = [];
   for (const line of lines) {
     const columnText = preserveColumns && line.raw && /\S[ \t]{3,}\S/.test(line.raw) && !line.links.length
-      ? stripInlineMarkdown(line.raw.trim().replace(/[ \t]{3,}/g, " | ")).text : line.text;
+      ? stripInlineMarkdown(line.raw.trim().replace(/[ \t]{3,}/g, " | ")).text : preserveColumns ? datedColumns(line) : line.text;
     let working = removeLinkText(columnText, line.links);
+    // The note stays in the place of the dates it explains.
+    const noted: { text: string; note: string } | null = preserveColumns && !period ? splitNoDatesNote(working) : null;
+    if (noted) {
+      working = noted.text;
+      const value: DateValue = { raw: noted.note, year: null, month: null, isPresent: false };
+      if (!lines.some(other => findDateRange(other.text))) period = { start: value, end: value };
+    }
     if (preserveColumns) working = withoutLinkedInDuration(working) ?? working;
     if (!period) {
       const found = findDateRange(working);
@@ -227,6 +236,20 @@ function readJobHeader(entry: RawEntry, period: DateRange | null,
       employmentType ??= type;
       continue;
     }
+    if (!location && isStreetAddress(part)) {
+      location = part;
+      continue;
+    }
+    if (location && isPlaceBelowStreet(location, part)) {
+      location = `${location}, ${part}`;
+      continue;
+    }
+    const address = location ? null : peelStreetAddress(part);
+    if (address && !isStreetAddress(address.value)) {
+      location = address.location;
+      remaining.push(address.value);
+      continue;
+    }
     // A separate title line followed by "Employer, City, ST" is not a three-part
     // location. Peel the city/region suffix before the whole-line location heuristic.
     const employerLocation: RegExpExecArray | null = !location ? EMPLOYER_CITY_REGION.exec(part) : null;
@@ -296,10 +319,17 @@ function readJobHeader(entry: RawEntry, period: DateRange | null,
     }
   }
 
+  // "Self-employed - lawn care": nobody else employed them, so what is left is the work.
+  if (!role && !company && remaining.length === 1 && employmentType === "Freelance" && !remaining[0]!.includes(",")) role = remaining.pop()!;
+
   let unusedHeader: string[] = [];
   if (!role && !company) {
     // Only a header with one part left can be "Title, Employer" with its date alongside.
     const datedComma = remaining.length === 1 && entry.header.some(line => {
+      const noted = splitNoDatesNote(line.text) ??
+        // The dates have the next line to themselves.
+        (entry.header.length === 2 && !findDateRange(line.text) ? { text: line.text } : null);
+      if (noted !== null) return /^[^,]+,\s*[^,]+$/.test(noted.text);
       const found = findDateRange(line.text);
       if (!found) return false;
       const withoutDate = trimDecorations(removeDateText(line.text, found));
@@ -325,10 +355,27 @@ function readJobHeader(entry: RawEntry, period: DateRange | null,
   return { role: trimDecorations(role), company: trimDecorations(company), location, employmentType, period, unused: unusedHeader };
 }
 
+const FIELD_LABEL = /^(?:(job title|title|position|role)|(company(?: name)?|employer|organi[sz]ation)|(dates?(?: (?:employed|of employment|worked))?|employed|period|location|place|city))\s*:\s*(\S.*)$/i;
+
+/** "Job title: Trimmer" / "Company: Bixby Packing" on separate lines, without their labels and with the title first. */
+function labelledFields(header: readonly EntryLine[]): { header: EntryLine[] } | null {
+  const fields = header.map(line => FIELD_LABEL.exec(line.text));
+  if (!fields.some(field => field?.[1]) || !fields.some(field => field?.[2])) return null;
+  const plain = header.map((line, i) => fields[i] ? { ...line, text: fields[i]![4]!, raw: fields[i]![4]! } : line);
+  return { header: plain.toSorted((a, b) => rank(a) - rank(b)) };
+  function rank(line: EntryLine) {
+    const field = fields[plain.indexOf(line)];
+    return field?.[1] ? 0 : field?.[2] ? 1 : 2;
+  }
+}
+
 function readHeaderOnly(entry: RawEntry): { reading: JobReading; parts: string[][] } {
-  const extracted = extractPeriod(entry.header, true);
-  const parts = extracted.texts.map(headerParts);
-  return { reading: readJobHeader(entry, extracted.period, parts), parts };
+  const labels = labelledFields(entry.header);
+  const extracted = extractPeriod(labels?.header ?? entry.header, true);
+  // "Bixby Packing: Trimmer" on a line of its own; "Project Manager: Payments" is one title.
+  const colon = extracted.texts.length === 1 ? /^([^:|]{2,60}):\s+([^:|]+)$/.exec(extracted.texts[0]!) : null;
+  const parts = colon && !roleScore(colon[1]!) && !/\s[-–—]\s/.test(colon[0]) ? [colon.slice(1).map(trimDecorations)] : extracted.texts.map(headerParts);
+  return { reading: readJobHeader(entry, extracted.period && wholePeriod(extracted.period), parts), parts };
 }
 
 export function interpretExperience(entry: RawEntry): Draft<WorkExperience> {
@@ -702,7 +749,19 @@ export function interpretAwards(section: RawSection): Array<Draft<Award>> {
 export function interpretLanguages(section: RawSection): Array<Draft<SpokenLanguage>> {
   const results: Array<Draft<SpokenLanguage>> = [];
   for (const item of sectionItems(section.lines)) {
-    for (const piece of splitList(item.text)) {
+    const before = results.length;
+    for (const piece of splitList(item.text).flatMap(splitJoinedLanguages)) {
+      const leading = splitLeadingLevel(piece);
+      if (leading) {
+        results.push({ language: trimDecorations(leading.language), fluency: leading.fluency });
+        continue;
+      }
+      // "Polish, fluent"
+      const last = results.length > before ? results.at(-1) : undefined;
+      if (last && !namesSpokenLanguage(piece) && (isLanguageLevel(piece) || last.fluency && namesSpokenLanguage(last.language))) {
+        last.fluency = last.fluency ? `${last.fluency}, ${piece}` : piece;
+        continue;
+      }
       const match = /^(.+?)\s*(?:\(([^)]+)\)|[:\-–—]\s*(.+))$/.exec(piece);
       const language = trimDecorations(match ? (match[1] ?? piece) : piece);
       const fluency = match ? trimDecorations(match[2] ?? match[3] ?? "") || null : null;
@@ -874,16 +933,50 @@ function recoverLinkedInGroups(entries: RawEntry[]): void {
   }
 }
 
+/**
+ * "Rialto Inn / Bell captain, 2021 - 2023 / - Led the crew / Bellhop, 2019 - 2021": a title and dates written
+ * straight below the text of a job with its employer on the line above belong to the same employer.
+ */
+function inheritEmployer(entries: readonly RawEntry[]): void {
+  const titleAndDates = (line: EntryLine | undefined) => {
+    const text = line ? datedColumns(line) : "";
+    const dates = findDateRange(text);
+    if (!dates || dates.index === 0 || dates.index + dates.text.length < text.replace(/\)$/, "").length) return false;
+    const title = trimDecorations(removeDateText(text, dates));
+    return headerParts(title).length === 1 && !/,\s|\s(?:at|for|@|with|\/)\s|:\s/i.test(title);
+  };
+  let owner: { company: string; location: string | null } | null = null;
+  let lastLine = 0;
+  for (const entry of entries) {
+    const [first, second] = entry.header;
+    if (entry.groupedEmployer) owner = null;
+    else if (first && second && entry.header.length === 2 && !findDateRange(first.text) && titleAndDates(second)) {
+      const { value, location } = peelLocationSuffix(first.text);
+      owner = roleScore(value) ? null : { company: value, location };
+    } else if (owner && first && entry.header.length === 1 && titleAndDates(first) && first.line === lastLine + 1 && !looksLikeOrganization(first.text)) {
+      entry.groupedEmployer = { ...owner, employmentType: "" };
+    } else owner = null;
+    lastLine = Math.max(...[...entry.header, ...entry.body, ...entry.bullets].map(line => line.line));
+  }
+}
+
 export function interpretEntrySection(section: RawSection, mode: "experience" | "projects" | "education"): RawEntry[] {
   const inspectWorkHeader = mode === "experience" ? (entry: RawEntry) => {
-    const job = readHeaderOnly(entry).reading;
-    if (!job.role || !job.company || !job.period?.start || !job.period.end) return null;
-    return { acceptsField: (text: string) => splitParts(text).some(part =>
+    const { reading: job, parts } = readHeaderOnly(entry);
+    if (!job.period?.start || !job.period.end) return null;
+    if (!job.role || !job.company) {
+      // "Bouncer for Rialto (2015 - 2016)" is whole, though only the other jobs can confirm how it divides.
+      const only = entry.header.length === 1 && parts.length === 1 ? parts[0]! : [];
+      const whole = only.length === 1 ? isJobPhrase(only[0]!) || readHeaderSlots(parts).slots.length > 1 : only.length > 1 && readHeaderSlots(parts).slots.length > 1;
+      return whole ? { acceptsField: (text: string) => isLocationLike(text) || isStreetAddress(text) || looksLikeOrganization(text) || !isJobPhrase(only[0]!) && !describesWork(text) && wordCount(text) > 1 } : null;
+    }
+    return { acceptsField: (text: string) => !job.location && isStreetAddress(text) || splitParts(text).some(part =>
       (!job.location && isLocationLike(part)) || (!job.employmentType && employmentTypeOf(part) !== null)) };
   } : undefined;
   const entries = explodeBulletEntries(groupEntries(section.lines, mode, inspectWorkHeader), mode);
   if (mode === "experience") {
     recoverLinkedInGroups(entries);
+    inheritEmployer(entries);
     // An employer on its own line can own a series of indented, column-dated
     // roles. Require that physical layout, not merely a missing employer.
     let indentedOwner: { company: string; indent: number } | null = null;

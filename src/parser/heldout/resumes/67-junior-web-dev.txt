@@ -1,0 +1,28 @@
+Priya Subramanian
+Cincinnati, OH | 513-555-0120 | priya.subramanian@example.com
+
+
+Summary
+Front-end web developer building accessible React and TypeScript interfaces for small business dashboards and marketing sites.
+
+
+Experience
+Northside Digital Studio, Cincinnati, OH       06/2023 - Present
+Junior Web Developer
+- Build reusable React and TypeScript form components with Tailwind CSS and keyboard
+  focus management for three client portals
+- Cut page load weight by 35% by converting hero PNGs to WebP and lazy-loading offscreen charts
+- Pair with backend engineers to wire REST endpoints and write Vitest unit tests
+
+
+Tech Elevator, Cincinnati, OH       01/2023 - 05/2023
+Web Development Apprentice
+- Built a full-stack PostgreSQL and React inventory tracker in a 4-person capstone sprint
+
+
+Education
+University of Cincinnati — B.A. in Psychology, 2021
+
+
+Skills
+TypeScript, JavaScript, React, Next.js, Tailwind CSS, SQL, Git, Vitest

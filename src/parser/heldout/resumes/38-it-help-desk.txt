@@ -1,0 +1,33 @@
+Ethan Patel
+Columbus, OH | 614-555-0164 | ethan.patel@example.com
+
+
+Summary
+Tier 1/2 IT support technician with four years resolving Windows 11, Microsoft 365, and VPN tickets for hybrid staff.
+
+
+Experience
+Help Desk Technician
+Heartland Mutual Insurance
+Columbus, OH • 03/2022 - Present
+- Resolve 30 to 40 daily ServiceNow tickets covering Active Directory password resets, MFA, and Intune laptop imaging
+- Wrote 18 plain-English knowledge base articles that reduced repeat printer and VPN tickets
+- Provision new-hire laptops, docking stations, and Microsoft Teams phone numbers
+
+
+Geek Squad Consultation Agent
+Best Buy
+Dublin, OH • 08/2020 - 02/2022
+- Diagnosed hardware failures, removed malware, and migrated customer data to new PCs
+
+
+Education
+Columbus State Community College — Associate of Applied Science in IT Support, 2020
+
+
+Licenses and cards
+CompTIA A+, CompTIA Network+
+
+
+Skills
+Active Directory, Microsoft 365 Admin, Intune, ServiceNow, PowerShell basics, TCP/IP troubleshooting

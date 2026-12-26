@@ -1,10 +1,13 @@
 import type { SourceLine } from "./lines";
+import { roleScore } from "./roles";
 import { hostOf, normalizeUrl, stripLeadingSymbols, stripInlineMarkdown, trimDecorations, uniqueBy, wordCount, type InlineLink } from "./text";
 import type { ContactInfo, ProfileNetwork, SocialProfile } from "./types";
 
 export const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 const INTERNATIONAL_PHONE_RE = /\+\d{1,3}\s+\d{1,4}(?:[\s.-]+\d{2,4}){2,4}/;
 const PHONE_RE = /(?:\+\d{1,3}[\s.-]?)?(?:\(\d{1,4}\)[\s.-]?)?\d{2,4}(?:[\s.-]?\d{2,4}){1,4}/;
+/** "614/555-0133" and "614 / 555 / 0133". */
+const SLASH_PHONE_RE = /(?<!\d)\(?\d{3}\)?\s*\/\s*\d{3}\s*[-./ ]\s*\d{4}(?!\d)/;
 const YEAR_RANGE_RE = /^(?:19|20)\d{2}\s*[-–—]\s*(?:19|20)\d{2}$/;
 const AVAILABILITY_RE = /\b(open to|available for|available from|seeking|looking for|currently exploring|actively interviewing)\b/i;
 
@@ -114,6 +117,28 @@ export function isEmployerLocationLike(input: string): boolean {
   return classifyLocation(input, true);
 }
 
+const STREET_TYPE = String.raw`(?:st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive|ln|lane|ct|court|pl|place|pkwy|parkway|hwy|highway|way|terrace|circle|cir|square|sq|trail|pike|route|rte)`;
+const STREET_ADDRESS = new RegExp(String.raw`^\d{1,6}[a-z]?\s+(?:[\p{L}\d.'-]+\s+){1,4}?${STREET_TYPE}\b\.?(?=\s*(?:$|[,#]|\p{Lu}))`, "iu");
+
+/** "44 W 3rd St" or "1200 Mill Road, Dayton, OH 45402". */
+export function isStreetAddress(text: string): boolean {
+  return STREET_ADDRESS.test(text.trim()) && text.length <= 80;
+}
+
+/** "Dayton, OH 45402" or "Dayton OH" on the line below "1200 Mill Road". */
+export function isPlaceBelowStreet(address: string, text: string): boolean {
+  return isStreetAddress(address) && !address.includes(",") && (isLocationLike(text) || isPostalAddress(text) || isCityState(text));
+}
+
+/** "Alder Foods, 44 W 3rd St, Dayton, OH" → the name and the address after it. */
+export function peelStreetAddress(text: string): { value: string; location: string } | null {
+  for (const match of text.matchAll(/[\s,(–-]+(?=\d)/g)) {
+    const address = text.slice(match.index + match[0].length).replace(/\)$/, "");
+    if (match.index > 1 && isStreetAddress(address)) return { value: text.slice(0, match.index), location: address };
+  }
+  return null;
+}
+
 function classifyLocation(input: string, disambiguateEmployer: boolean): boolean {
   const text = stripLeadingSymbols(input).replace(/\((?:remote|hybrid|on-?site)\)/i, "")
     // "Scranton, PA 18503": the ZIP code belongs to the place.
@@ -181,7 +206,7 @@ export function profileFromLabel(label: string, value: string): SocialProfile | 
 }
 
 export function findPhone(text: string): string | null {
-  const match = INTERNATIONAL_PHONE_RE.exec(text) ?? PHONE_RE.exec(text);
+  const match = INTERNATIONAL_PHONE_RE.exec(text) ?? SLASH_PHONE_RE.exec(text) ?? PHONE_RE.exec(text);
   if (!match) return null;
   const candidate = match[0].trim();
   const digits = candidate.replace(/\D/g, "");
@@ -205,6 +230,15 @@ const CHUNK_SPLIT = /\s+[|•·◦⋅∙]\s+|\s{3,}|\s+[–—]\s+|\s+\/\/\s+|\s
 function isPostalAddress(text: string): boolean {
   const match = /^(?:\d+[\p{L}\d .#'-]*,\s*)?(?:[\p{L}\d .#'-]+,\s*)?\p{L}[\p{L} .'-]+,?\s+([A-Z]{2})(\s+\d{5}(?:-\d{4})?)?$/u.exec(text);
   return !!match && US_REGIONS.has(match[1]!) && (/^\d+\s.*,/.test(text) || !!match[2]);
+}
+
+/** "Dayton OH" or "Dayton Ohio". The words alone could be a name or a title, so only for a line among contact data. */
+export function isCityState(text: string): boolean {
+  const match = /^((?:\p{Lu}[\p{L}.'-]*\s+){1,3})(\p{Lu}[\p{L} ]+)$/u.exec(text);
+  if (!match || roleScore(text)) return false;
+  const words = text.split(/\s+/);
+  return [1, 2].some(size => words.length > size && words.length - size <= 3 &&
+    (size === 1 && US_REGIONS.has(words.at(-1)!) || US_STATE_NAMES.has(words.slice(-size).join(" ").toLowerCase())));
 }
 
 /** "jo@site.dev - 555-010-2030 - Dayton, OH": a spaced hyphen separates fields when they are contact data. */
@@ -250,9 +284,13 @@ export function scanContactLines(lines: readonly SourceLine[], seed: ContactInfo
     else contact.profiles.push(profile);
   };
 
-  for (const line of lines) {
-    if (line.kind === "blank" || line.kind === "rule") continue;
-    const contactEvidence = EMAIL_RE.test(line.text) || Boolean(findPhone(line.text));
+  const content = lines.filter(line => line.kind !== "blank" && line.kind !== "rule");
+  const hasContactData = (line: SourceLine | undefined) => !!line && (EMAIL_RE.test(line.text) || findPhone(line.text) !== null);
+  for (const [position, line] of content.entries()) {
+    const contactEvidence = hasContactData(line);
+    // The name comes first, and "Dana Whitlock MD" is not a place.
+    const amongContact = content.slice(0, position).some(above => !hasContactData(above)) &&
+      (contactEvidence || hasContactData(content[position - 1]) || hasContactData(content[position + 1]));
     // Tokenization collapses tab/column whitespace; use raw text only on
     // contact-evidenced header lines, preserving commas inside City, Region.
     // PDF text extraction sometimes represents visually separated columns
@@ -265,8 +303,9 @@ export function scanContactLines(lines: readonly SourceLine[], seed: ContactInfo
         /^(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[^\s|]+$/i.test(part));
     const rawColumns = tightContact ? tightParts.join(" | ") : contactEvidence && /\S[ \t]{3,}\S/.test(line.raw)
       ? line.raw.trim().split(/[ \t]{3,}/).map(part => stripInlineMarkdown(part).text).join(" | ") : line.text;
+    // A spaced slash divides fields, except inside "614 / 555-0133".
     const contactSeparated = contactEvidence
-      ? rawColumns.replace(/\s*;\s*|\s+\/\s+|,\s*(?=(?:\+?\d|\()|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi, " | ")
+      ? rawColumns.replace(/\s*;\s*|(?<!\(?\d{3}\)?(?:\s*\/\s*\d{3})?)\s+\/\s+|\s+\/\s+(?!\s*\d)|,\s*(?=(?:\+?\d|\()|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi, " | ")
       : rawColumns;
     const chunks = (contactEvidence ? splitDashedContact(contactSeparated) : contactSeparated).split(CHUNK_SPLIT).map((chunk) => stripLeadingSymbols(chunk)).filter(Boolean);
     const rest: string[] = [];
@@ -278,7 +317,12 @@ export function scanContactLines(lines: readonly SourceLine[], seed: ContactInfo
         const label = (labeled[1] ?? "").toLowerCase();
         const value = (labeled[2] ?? "").trim();
         if (/^(e-?mail|mail)$/.test(label)) contact.email ??= EMAIL_RE.exec(value)?.[0] ?? value;
-        else if (/^(phone|tel|telephone|mobile|cell)$/.test(label)) contact.phone ??= value;
+        else if (/^(phone|tel|telephone|mobile|cell)$/.test(label)) {
+          // A second field can follow in the same column.
+          const email = EMAIL_RE.exec(value)?.[0];
+          contact.phone ??= email ? findPhone(value) ?? value : value;
+          if (email) contact.email ??= email;
+        }
         else if (/^(location|address|based in|city)$/.test(label)) contact.location ??= value;
         else if (/^(website|web|site|homepage|portfolio|blog)$/.test(label)) {
           const link = linkForChunk(value, line.links);
@@ -314,7 +358,7 @@ export function scanContactLines(lines: readonly SourceLine[], seed: ContactInfo
         continue;
       }
 
-      if (isPostalAddress(chunk)) {
+      if (isPostalAddress(chunk) || (amongContact || contactEvidence && rawChunk !== chunks[0]) && isCityState(chunk)) {
         contact.location ??= chunk;
         continue;
       }

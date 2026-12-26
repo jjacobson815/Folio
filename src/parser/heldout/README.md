@@ -33,6 +33,28 @@ NOT SCORED. Field types are in `scorecard.ts`.
 
 Scored: name, email, phone, location, job count, each job's title, employer,
 dates and content, education count and each entry's institution, degree/field and
-year, skills, licenses, languages and summary (where present), and "nothing lost"
-(every source line's words appear somewhere in the result). Job location is
-recorded but not scored.
+year, skills, licenses, languages and summary (where present), "references
+hidden" (where the résumé names referees) and "nothing lost" (every source line's
+words appear somewhere in the result). Job location is recorded but not scored.
+
+## Scoring conventions
+
+- **Lone year.** When expected `start` is a year and `end` is the same year (or
+  empty), the parser is correct with that start and either no end or that year as
+  end.
+- **Season.** "Summer 2018" is written `2018` in `expected.json`. The year with
+  or without the season is correct; a month the source did not write is wrong.
+  (The parser's internal month number for a season is ignored.)
+- **Part-time and seasonal suffixes.** A title ending "(Part-time)",
+  ", part-time", "(seasonal)" or ", seasonal" is correct with or without the
+  suffix, as long as the suffix is still somewhere in that job, such as its
+  employment type.
+- **List markers.** "1.", "2)", "a." and Word's "o" are not words, so dropping
+  them loses nothing.
+- **References.** The parser hides reference sections on purpose. A references
+  block runs from a references-like heading or closing line to the next label in
+  `headings`. Its lines do not count as lost when `omitReferenceText` omits them.
+  Where the block has names, phones or emails, "references hidden" requires that
+  none appear anywhere in the result. They are read from the résumé text: phones
+  and emails in the block, and names as the two to four capitalised words that
+  start a line. Anything also written outside the block is not counted.

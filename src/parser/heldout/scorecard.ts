@@ -1,9 +1,12 @@
 /**
  * Scores one parsed résumé against what a careful human reader would answer.
- * Pure: no I/O, no test framework, and no parser heuristics, so a parser change
- * cannot alter what it is judged by.
+ * Pure: no I/O and no test framework. The one parser heuristic it consults is
+ * which lines are omitted as references, and only inside a block the scorer has
+ * found for itself (see refereeBlock), so a parser change cannot widen what is
+ * excused.
  */
 import { toIsoDate } from "../dates";
+import { omitReferenceText } from "../references";
 import type { DateValue, Education, Resume, WorkExperience } from "../types";
 
 export interface ExpectedJob {
@@ -94,7 +97,30 @@ function same(field: string, expected: string | null | undefined, actual: string
 
 function formatDate(value: DateValue | null | undefined): string {
   if (!value) return "";
-  return value.isPresent ? "Present" : (toIsoDate(value) ?? "");
+  if (value.isPresent) return "Present";
+  // A season carries a month number inside the parser only; the owner sees "Summer 2018".
+  if (/^(?:spring|summer|fall|autumn|winter)\b/i.test(value.raw) && value.year !== null) return String(value.year);
+  return toIsoDate(value) ?? "";
+}
+
+/** A lone year may be read as a start alone or as a start and end in that year. */
+function sameDates(expected: ExpectedJob, start: string, end: string): boolean {
+  if (/^\d{4}$/.test(expected.start) && (expected.end === expected.start || expected.end === "")) {
+    return start === expected.start && (end === "" || end === expected.start);
+  }
+  return start === expected.start && end === expected.end;
+}
+
+const TITLE_SUFFIX = /\s*(?:\(\s*(?:part[- ]time|seasonal)\s*\)|,\s*(?:part[- ]time|seasonal))\s*$/i;
+
+/** A part-time or seasonal suffix may sit on the title or elsewhere in the job, but must not vanish. */
+function sameTitle(field: string, expected: string, actual: WorkExperience): Check {
+  const strict = same(field, expected, actual.role);
+  if (strict.ok) return strict;
+  const bare = (title: string) => normalize(title.replace(TITLE_SUFFIX, ""));
+  const suffix = TITLE_SUFFIX.exec(expected)?.[0] ?? TITLE_SUFFIX.exec(actual.role)?.[0];
+  const ok = !!suffix && bare(expected) === bare(actual.role) && !missingFrom([suffix], wordSet(actual)).length;
+  return check(field, ok, strict.detail);
 }
 
 function jobChecks(expected: ExpectedJob, actual: WorkExperience | undefined, label: string): Check[] {
@@ -112,9 +138,9 @@ function jobChecks(expected: ExpectedJob, actual: WorkExperience | undefined, la
   const bulletsOk = bullets >= expected.bulletCount && bullets <= expected.bulletCount + expected.descriptionLines;
 
   return [
-    same(title, expected.title, actual.role),
+    sameTitle(title, expected.title, actual),
     same(employer, expected.employer, actual.company),
-    check(dates, start === expected.start && end === expected.end, `expected ${expected.start} to ${expected.end} got ${start} to ${end}`),
+    check(dates, sameDates(expected, start, end), `expected ${expected.start} to ${expected.end} got ${start} to ${end}`),
     check(content, !lost.length && !swallowed.length && bulletsOk,
       `lost [${lost.join(" ")}] added [${swallowed.join(" ")}] bullets ${bullets}, expected ${expected.bulletCount} plus ${expected.descriptionLines} plain lines`),
   ];
@@ -165,13 +191,82 @@ function educationChecks(expected: ExpectedEducation, actual: Education | undefi
   ];
 }
 
-/** Source lines (less section labels) with a word that appears nowhere in the result. */
-function lostLines(source: string, headings: readonly string[], resume: Resume): string[] {
+const REFERENCE_HEADING = /^(?:(?:professional|personal|employment|work|character|business)\s+)?(?:ref[er]*[ae]n[cs]es?|referees)\b/i;
+
+const isLabel = (line: string, headings: readonly string[]) =>
+  headings.some((heading) => line === heading || (heading.endsWith(":") && line.startsWith(heading)));
+
+/**
+ * The scorer's own reading of where references are: from a references-like
+ * heading (or closing "References available…" line) to the next section label
+ * listed in expected.json.
+ */
+function refereeBlock(lines: readonly string[], headings: readonly string[]): { inside: string[]; outside: string[] } {
+  const inside: string[] = [];
+  const outside: string[] = [];
+  let within = false;
+  for (const line of lines) {
+    const opens = (REFERENCE_HEADING.test(line) && (line.split(/\s+/).length <= 8 || /[:|–—]/.test(line))) ||
+      (/refer/i.test(line) && headings.includes(line));
+    if (opens) within = true;
+    else if (within && isLabel(line, headings)) within = false;
+    (within ? inside : outside).push(line);
+  }
+  return { inside, outside };
+}
+
+const folded = (value: string) =>
+  ` ${(value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ")} `;
+const emails = (text: string) => (text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []).map((email) => email.toLowerCase());
+const phones = (text: string) => (text.match(/\+?\(?\d[\d ()./-]{5,}\d/g) ?? [])
+  .map((phone) => phone.replace(/\D/g, "").slice(-10)).filter((digits) => digits.length >= 7);
+
+/** "Sample Referee" from the start of a referee line; "" when the line does not start with a name. */
+function leadingName(line: string): string {
+  const text = line.replace(REFERENCE_HEADING, "").replace(/^[\s:|–—-]+/, "");
+  if (/\b(?:available|request|furnished|provided)\b/i.test(text)) return "";
+  const lead = text.split(/,|\||\(|:|\t|\s[-–—]\s|[–—]|\s{2,}|\d/)[0]!.trim().replace(/^(?:Mr|Mrs|Ms|Dr|Rev)\.?\s+/, "");
+  if (!/^(?:\p{Lu}[\p{L}'’.-]*\s+){1,3}\p{Lu}[\p{L}'’.-]*$/u.test(lead)) return "";
+  return /\b(?:phone|cell|mobile|home|work|office|e-?mail|fax|tel)\b/i.test(lead) ? "" : lead;
+}
+
+/**
+ * Referees' names, phones and emails must appear nowhere in the result. Anything
+ * the résumé also says outside the block (the owner's employer, their own phone)
+ * is not counted. Null when the résumé names no referee.
+ */
+function referencesHidden(block: { inside: string[]; outside: string[] }, resume: Resume): Check | null {
+  const inside = block.inside.join("\n");
+  const outside = block.outside.join("\n");
+  const owned = { text: folded(outside), emails: new Set(emails(outside)), phones: new Set(phones(outside)) };
+  const names = block.inside.map(leadingName).filter((name) => name && !owned.text.includes(folded(name)));
+  const mail = emails(inside).filter((email) => !owned.emails.has(email));
+  const numbers = phones(inside).filter((phone) => !owned.phones.has(phone));
+  if (!names.length && !mail.length && !numbers.length) return null;
+
+  const output = strings(resume);
+  const shown = [
+    ...names.filter((name) => output.some((value) => folded(value).includes(folded(name)))),
+    ...mail.filter((email) => output.some((value) => value.toLowerCase().includes(email))),
+    ...numbers.filter((phone) => output.some((value) => value.replace(/\D/g, "").includes(phone))),
+  ];
+  return check("references hidden", !shown.length, `referee details shown: ${JSON.stringify(shown)}`);
+}
+
+// "1.", "2)", "a." and Word's second-level "o" mark a list item; they are not words of it.
+const LIST_MARKER = /^(?:\d{1,2}[.)]|[a-z][.)]|o(?=\s+\p{Lu}))\s+/u;
+
+/**
+ * Source lines (less section labels and list markers) with a word that appears
+ * nowhere in the result. A referee line is excused only when the parser also
+ * omits it on purpose.
+ */
+function lostLines(lines: readonly string[], headings: readonly string[], resume: Resume, hidden: ReadonlySet<string>): string[] {
   const output = wordSet(resume);
-  return source.split(/\r?\n/).map((line) => line.trim()).filter((line) => {
-    if (!line || headings.includes(line)) return false;
+  return lines.filter((line) => {
+    if (!line || headings.includes(line) || hidden.has(line)) return false;
     const label = headings.find((heading) => heading.endsWith(":") && line.startsWith(heading));
-    return missingFrom([label ? line.slice(label.length) : line], output).length > 0;
+    return missingFrom([(label ? line.slice(label.length).trim() : line).replace(LIST_MARKER, "")], output).length > 0;
   });
 }
 
@@ -221,7 +316,15 @@ export function scoreResume(expected: ExpectedResume, source: string, resume: Re
     checks.push(check("summary", !absent.length, `words not in the summary: ${absent.join(" ")}`));
   }
 
-  const lost = lostLines(source, expected.headings, resume);
+  const lines = source.split(/\r?\n/).map((line) => line.trim());
+  const block = refereeBlock(lines, expected.headings);
+  const references = referencesHidden(block, resume);
+  if (references) checks.push(references);
+
+  const key = (line: string) => folded(line).trim();
+  const shownByParser = new Set(omitReferenceText(source).split(/\r?\n/).map(key));
+  const hidden = new Set(block.inside.filter((line) => !shownByParser.has(key(line))));
+  const lost = lostLines(lines, expected.headings, resume, hidden);
   checks.push(check("nothing lost", !lost.length, `lines with lost words: ${JSON.stringify(lost)}`));
 
   return { checks, right: checks.filter((c) => c.ok).length, total: checks.length, jobsFullyCorrect };

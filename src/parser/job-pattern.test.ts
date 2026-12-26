@@ -130,3 +130,41 @@ describe("readHeaderSlots", () => {
       .toEqual([{ arrangement: null, unsure: false }, { arrangement: null, unsure: false }]);
   });
 });
+
+describe("“title for employer” on one line", () => {
+  const only = (...jobs: string[]) => read(...jobs).map(([role, company]) => [role, company]);
+
+  it.each([
+    ["Bus Monitor for Sawtooth Joint School District, 2015 to now", "Bus Monitor", "Sawtooth Joint School District"],
+    ["Meter Reader for the City of Reno, 2010 - 2015", "Meter Reader", "the City of Reno"],
+    ["Choir Accompanist for Grace Lutheran Church, 2010 - 2015", "Choir Accompanist", "Grace Lutheran Church"],
+    ["Hay Baler for Dry Creek Farms, Boise, ID, 2010 - 2015", "Hay Baler", "Dry Creek Farms"],
+  ])("%s", (job, role, company) => {
+    expect(only(job)).toEqual([[role, company]]);
+    expect(unsureLines(resume(job))).toEqual([]);
+  });
+
+  it("follows the section's other jobs when the employer's name shows nothing, and says so", () => {
+    const source = resume("Prep Hand at Copper Kettle, 2018 - Present", "Hay Baler for Ridgeline, 2015 - 2018");
+    expect(parseResume(source).resume.experience.map(j => [j.role, j.company])).toEqual([["Prep Hand", "Copper Kettle"], ["Hay Baler", "Ridgeline"]]);
+    expect(unsureLines(source)).toEqual([8]);
+  });
+
+  it.each([
+    ["Director for Operations, 2015 - 2019", "Director for Operations", ""],
+    ["Nurse for Elementary School, 2015 - 2019", "Nurse for Elementary School", ""],
+    ["Habitat for Humanity, 2015 - 2019", "", "Habitat for Humanity"],
+  ])("keeps “%s” whole and reports it", (job, role, company) => {
+    expect(only(job)).toEqual([[role, company]]);
+    expect(unsureLines(resume(job))).toEqual([5]);
+  });
+
+  it("does not divide inside a title or a name that has the other part beside it", () => {
+    expect(only("Advocate for Children, County Court, 2008 - 2010")).toEqual([["Advocate for Children", "County Court"]]);
+    expect(only("Carpenter, Habitat for Humanity, 2008 - 2010")).toEqual([["Carpenter", "Habitat for Humanity"]]);
+    expect(only("Habitat for Humanity\nCarpenter\n2008 - 2010")).toEqual([["Carpenter", "Habitat for Humanity"]]);
+    expect(only("Director for Operations | Alder Group | 2008 - 2010")).toEqual([["Director for Operations", "Alder Group"]]);
+    expect(only("Coordinator for Health Services | Alder Group | 2008 - 2010")).toEqual([["Coordinator for Health Services", "Alder Group"]]);
+    expect(only("Center for Family Services, 2008 - 2010")).toEqual([["", "Center for Family Services"]]);
+  });
+});

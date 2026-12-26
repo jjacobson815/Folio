@@ -82,63 +82,71 @@ function paragraph(value: string | null | undefined, muted = false): string {
 
 function list(values: string[]): string {
   const items = values.filter(present);
-  return items.length ? `<ul>${items.map((value) => `<li dir="auto">${escapeHtml(value)}</li>`).join("")}</ul>` : "";
+  return items.length ? `<ul class="bullets">${items.map((value) => `<li dir="auto">${escapeHtml(value)}</li>`).join("")}</ul>` : "";
 }
 
 function section(title: string, contents: string, id: string): string {
+  if (!present(title)) return `<section id="${escapeHtml(id)}"><div class="section-body">${contents}</div></section>`;
   return contents ? `<section id="${escapeHtml(id)}" aria-labelledby="${escapeHtml(id)}-heading"><h2 id="${escapeHtml(id)}-heading" dir="auto">${escapeHtml(title)}</h2><div class="section-body">${contents}</div></section>` : "";
 }
 
+function entryHeading(markup: string): string {
+  return present(markup) ? `<h3 dir="auto">${markup}</h3>` : "";
+}
+
 function item(titleMarkup: string, metadata: string, details: string): string {
-  return `<article class="entry">${titleMarkup ? `<h3 dir="auto">${titleMarkup}</h3>` : ""}${paragraph(metadata, true)}${details}</article>`;
+  return `<article class="entry">${entryHeading(titleMarkup)}${paragraph(metadata, true)}${details}</article>`;
 }
 
 function experienceMarkup(entry: Resume["experience"][number], layout: ThemeDefinition["layout"]["experience"]): string {
-  const role = escapeHtml(entry.role || entry.company);
-  const company = entry.company && entry.role ? '<p dir="auto">' + link(entry.company, entry.url) + "</p>" :
-    entry.url ? '<p dir="auto">' + link(entry.company || "Company website", entry.url) + "</p>" : "";
+  const hasRole = present(entry.role);
+  const hasCompany = present(entry.company);
+  const role = entryHeading(escapeHtml(hasRole ? entry.role : entry.company));
+  const company = hasCompany && hasRole ? '<p dir="auto">' + link(entry.company, entry.url) + "</p>" :
+    entry.url ? '<p dir="auto">' + link(hasCompany ? entry.company : "Company website", entry.url) + "</p>" : "";
   const dates = formatRange(entry.period);
   const details = paragraph(entry.summary) + list(entry.highlights) + paragraph(entry.technologies.join(" · "), true);
   const metadata = joinText([entry.location, entry.employmentType]);
   // Side-by-side layouts keep their date column for a job with no dates, without an empty paragraph to read out.
   const dateColumn = dates ? '<p class="entry-date" dir="auto">' + escapeHtml(dates) + "</p>" : '<span aria-hidden="true"></span>';
   if (layout === "cards") {
-    const heading = entry.company ? link(entry.company, entry.url) : role;
-    const roleLine = entry.company && entry.role ? '<p class="role-line" dir="auto">' + escapeHtml(entry.role) + "</p>" : "";
-    return '<article class="entry exp-card"><div class="entry-heading"><h3 dir="auto">' + heading +
-      "</h3>" + (dates ? '<p class="entry-date" dir="auto">' + escapeHtml(dates) + "</p>" : "") +
-      '</div><div class="entry-content">' + roleLine + (entry.company ? "" : company) + paragraph(metadata, true) + details + "</div></article>";
+    const heading = hasCompany ? entryHeading(link(entry.company, entry.url)) : role;
+    const roleLine = hasCompany && hasRole ? '<p class="role-line" dir="auto">' + escapeHtml(entry.role) + "</p>" : "";
+    const header = heading || dates ? '<div class="entry-heading">' + heading +
+      (dates ? '<p class="entry-date" dir="auto">' + escapeHtml(dates) + "</p>" : "") + "</div>" : "";
+    return '<article class="entry exp-card">' + header + '<div class="entry-content">' + roleLine +
+      (hasCompany ? "" : company) + paragraph(metadata, true) + details + "</div></article>";
   }
   if (layout === "timeline") {
-    return '<article class="entry exp-timeline"><div class="entry-content"><h3 dir="auto">' + role +
-      "</h3>" + company + paragraph(joinText([metadata, dates]), true) + details + "</div></article>";
+    return '<article class="entry exp-timeline"><div class="entry-content">' + role +
+      company + paragraph(joinText([metadata, dates]), true) + details + "</div></article>";
   }
   if (layout === "ledger") {
-    return '<article class="entry exp-ledger"><div class="entry-heading"><div><h3 dir="auto">' + role +
-      "</h3>" + company + "</div>" + (dates ? '<p class="entry-date" dir="auto">' + escapeHtml(dates) + "</p>" : "") +
-      '</div><div class="entry-content">' + paragraph(metadata, true) + details + "</div></article>";
+    const header = role || company || dates ? '<div class="entry-heading"><div>' + role + company + "</div>" +
+      (dates ? '<p class="entry-date" dir="auto">' + escapeHtml(dates) + "</p>" : "") + "</div>" : "";
+    return '<article class="entry exp-ledger">' + header + '<div class="entry-content">' +
+      paragraph(metadata, true) + details + "</div></article>";
   }
-  if (layout === "field") {
-    return '<article class="entry exp-field">' + dateColumn + '<div class="entry-content"><h3 dir="auto">' + role + "</h3>" + company + paragraph(metadata, true) + details + "</div></article>";
-  }
-  if (layout === "cv") {
-    return '<article class="entry exp-cv">' + dateColumn + '<div class="entry-content"><h3 dir="auto">' + role + "</h3>" + company + paragraph(metadata, true) + details + "</div></article>";
-  }
-  return '<article class="entry exp-row">' + dateColumn + '<div class="entry-content"><h3 dir="auto">' + role + "</h3>" + company + paragraph(metadata, true) + details + "</div></article>";
+  const rowClass = layout === "field" ? "exp-field" : layout === "cv" ? "exp-cv" : "exp-row";
+  return '<article class="entry ' + rowClass + '">' + dateColumn + '<div class="entry-content">' +
+    role + company + paragraph(metadata, true) + details + "</div></article>";
 }
 
 function skillsMarkup(skills: Resume["skills"], layout: ThemeDefinition["layout"]["skills"]): string {
   const note = skills.some(group => group.inferred) ? paragraph("Inferred from experience and projects.", true) : "";
   if (layout === "definition") {
-    return note + "<dl>" + skills.map(group => '<dt dir="auto">' + escapeHtml(group.category) +
-      '</dt><dd dir="auto">' + escapeHtml(group.items.join(", ")) + "</dd>").join("") + "</dl>";
+    const terms = skills.map(group => present(group.category)
+      ? '<dt dir="auto">' + escapeHtml(group.category) + '</dt><dd dir="auto">' + escapeHtml(group.items.join(", ")) + "</dd>"
+      : "");
+    if (terms.every(Boolean)) return note + "<dl>" + terms.join("") + "</dl>";
+    return note + skills.map((group, i) => terms[i] ? "<dl>" + terms[i] + "</dl>" : paragraph(group.items.join(", "))).join("");
   }
   const className =
     layout === "blocks" ? "skill-block" :
     layout === "columns" ? "skill-column" :
     layout === "chips" ? "skill-chip-card" : "skill-pill";
-  return note + '<div class="skill-grid">' + skills.map(group => '<div class="' + className + '"><h3 dir="auto">' +
-    escapeHtml(group.category) + '</h3><ul class="skill-tags">' + group.items.filter(present).map(value => '<li dir="auto">' +
+  return note + '<div class="skill-grid">' + skills.map(group => '<div class="' + className + '">' +
+    entryHeading(escapeHtml(group.category)) + '<ul class="skill-tags">' + group.items.filter(present).map(value => '<li dir="auto">' +
     escapeHtml(value) + "</li>").join("") + "</ul></div>").join("") + "</div>";
 }
 
@@ -261,8 +269,9 @@ export function renderSite(resume: Resume, options: SiteRenderOptions = {}): str
     contactLinks.push(link(joinText([profile.label, profile.handle]), profile.url));
   }
 
-  const nav = sectionBlocks.length || contactLinks.length
-    ? `<nav aria-label="Portfolio sections">${sectionBlocks.map(({ id, title }) => `<a href="#${escapeHtml(id)}">${escapeHtml(title)}</a>`).join("")}${contactLinks.length ? '<a href="#contact">Contact</a>' : ""}</nav>`
+  const titledSections = sectionBlocks.filter(({ title }) => present(title));
+  const nav = titledSections.length || contactLinks.length
+    ? `<nav aria-label="Portfolio sections">${titledSections.map(({ id, title }) => `<a href="#${escapeHtml(id)}">${escapeHtml(title)}</a>`).join("")}${contactLinks.length ? '<a href="#contact">Contact</a>' : ""}</nav>`
     : "";
   const pageTitle = present(options.documentTitle) ? (filter.heading(options.documentTitle).trim() || name) : name;
   const description = metaDescription(name, basics);

@@ -37,6 +37,75 @@ function tags(html: string): string[] {
 describe.each(THEME_IDS)("export regression for %s", (theme) => {
 const renderSite = (resume: Resume, options: SiteRenderOptions = {}) => renderWebsite(resume, { ...options, theme });
 describe("offline website export", () => {
+  it("keeps untitled content without empty headings, definition terms or navigation links", () => {
+    const resume = fixture();
+    Object.assign(resume.experience[0]!, { role: "", company: " ", url: null });
+    resume.projects[0]!.name = "  ";
+    resume.skills[0]!.category = "";
+    resume.extras[0]!.title = " ";
+    const body = renderSite(resume).split("<body>")[1]!;
+    expect(body).not.toMatch(/<(h[1-3]|dt|a)\b[^>]*>\s*<\/\1>/);
+    expect(body).not.toContain('href="#extra-1"');
+    expect(body).not.toContain('aria-labelledby="extra-1-heading"');
+    for (const text of ["Resumable imports", "Safe rollbacks", "TypeScript", "Mentoring"]) {
+      expect(body).toContain(text);
+    }
+  });
+
+  it("uses the company when the role is whitespace", () => {
+    const resume = fixture();
+    resume.experience[0]!.role = "  ";
+    const work = renderSite(resume).split('id="experience"')[1]!.split("</section>")[0]!;
+    expect(work).toMatch(/<h3[^>]*>(?:<a[^>]*>)?Northline Dispatch/);
+    expect(work).not.toMatch(/<p class="role-line"[^>]*>\s*<\/p>/);
+  });
+
+  it("reserves marker space on the start side of each auto-directed bullet", () => {
+    const html = renderSite(fixture());
+    expect(html.match(/\.bullets > li\s*\{[^}]*\}/)?.[0]).toContain("margin-inline-start: 1.3rem");
+    expect(html.includes('<ul class="bullets"><li dir="auto">Idempotent writes')).toBe(true);
+  });
+
+  it("stacks statistics when zoom leaves too little width for two columns", () => {
+    const css = renderSite(fixture()).split("@media print")[0]!;
+    expect(css.match(/@media screen and \(max-width: 299px\)\s*\{\s*\.hero-stats\s*\{[^}]*\}/)?.[0])
+      .toContain("flex-direction: column");
+  });
+
+  it("separates stacked diacritics when zoom forces short names to wrap", () => {
+    const css = renderSite(fixture()).split("@media screen and (max-width: 299px)")[1];
+    expect(css?.match(/\.hero \.hero-identity h1 \{[^}]*\}/)?.[0]).toContain("line-height: 1.3");
+  });
+
+  if (theme === "classic" || theme === "craft") {
+    it("draws the primary contact focus ring in ink against the white card", () => {
+      const css = renderSite(fixture());
+      expect(css.match(/\.hero-links li:first-child a:focus-visible\s*\{[^}]*\}/)?.[0]).toContain("outline-color: var(--ink)");
+    });
+  }
+
+  if (theme === "classic" || theme === "glass") {
+    it("keeps wrapped availability text inside its background at high zoom", () => {
+      const css = renderSite(fixture());
+      expect(css.match(/\.hero \.eyebrow \{[^}]*\}/)?.[0]).toContain("border-radius: 1.25em");
+    });
+
+    it("bounds the corner radius so wrapped text stays inside pills", () => {
+      const css = renderSite(fixture()).split("@media print")[0]!;
+      expect(css.match(/\.skill-tags li \{ border-radius:([^;]+)/)?.[1]).toBe("1.25em");
+      if (theme === "glass") {
+        expect(css.match(/footer \.contact-list li a \{ border-radius:([^;]+)/)?.[1]).toBe("1.5em");
+      }
+    });
+  }
+
+  if (theme === "brutalist") {
+    it("leaves room for capitals with accents above and below adjacent name lines", () => {
+      const css = renderSite(fixture());
+      expect(css.match(/^\.hero-identity h1 \{[^}]*\}/m)?.[0]).toContain("line-height:1.2");
+    });
+  }
+
   it("renders every section in portfolio order, with safe working contact and project links", () => {
     const html = renderSite(fixture(), { privacy: { phone: true } });
     const markers = ["<h1", 'id="about"', 'id="experience"', 'id="projects"', 'id="skills"', 'id="credentials"', 'id="extra-1"', 'id="contact"'];

@@ -11,6 +11,9 @@ import { recordFirstResumeParsed } from "@/lib/folio-funnel";
 import { designFromSearch } from "@/lib/folio-design-selection";
 import { SAMPLES } from "@/lib/samples";
 import { EditorPanel } from "@/components/editor/editor-panel";
+import { ReviewLine } from "@/components/editor/review-line";
+import { focusWebsite } from "@/components/editor/see-website";
+import { useImportReview } from "@/components/editor/use-import-review";
 import { PreviewPanel } from "@/components/preview/preview-panel";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { usePortfolioStore } from "@/store/portfolio-store";
@@ -27,7 +30,11 @@ function HydratedWorkspace() {
     if (design) usePortfolioStore.getState().setTheme(design);
   }, []);
   // One parse per deferred source value; both panes receive the same immutable ParseResult.
-  const { result, parsedSource, isStale } = useResumeDocument();
+  const { result, parsedSource, isStale, pending, nameIsStale } = useResumeDocument();
+  const review = useImportReview({ result, parsedSource, isStale });
+  const typing = usePortfolioStore((state) => state.previewTyping);
+  // Someone typing their first words keeps the preview's opening screen until there is something to show.
+  const previewPending = result.isEmpty && typing ? null : pending;
   const syncDocumentName = usePortfolioStore((state) => state.syncDocumentName);
   const activeDocumentId = usePortfolioStore(state => state.activeDocumentId);
   const preference = usePortfolioStore(state => state.formatPreference);
@@ -72,6 +79,11 @@ function HydratedWorkspace() {
     onClick={event => { const snapshot = { source: parsedSource, preference, documentId: activeDocumentId }; if (matchesDocument(snapshot)) setOpenDetails({ ...snapshot, fields: detailsFields(result.resume), trigger: event.currentTarget }); }}>Edit your details</button> : null;
   const addControl = controls ? <button type="button" className="mt-4 inline-flex rounded-md border border-current px-2 py-1 text-xs font-semibold hover:underline focus-visible:outline-2 print:hidden"
     onClick={event => { const snapshot = { source: parsedSource, preference, documentId: activeDocumentId }; if (matchesDocument(snapshot)) setOpenJob({ ...snapshot, edit: null, trigger: event.currentTarget }); }}>Add a job</button> : null;
+  // On a phone the editor's own line is behind the other pane; side by side it is already on screen.
+  const reviewLine = review.visible ? (
+    <ReviewLine count={review.items.length} onOpen={review.openReport} onDismiss={() => { review.dismiss(); focusWebsite(); }}
+      className="bg-background/70 text-muted-foreground lg:hidden print:hidden" />
+  ) : null;
   const name = result.resume.basics.name;
   const meaningfulParse = !result.isEmpty && Boolean(name || result.stats.sections);
   // A preloaded built-in sample is not a visitor résumé, and stale deferred results are not new parses.
@@ -101,7 +113,7 @@ function HydratedWorkspace() {
             </div>
           </div>
         ) : null}
-        <SplitView editor={<EditorPanel result={result} parsedSource={parsedSource} isStale={isStale} jobEdits={edits} editJobControl={editControl} detailsControl={detailsControl} />} preview={<PreviewPanel result={result} isStale={isStale} editJobControl={editControl} detailsControl={detailsControl} addControl={addControl} />} />
+        <SplitView editor={<EditorPanel result={result} review={review} pending={pending} nameIsStale={nameIsStale} jobEdits={edits} editJobControl={editControl} detailsControl={detailsControl} />} preview={<PreviewPanel result={result} isStale={isStale} pending={previewPending} reviewLine={reviewLine} editJobControl={editControl} detailsControl={detailsControl} addControl={addControl} />} />
         {openDetails ? <DetailsEditor session={openDetails} onClose={() => setOpenDetails(null)} onSaved={saveUndo} /> : null}
         {openJob ? <JobEditor session={openJob} onClose={() => setOpenJob(null)} onSaved={saveUndo} /> : null}
       </div>

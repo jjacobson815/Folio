@@ -54,9 +54,9 @@ export function ThemeSwitcher() {
               </span>
             }
           >
-            <ToggleGroupItem value={id} aria-label={definition.name} className="h-8 shrink-0 gap-1.5 px-2 sm:px-2.5">
+            <ToggleGroupItem value={id} aria-label={definition.name} className="h-8 shrink-0 gap-1.5 px-2.5 max-lg:h-11 max-lg:flex-col">
               <Swatches colors={definition.swatches} />
-              <span className="hidden xl:inline">{definition.shortName}</span>
+              <span className="max-lg:text-[0.6875rem] max-lg:leading-none lg:hidden xl:inline">{definition.shortName}</span>
             </ToggleGroupItem>
           </Tooltip>
         );

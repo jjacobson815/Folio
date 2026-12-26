@@ -1,7 +1,7 @@
 "use client";
 
 import { BookOpen, ChevronDown, Eraser, FileJson, FileText, GraduationCap, Hash, LoaderCircle, Stethoscope, Upload, Wrench } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -9,7 +9,9 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SAMPLES, type SampleId } from "@/lib/samples";
 import type { FormatPreference, ParseResult, SourceFormat } from "@/parser";
 import { ACCEPTED_FILE_TYPES } from "@/store/import-action";
+import { cn } from "@/lib/utils";
 import { usePortfolioStore } from "@/store/portfolio-store";
+import type { PendingText } from "@/store/use-resume-document";
 import { DocumentMenu } from "./document-menu";
 
 export const FORMAT_LABELS: Record<SourceFormat, string> = { json: "JSON", markdown: "Markdown", text: "Plain text" };
@@ -23,7 +25,7 @@ const FORMAT_OPTIONS: ReadonlyArray<{ value: FormatPreference; label: string }> 
 
 const SAMPLE_ICONS: Record<SampleId, typeof Hash> = { markdown: Hash, json: FileJson, text: FileText, nurse: Stethoscope, trades: Wrench, academic: GraduationCap };
 
-export function EditorToolbar({ result, onImport, isImporting }: { result: ParseResult; onImport: (file: File) => void; isImporting: boolean }) {
+export function EditorToolbar({ result, pending = null, nameIsStale = false, onImport, isImporting }: { result: ParseResult; pending?: PendingText; nameIsStale?: boolean; onImport: (file: File) => void; isImporting: boolean }) {
   const formatPreference = usePortfolioStore((state) => state.formatPreference);
   const setFormatPreference = usePortfolioStore((state) => state.setFormatPreference);
   const loadSample = usePortfolioStore((state) => state.loadSample);
@@ -31,14 +33,17 @@ export function EditorToolbar({ result, onImport, isImporting }: { result: Parse
   const characters = usePortfolioStore((state) => state.source.length);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const detected = result.isEmpty ? null : result.detected;
+  // Only below the side-by-side layout; wide screens always show the row.
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  const detected = result.isEmpty || pending ? null : result.detected;
 
   return (
     <div className="shrink-0 border-b bg-background/60 print:hidden">
       <div className="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 sm:px-4">
         <h2 className="sr-only">Résumé source</h2>
         <div className="flex min-w-0 items-center gap-2">
-          <DocumentMenu />
+          <DocumentMenu nameIsStale={nameIsStale} />
           {detected ? (
             <Tooltip content={`Auto-detected with ${Math.round(detected.confidence * 100)}% confidence`}>
               <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-brand/10 px-2 text-[0.6875rem] font-medium text-foreground">
@@ -48,7 +53,7 @@ export function EditorToolbar({ result, onImport, isImporting }: { result: Parse
           ) : null}
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1 max-lg:max-w-full max-lg:flex-wrap max-lg:justify-end">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" aria-label="Example" className="h-8 gap-1 px-2 text-xs">
@@ -118,10 +123,22 @@ export function EditorToolbar({ result, onImport, isImporting }: { result: Parse
               <span>Clear</span>
             </Button>
           </Tooltip>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setMoreOpen((open) => !open)}
+            aria-expanded={moreOpen}
+            aria-controls="editor-more-options"
+            className="h-8 gap-1 px-2 text-xs lg:hidden"
+          >
+            <span>More options</span>
+            <ChevronDown aria-hidden="true" className={cn("size-3 shrink-0 opacity-60 transition-transform", moreOpen && "rotate-180")} />
+          </Button>
         </div>
       </div>
 
-      <div className="flex h-10 items-center gap-3 px-3 sm:px-4">
+      <div id="editor-more-options" className={cn("h-10 items-center gap-3 px-3 sm:px-4 lg:flex", moreOpen ? "flex" : "hidden")}>
         <ToggleGroup
           type="single"
           value={formatPreference}

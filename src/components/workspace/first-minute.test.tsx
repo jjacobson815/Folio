@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { EditorPanel } from "@/components/editor/editor-panel";
 import { EditorToolbar } from "@/components/editor/editor-toolbar";
 import { PreviewPanel } from "@/components/preview/preview-panel";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -10,6 +9,7 @@ import { DEFAULT_SAMPLE, isBuiltInSample, SAMPLES } from "@/lib/samples";
 import type { EditJobControl } from "@/components/workspace/job-editor";
 import { parseResume } from "@/parser";
 import { INITIAL_STATE, usePortfolioStore } from "@/store/portfolio-store";
+import { EditorHarness } from "./editor-test-harness";
 
 const noopEditJob: EditJobControl = () => null;
 
@@ -41,13 +41,7 @@ describe("NEON-15 first minute in the editor", () => {
     // Built-in example shows the plain banner and obvious replacement button
     const exampleResult = parseResume(DEFAULT_SAMPLE, "auto");
     const exampleHtml = renderToStaticMarkup(
-      <TooltipProvider><EditorPanel
-        result={exampleResult}
-        parsedSource={DEFAULT_SAMPLE}
-        isStale={false}
-        jobEdits={[]}
-        editJobControl={noopEditJob}
-      /></TooltipProvider>,
+      <EditorHarness source={DEFAULT_SAMPLE} result={exampleResult} editJobControl={noopEditJob} />,
     );
     expect(exampleHtml).toContain("Example résumé — replace it with your own.");
     expect(exampleHtml).toContain("Use my résumé");
@@ -57,13 +51,7 @@ describe("NEON-15 first minute in the editor", () => {
     resetStore(visitorResume);
     const visitorResult = parseResume(visitorResume, "auto");
     const visitorHtml = renderToStaticMarkup(
-      <TooltipProvider><EditorPanel
-        result={visitorResult}
-        parsedSource={visitorResume}
-        isStale={false}
-        jobEdits={[]}
-        editJobControl={noopEditJob}
-      /></TooltipProvider>,
+      <EditorHarness source={visitorResume} result={visitorResult} editJobControl={noopEditJob} />,
     );
     expect(visitorHtml).not.toContain("Example résumé — replace it with your own.");
     expect(usePortfolioStore.getState().source).toBe(visitorResume);

@@ -1,14 +1,12 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EditorPanel } from "@/components/editor/editor-panel";
 import { openStartExample, StartChoices, type StartChoicesProps } from "@/components/editor/start-choices";
 import { EmptyPortfolio } from "@/components/portfolio/empty-portfolio";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { getSample } from "@/lib/samples";
-import { parseResume } from "@/parser";
 import { importIntoEditor, INITIAL_IMPORT_STATE } from "@/store/import-action";
 import { INITIAL_STATE, usePortfolioStore } from "@/store/portfolio-store";
+import { EditorHarness } from "./editor-test-harness";
 
 const state = () => usePortfolioStore.getState();
 const initial = usePortfolioStore.getInitialState();
@@ -18,11 +16,7 @@ const textFile = (content: string, name = "resume.txt") => new File([content], n
 function renderEditor(source: string) {
   // Server rendering reads the store's initial state.
   Object.assign(initial, { source });
-  return renderToStaticMarkup(
-    <TooltipProvider>
-      <EditorPanel result={parseResume(source)} parsedSource={source} isStale={false} jobEdits={[]} editJobControl={() => null} />
-    </TooltipProvider>,
-  );
+  return renderToStaticMarkup(<EditorHarness source={source} />);
 }
 
 function buttons(node: ReactNode): ReactElement<{ onClick: () => void; disabled?: boolean }>[] {

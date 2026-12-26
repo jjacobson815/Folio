@@ -10,6 +10,7 @@ import type { EditJobControl } from "@/components/workspace/job-editor";
 import type { Diagnostic, ParseResult } from "@/parser";
 import type { ImportState } from "@/store/import-action";
 import { usePortfolioStore } from "@/store/portfolio-store";
+import type { PendingText } from "@/store/use-resume-document";
 import { FORMAT_LABELS } from "./editor-toolbar";
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -119,15 +120,17 @@ function ImportErrorBanner({ state }: { state: ImportState }) {
   );
 }
 
-export function StatusBar({ result, importState, importReview, open, onOpenChange, jobEdits, editJobControl, detailsControl }: { result: ParseResult; importState: ImportState; importReview: Diagnostic[]; open: boolean; onOpenChange: (open: boolean) => void; jobEdits: JobEdit[]; editJobControl: EditJobControl; detailsControl?: ReactNode }) {
-  const referencesNotice = result.diagnostics.find(diagnostic => diagnostic.code === "references-omitted");
-  const diagnostics = [...importReview, ...result.diagnostics.filter(diagnostic => diagnostic.code !== "references-omitted")];
+export function StatusBar({ result, pending = null, importState, importReview, open, onOpenChange, jobEdits, editJobControl, detailsControl }: { result: ParseResult; pending?: PendingText; importState: ImportState; importReview: Diagnostic[]; open: boolean; onOpenChange: (open: boolean) => void; jobEdits: JobEdit[]; editJobControl: EditJobControl; detailsControl?: ReactNode }) {
+  // While new text is being read, nothing here may describe the résumé it replaced.
+  const blank = result.isEmpty || pending !== null;
+  const referencesNotice = pending ? undefined : result.diagnostics.find(diagnostic => diagnostic.code === "references-omitted");
+  const diagnostics = pending ? [] : [...importReview, ...result.diagnostics.filter(diagnostic => diagnostic.code !== "references-omitted")];
   const focusLine = usePortfolioStore((state) => state.focusLine);
   const problems = diagnostics.filter((diagnostic) => diagnostic.level !== "info");
-  const suggestions = result.completeness.checks.filter((check) => !check.passed);
+  const suggestions = pending ? [] : result.completeness.checks.filter((check) => !check.passed);
   const hasError = problems.some((diagnostic) => diagnostic.level === "error");
   const skillCount = result.resume.skills.reduce((total, group) => total + group.items.length, 0);
-  const StatusIcon = result.isEmpty ? Info : hasError ? CircleX : problems.length ? TriangleAlert : CircleCheck;
+  const StatusIcon = blank ? Info : hasError ? CircleX : problems.length ? TriangleAlert : CircleCheck;
 
   return (
     <footer className="shrink-0 border-t bg-background/60 print:hidden">
@@ -144,19 +147,19 @@ export function StatusBar({ result, importState, importReview, open, onOpenChang
         aria-controls="parse-report"
         className="flex h-10 w-full items-center gap-2.5 px-3 text-left text-xs outline-none hover:bg-accent/50 focus-visible:bg-accent/60 sm:px-4"
       >
-        <StatusIcon aria-hidden="true" className={cn("size-3.5 shrink-0", result.isEmpty ? "text-muted-foreground" : hasError ? "text-destructive" : problems.length ? "text-warning" : "text-success")} />
+        <StatusIcon aria-hidden="true" className={cn("size-3.5 shrink-0", blank ? "text-muted-foreground" : hasError ? "text-destructive" : problems.length ? "text-warning" : "text-success")} />
         <span className="truncate font-medium">
-          {result.isEmpty ? "No résumé yet" : `Parsed as ${FORMAT_LABELS[result.format]}`}
-          {result.isEmpty ? null : <span className="font-normal text-muted-foreground"> · {result.elapsedMs.toFixed(1)} ms</span>}
+          {pending === "reading" ? "Reading your résumé…" : blank ? "No résumé yet" : `Parsed as ${FORMAT_LABELS[result.format]}`}
+          {blank ? null : <span className="hidden font-normal text-muted-foreground lg:inline"> · {result.elapsedMs.toFixed(1)} ms</span>}
         </span>
-        {!result.isEmpty ? (
+        {!blank ? (
           <span className="hidden truncate text-muted-foreground @md/editor:inline">
             {plural(result.stats.roles, "role")} · {plural(result.stats.projects, "project")} · {plural(skillCount, "skill")}
           </span>
         ) : null}
         <span className="ml-auto flex shrink-0 items-center gap-2 text-muted-foreground">
           {problems.length ? <span className="tabular-nums">{plural(problems.length, "issue")}</span> : null}
-          {result.isEmpty ? null : <StrengthRing score={result.completeness.score} />}
+          {blank ? null : <StrengthRing score={result.completeness.score} />}
           <svg viewBox="0 0 12 12" aria-hidden="true" className={cn("size-3 transition-transform duration-300", open && "rotate-180")}>
             <path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -168,10 +171,10 @@ export function StatusBar({ result, importState, importReview, open, onOpenChang
           <div className="max-h-60 space-y-4 overflow-y-auto px-3 pt-1 pb-4 text-xs scrollbar-thin sm:px-4">
             <section>
               <h3 className="mb-2 font-semibold text-muted-foreground">Parser report</h3>
-              {result.isEmpty ? (
+              {blank ? (
                 <p className="flex items-center gap-2 px-2 text-muted-foreground">
                   <Info aria-hidden="true" className="size-3.5" />
-                  Paste or import your résumé above to check its sections.
+                  {pending === "reading" ? "Reading your résumé…" : "Paste or import your résumé above to check its sections."}
                 </p>
               ) : diagnostics.length ? (
                 <ul className="space-y-1">

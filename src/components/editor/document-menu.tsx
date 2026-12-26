@@ -110,13 +110,14 @@ function CopyForm({ document, onDone }: { document: DocumentSummary; onDone: () 
 }
 
 /** Switches between saved résumés and creates, copies, renames or deletes them. Doubles as the editor's title. */
-export function DocumentMenu() {
+export function DocumentMenu({ nameIsStale = false }: { nameIsStale?: boolean }) {
   const documents = usePortfolioStore((state) => state.documents);
   const activeId = usePortfolioStore((state) => state.activeDocumentId);
   const active = documents.find((document) => document.id === activeId);
   const [dialog, setDialog] = useState<"copy" | "rename" | "delete" | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const label = active ? documentLabel(active) : "Résumé";
+  // A title the visitor chose stays; a name read from text they have just replaced doesn't.
+  const label = active && !(nameIsStale && !active.title.trim()) ? documentLabel(active) : "Résumé";
 
   // The dialogs open from menu items that have unmounted by the time they close: return focus to the trigger.
   const restoreFocus = (event: Event) => {

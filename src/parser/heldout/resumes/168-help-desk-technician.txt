@@ -1,0 +1,26 @@
+Owen Gallagher
+Dublin, OH | 614-555-0196 | owen.gallagher@example.com
+
+Summary
+CompTIA A+ certified Tier 1/2 help desk technician supporting Windows 11, Microsoft 365, and Active Directory.
+
+Experience
+Help Desk Technician at Buckeye Managed IT, Dublin, OH
+04/2023 to Present
+- Resolve 25 to 35 daily ConnectWise tickets covering password resets, VPN issues, and Outlook sync
+- Image Dell laptops with Intune and onboard new client hires in Entra ID
+- Document recurring fixes in internal IT Glue knowledge base
+
+Geek Squad Consultation Agent at Best Buy, Tuttle Crossing, OH
+2021-2023
+- Diagnosed consumer laptop hardware failures, malware infections, and Wi-Fi setup issues
+- Checked in repairs and explained turnaround times clearly to customers
+
+Education
+Columbus State Community College - Associate of Applied Science in IT Support, 2023
+
+Certifications
+CompTIA A+ (2023)
+
+Skills
+Windows 11, Active Directory, Microsoft 365, ConnectWise, Intune, TCP/IP basics

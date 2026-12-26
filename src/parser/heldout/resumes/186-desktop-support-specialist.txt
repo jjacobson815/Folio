@@ -1,0 +1,22 @@
+Caleb Osei
+Akron, OH | 330-555-0165 | caleb.osei@example.com
+
+Summary
+Hands-on desktop support technician managing Windows/Mac fleet rollouts, conference room AV, and network printers.
+
+Experience
+Desktop Support Specialist for Summit County Public Library [08/2022 to Present]
+- Maintain 320 public patron PCs, staff laptops, and receipt printers across 14 branch locations
+- Deploy Windows updates via SCCM and troubleshoot Meraki Wi-Fi access points
+
+IT Support Intern for University of Akron Help Desk [2021-2022]
+- Assisted students with Duo MFA resets, campus Wi-Fi, and classroom projector cables
+
+Education
+University of Akron - B.S. in Computer Information Systems, 2022
+
+Volunteer Work
+Akron Digital Literacy Clinic - Weekend Laptop Refurbisher (2023-Present)
+
+Skills
+SCCM, Windows 11, macOS, Meraki Wi-Fi, Active Directory, ServiceNow

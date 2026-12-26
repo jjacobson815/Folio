@@ -63,6 +63,8 @@ function explicitName(text: string, isHeading: boolean): string | null {
   return null;
 }
 
+const DOCUMENT_BANNER = /^(?:(?:my\s+)?(?:r[ée]sum[ée]|cv|curriculum vitae)|page \d+(?: of \d+)?)$/i;
+
 interface Identity {
   name: string;
   headline: string;
@@ -95,7 +97,7 @@ function resolveIdentity(scan: ContactScan, headerLines: ReadonlySet<SourceLine>
       headline = joined;
       continue;
     }
-    for (const chunk of rest) if (chunk.length >= 25 || isProse(chunk)) prose.push(chunk);
+    for (const chunk of rest) if (!DOCUMENT_BANNER.test(chunk)) prose.push(chunk);
   }
 
   if (name && name === name.toUpperCase()) name = titleCase(name);
@@ -252,7 +254,8 @@ export function parseStructuredText(source: string): StructuredParse {
   }
 
   const summarySections = byKind("summary");
-  const summary = summarySections.length ? summarySections.flatMap(interpretSummary) : identity.prose;
+  // Prose above the first heading comes first, also when a Summary section follows.
+  const summary = [...identity.prose, ...summarySections.flatMap(interpretSummary)];
 
   const experience = byKind("experience").flatMap((section) =>
     interpretEntrySection(section, "experience").map((entry) => {
@@ -269,6 +272,14 @@ export function parseStructuredText(source: string): StructuredParse {
           level: "info",
           code: "experience-undated",
           message: `No dates found for ${describeEntry(parsed.role, parsed.company)}.`,
+          line: entry.line,
+        });
+      }
+      if (entry.titleEmployerUnsure) {
+        diagnostics.push({
+          level: "info",
+          code: "job-title-employer-unsure",
+          message: `Title and employer were a close call for ${describeEntry(parsed.role, parsed.company)}.`,
           line: entry.line,
         });
       }

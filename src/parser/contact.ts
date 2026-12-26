@@ -63,6 +63,12 @@ const US_REGIONS = new Set(
   "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC AB BC MB NB NL NS NT NU ON PE QC SK YT".split(" "),
 );
 export const US_STATE_NAMES = new Set(["alabama","alaska","arizona","arkansas","california","colorado","connecticut","delaware","florida","georgia","hawaii","idaho","illinois","indiana","iowa","kansas","kentucky","louisiana","maine","maryland","massachusetts","michigan","minnesota","mississippi","missouri","montana","nebraska","nevada","new hampshire","new jersey","new mexico","new york","north carolina","north dakota","ohio","oklahoma","oregon","pennsylvania","rhode island","south carolina","south dakota","tennessee","texas","utah","vermont","virginia","washington","west virginia","wisconsin","wyoming"]);
+/** "OH", "OH 45402", "Ohio" or "Canada": the part of a written place that proves it is one. */
+export function isRegionName(input: string): boolean {
+  const text = input.trim().replace(/\s+\d{5}(?:-\d{4})?$/, "");
+  return US_REGIONS.has(text) || US_STATE_NAMES.has(text.toLowerCase()) || COUNTRIES.has(text.toLowerCase());
+}
+
 // When distinguishing employer names from locations, an explicit organization
 // ending is evidence against a location, even if the first component is a city.
 const ORGANIZATION_SUFFIX = /\b(?:inc(?:orporated)?|llc|l\.l\.c|ltd|limited|corp(?:oration)?|co|company|gmbh|ag|plc|pty|llp|lp|holdings?|partners|services|systems|solutions|group|enterprises|logistics)\.?$/i;
@@ -109,7 +115,9 @@ export function isEmployerLocationLike(input: string): boolean {
 }
 
 function classifyLocation(input: string, disambiguateEmployer: boolean): boolean {
-  const text = stripLeadingSymbols(input).replace(/\((?:remote|hybrid|on-?site)\)/i, "").trim();
+  const text = stripLeadingSymbols(input).replace(/\((?:remote|hybrid|on-?site)\)/i, "")
+    // "Scranton, PA 18503": the ZIP code belongs to the place.
+    .replace(/^(.*,\s*[A-Z]{2})\s+\d{5}(?:-\d{4})?$/, "$1").trim();
   if (!text || text.length > 64 || /\d{3,}|@|https?:/i.test(text) || ROLE_HINT.test(text)) return false;
   if (/^(?:fully\s+)?(?:remote|hybrid|on-?site|worldwide|anywhere|distributed)\b/i.test(text) && wordCount(text) <= 5) return true;
   const lower = text.toLowerCase().replace(/\s*\/\s*remote$/i, "");
@@ -193,6 +201,21 @@ export interface ContactScan {
 
 const CHUNK_SPLIT = /\s+[|•·◦⋅∙]\s+|\s{3,}|\s+[–—]\s+|\s+\/\/\s+|\s*\|\s*/;
 
+/** "12 Elm St, Dayton, OH 45402" or "Dayton OH 45402", which only a contact line writes this way. */
+function isPostalAddress(text: string): boolean {
+  const match = /^(?:\d+[\p{L}\d .#'-]*,\s*)?(?:[\p{L}\d .#'-]+,\s*)?\p{L}[\p{L} .'-]+,?\s+([A-Z]{2})(\s+\d{5}(?:-\d{4})?)?$/u.exec(text);
+  return !!match && US_REGIONS.has(match[1]!) && (/^\d+\s.*,/.test(text) || !!match[2]);
+}
+
+/** "jo@site.dev - 555-010-2030 - Dayton, OH": a spaced hyphen separates fields when they are contact data. */
+function splitDashedContact(text: string): string {
+  const parts = text.split(/\s+-{1,2}\s+/);
+  if (parts.length < 2) return text;
+  const isContact = (part: string) => EMAIL_RE.exec(part)?.[0] === part || findPhone(part) === part || LABELED_RE.test(part) ||
+    isLocationLike(part) || isPostalAddress(part) || /^(?:https?:\/\/|www\.)\S+$|^[\w-]+(?:\.[\w-]+)+(?:\/\S*)?$/i.test(part);
+  return parts.filter(isContact).length >= 2 ? parts.join(" | ") : text;
+}
+
 function linkForChunk(chunk: string, links: readonly InlineLink[]): InlineLink | null {
   const lower = chunk.toLowerCase();
   return (
@@ -245,7 +268,7 @@ export function scanContactLines(lines: readonly SourceLine[], seed: ContactInfo
     const contactSeparated = contactEvidence
       ? rawColumns.replace(/\s*;\s*|\s+\/\s+|,\s*(?=(?:\+?\d|\()|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi, " | ")
       : rawColumns;
-    const chunks = contactSeparated.split(CHUNK_SPLIT).map((chunk) => stripLeadingSymbols(chunk)).filter(Boolean);
+    const chunks = (contactEvidence ? splitDashedContact(contactSeparated) : contactSeparated).split(CHUNK_SPLIT).map((chunk) => stripLeadingSymbols(chunk)).filter(Boolean);
     const rest: string[] = [];
 
     for (const rawChunk of chunks) {
@@ -288,6 +311,11 @@ export function scanContactLines(lines: readonly SourceLine[], seed: ContactInfo
       const link = linkForChunk(chunk, line.links);
       if (link) {
         addUrl(link.url);
+        continue;
+      }
+
+      if (isPostalAddress(chunk)) {
+        contact.location ??= chunk;
         continue;
       }
 

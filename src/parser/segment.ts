@@ -1,9 +1,11 @@
 import { findDateRange, hasDateRange, hasAnyDate } from "./dates";
 import { isContentLine, isShortCredentialCode, isKnownShortCredentialCode, isDecoratedCredentialCode, syntheticLine, type SourceLine } from "./lines";
 import { classifySectionTitle, ENTRY_SECTIONS, isBilingualSectionTitle, isPublicationSectionTitle, isShortCustomSectionTitle, isPortfolioExtraSectionTitle, type SectionKind, type SectionMatch } from "./sections";
+import { inferHeading, isLicenseTitle } from "./headings";
+import { headsEntry, recoverPreamble } from "./preamble";
 import { smartCase, wordCount } from "./text";
 import { roleScore } from "./roles";
-import { isEmployerLocationLike } from "./contact";
+import { isEmployerLocationLike, isLocationLike } from "./contact";
 
 export interface RawSection {
   kind: SectionKind;
@@ -43,6 +45,17 @@ function opensSection(line: SourceLine, match: SectionMatch, current: RawSection
   return true;
 }
 
+/** Whether another dated entry comes before the next known heading or labelled line. */
+function entryFollows(lines: readonly SourceLine[], index: number): boolean {
+  for (let i = index + 1; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (!isContentLine(line)) continue;
+    if (line.kind !== "bullet" && classifySectionTitle(INLINE_SECTION_RE.exec(line.text)?.[1] ?? line.text)?.strength === "strong") return false;
+    if (hasDateRange(line.text)) return true;
+  }
+  return false;
+}
+
 /**
  * Splits the token stream into a header zone (name, headline, contact) and typed sections.
  * Handles Markdown heading hierarchies, ALL-CAPS / underlined / "Title:" headings and inline
@@ -62,6 +75,20 @@ export function segment(lines: readonly SourceLine[]): Outline {
   const push = (line: SourceLine) => {
     if (current) current.lines.push(line);
     else header.push(line);
+  };
+
+  let anySkills: boolean | null = null;
+  const skillsKnown = () => anySkills ??= lines.some(line => line.kind !== "bullet" && line.text.length <= 60 &&
+    classifySectionTitle(INLINE_SECTION_RE.exec(line.text)?.[1] ?? line.text)?.kind === "skills");
+  /** The kind of an unlisted heading, judged by its shape and by what follows it. */
+  const unlistedHeading = (index: number, before: SourceLine | null, separated: boolean): SectionKind | null => {
+    const identity = header.filter(isContentLine);
+    // The first line is the name, whatever it looks like.
+    if (!identity.length && !current) return null;
+    return inferHeading(lines, index, {
+      active: (current as RawSection | null)?.kind ?? null, separated, previous: before, skillsKnown,
+      headlineSeen: identity.slice(1).some(l => l.kind !== "bullet" && !/@|\d{3}/.test(l.text) && !isLocationLike(l.text)),
+    });
   };
 
   let previous: SourceLine | null = null;
@@ -91,6 +118,7 @@ export function segment(lines: readonly SourceLine[]): Outline {
       if ((pageLabel && (/^page\s+\d+\s+of\s+\d+$/i.test(line.text) || repeatedIdentity && repeatedEmail)) ||
           (repeatedIdentity && /\b(?:resume|résumé|cv)\s*\(continued\)\s*$/i.test(line.text))) continue;
     }
+    const before = previous;
     const separated = previous === null || !isContentLine(previous);
     previous = line;
 
@@ -103,6 +131,11 @@ export function segment(lines: readonly SourceLine[]): Outline {
       const match = classifySectionTitle(line.text, { allowKeywords: !deeper });
       if (match && !deeper && !(active && match.kind === active.kind && match.strength === "weak")) {
         open(match.kind, line.text, line, line.level);
+        continue;
+      }
+      const unlisted = !match && !deeper ? unlistedHeading(index, before, separated) : null;
+      if (unlisted) {
+        open(unlisted, line.text, line, line.level);
         continue;
       }
       // Unknown heading at the same (or shallower) level as the active section starts a custom section.
@@ -140,7 +173,7 @@ export function segment(lines: readonly SourceLine[]): Outline {
         open("languages", line.text, line, null);
         continue;
       }
-      const headingLike = line.style !== null || (wordCount(line.text) <= 4 && !/[.,;]$/.test(line.text));
+      const headingLike = line.style !== null || (wordCount(line.text) <= 6 && !/[.,;]$/.test(line.text));
       if (headingLike) {
         const exact = classifySectionTitle(line.text);
         const keyword = !exact && line.style !== null ? classifySectionTitle(line.text, { allowKeywords: true }) : null;
@@ -148,14 +181,7 @@ export function segment(lines: readonly SourceLine[]): Outline {
         const wholeHeading = /^(?:(?:clinical|driving|teaching|military & civilian|relevant industry|professional|related|additional|technical|selected)\s+experience|(?:education|training)\s+(?:&|and)\s+(?:education|training|qualifications|licensure|licenses|certifications))$/i.test(headingText);
         const guarded = keyword && wholeHeading && (keyword.kind === "experience" || keyword.kind === "education") &&
           datedEntryFollows(keyword.kind) && active?.kind !== keyword.kind ? keyword : null;
-        // This observed transposition is unambiguous only with actual
-        // nearby work/date evidence; do not fuzzy-match arbitrary headings.
-        const mistypedWork: SectionMatch | null = !exact && !guarded &&
-          /^wrok history$/i.test(headingText) && active?.kind !== "experience" &&
-          datedEntryFollows("experience") && lines.slice(index + 1, index + 5)
-            .some(candidate => candidate.kind === "text" && candidate.text.split(/[|,]/).some(part => roleScore(part.trim()) > 0))
-          ? { kind: "experience", strength: "strong" } : null;
-        const match = exact ?? guarded ?? mistypedWork;
+        const match = exact ?? guarded;
         const acceptable = match && (line.style !== null || match.strength === "strong");
         // Two compact transitions have independent evidence: a degree
         // and a school immediately after work bullets; or a dated school
@@ -181,6 +207,11 @@ export function segment(lines: readonly SourceLine[]): Outline {
           !!nextSkill && (nextSkill.kind === "bullet" || /[,;|•·]/.test(nextSkill.text));
         if (match && acceptable && (opensSection(line, match, active, separated) || afterWorkEducation || afterEducationSkills)) {
           open(match.kind, line.text, line, null);
+          continue;
+        }
+        const unlisted = !acceptable && !isPortfolioExtraSectionTitle(line.text) ? unlistedHeading(index, before, separated) : null;
+        if (unlisted) {
+          open(unlisted, line.text, line, null);
           continue;
         }
         // The entry parser should never see a structurally separate custom
@@ -223,7 +254,9 @@ export function segment(lines: readonly SourceLine[]): Outline {
       // Inline one-liner: "Skills: TypeScript, React" or "Summary: Product-minded engineer…"
       const inline = INLINE_SECTION_RE.exec(line.text);
       if (inline && line.kind === "text" && !line.links.some((link) => (inline[1] ?? "").includes(link.label))) {
-        const match = classifySectionTitle(inline[1] ?? "");
+        const label = inline[1] ?? "";
+        const match = classifySectionTitle(label) ??
+          (active && ENTRY_SECTIONS.has(active.kind) && isLicenseTitle(label) ? { kind: "certifications" as const, strength: "weak" as const } : null);
         // Inside entries, "Stack: …" / "Achievements: …" are entry labels; only a blank-line-separated, strong,
         // non-skills alias ("Education: …") breaks out. Inside Skills, weak labels ("Languages:", "Tools:") stay put.
         const blocked =
@@ -231,7 +264,12 @@ export function segment(lines: readonly SourceLine[]): Outline {
           (active.kind === match?.kind ||
             (ENTRY_SECTIONS.has(active.kind) && !(match?.strength === "strong" && ((separated && match.kind !== "skills") || (active.kind === "education" && match.kind === "certifications")))) ||
             (active.kind === "skills" && match?.strength !== "strong"));
-        const allowed = match && !blocked && (match.strength === "strong" || active === null || active.kind !== "summary");
+        // A separate "Skills: …" or "Licenses: …" line after the last entry is a section of its own. Above
+        // another entry, or directly under a job, it describes that job.
+        const ownSection = !!match && active !== null && ENTRY_SECTIONS.has(active.kind) &&
+          (match.kind === "skills" && match.strength === "strong" || match.kind === "certifications" && isLicenseTitle(label)) &&
+          (separated || active.kind === "education") && !entryFollows(lines, index);
+        const allowed = match && (ownSection || !blocked) && (ownSection || match.strength === "strong" || active === null || active.kind !== "summary");
         if (match && allowed) {
           const section = open(match.kind, inline[1] ?? "", line, null);
           section.lines.push(syntheticLine(line, inline[2] ?? ""));
@@ -246,10 +284,18 @@ export function segment(lines: readonly SourceLine[]): Outline {
   // Compact resumes sometimes omit work/education labels before a "Skills:" line.
   // Recover only the trailing, explicitly dated comma-delimited entries, never the identity/contact header.
   if (sections[0]?.kind === "skills" && !sections.some(s => s.kind === "experience" || s.kind === "education")) {
+    const whole = [...header];
     const compact = recoverCompactEntries(header);
+    // Entries in another layout above the compact ones have to be read together with them.
+    const partial = header.some((_, i) => i > 0 && headsEntry(header, i)) || header.at(-1)?.kind === "bullet";
+    if (compact.length && partial) {
+      const all = recoverPreamble(whole);
+      if (all.length) return { header: whole, sections: [...all, ...sections], inferred: true };
+    }
     if (compact.length) return { header, sections: [...compact, ...sections], inferred: true };
   }
   if (sections.length === 0) return inferSections(header);
+  sections.unshift(...recoverPreamble(header));
   return { header, sections, inferred: false };
 }
 

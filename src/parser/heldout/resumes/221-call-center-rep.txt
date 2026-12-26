@@ -1,0 +1,24 @@
+Tariq Haddad
+tariq.haddad@example.com | 419-555-0172 | Sylvania, OH
+
+Summary
+Bilingual call center representative known for first-call resolution and calm de-escalation.
+
+Experience
+Customer Service Representative for Great Lakes Energy[March 2022 - Present]
+- Handle 55+ inbound billing and outage calls daily with a 94% customer sat-
+isfaction score
+- Set up payment plans, verify meter readings, and document account notes in Salesforce
+Technical Call Center Agent for Buckeye Broadband[June 2019 - February 2022]
+- Walked residential subscribers through modem reboots and Wi-Fi router resets
+- Dispatched field technicians when line signal levels failed diag-
+nostics
+
+Volunteer Work
+Toledo Food Bank - Weekend packing volunteer, 2023 - Present
+
+Languages
+English, Arabic (native)
+
+Skills
+Salesforce Service Cloud, Zendesk, 65 WPM typing, de-escalation

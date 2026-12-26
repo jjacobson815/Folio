@@ -1,0 +1,17 @@
+Priya Subramanian | Skills
+priya.subramanian@example.com | TypeScript, React, Next.js, Node.js
+614-555-0197 | Upper Arlington, OH | PostgreSQL, Playwright, Git
+
+Summary | Education
+Full-stack junior web developer building accessible React and Node.js tools for small teams. | The Ohio State University, B.S. in Computer Science, 2024
+
+Experience
+Cedar & Pine Digital (Columbus, OH)
+Junior Web Developer — June 2024 - Present
+- Build responsive React components and REST API endpoints in TypeScript for client booking
+  portals serving 12,000 monthly users
+Priya Subramanian - Page 1 of 2
+- Write Playwright end-to-end tests and fix WCAG keyboard-focus bugs before releases
+Ohio State University IT (Columbus, OH)
+Student Web Assistant — September 2022 - May 2024
+- Updated departmental Drupal pages and migrated 40 legacy PDF forms to accessible web forms

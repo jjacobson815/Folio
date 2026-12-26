@@ -5,6 +5,7 @@ import { isGuidesEnabled } from "@/lib/folio-guides";
 import { isHowItWorksEnabled } from "@/lib/folio-how-it-works";
 import { DesignGallery } from "./design-gallery";
 import { FILE_TO_LINK_ID, FileToLink } from "./file-to-link";
+import { TwoPages } from "./two-pages";
 import { PurchaseRecoveryHelp } from "@/components/workspace/folio-purchase-help";
 import { Button } from "@/components/ui/button";
 import { MAIN_CONTENT_ID, SkipLink } from "@/components/ui/skip-link";
@@ -47,7 +48,7 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">One file. One-time purchase.</p>
             <h1 id="hero-title" className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl">{SALES_TITLE}</h1>
             <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">Start with your résumé. See your portfolio for free, then download one HTML file for $19 once. Open it on your device or host it wherever you choose.</p>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">$19 buys one website file. Putting it online is a separate step you do with a web host. <a href={`#${FILE_TO_LINK_ID}`} className="font-medium text-foreground underline decoration-border underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">We show you how.</a></p>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">$19 once buys your website as a file you keep, and every page you make for yourself after that. Putting a page online is a separate step you do with a web host. <a href={`#${FILE_TO_LINK_ID}`} className="font-medium text-foreground underline decoration-border underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">We show you how.</a></p>
             <div className="mt-7 flex flex-wrap items-center gap-4"><DemoLink href={demoHref} /><a className="text-sm font-medium underline decoration-border underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring" href="#example">See the example</a>{productHost && isHowItWorksEnabled() ? <Link href="/how-it-works" prefetch={false} className="text-sm font-medium underline decoration-border underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">How it works</Link> : null}</div>
           </section>
           <section id="example" className="border-t py-12" aria-labelledby="example-title">
@@ -73,6 +74,7 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
             <ul className="mt-6 grid gap-4 sm:grid-cols-3">{features.map(([title, detail]) => <li key={title} className="rounded-xl border bg-card p-5"><h3 className="font-semibold">{title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{detail}</p></li>)}</ul>
           </section>
           <FileToLink productHost={productHost} />
+          <TwoPages />
           <section className="border-t py-12" aria-labelledby="price-title">
             <div className="rounded-2xl border bg-card p-6 sm:p-9">
               <h2 id="price-title" className="text-2xl font-semibold tracking-tight">One purchase. Your website file.</h2>

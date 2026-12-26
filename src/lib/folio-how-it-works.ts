@@ -29,7 +29,7 @@ export const HOW_IT_WORKS_CONTENT = {
   steps: [
     { id: "add", title: "Add your résumé", text: "Paste the text, or import a Word or PDF file." },
     { id: "design", title: "Pick a look", text: "See your website right away in six designs." },
-    { id: "download", title: "Download it", text: "$19 once. You get one file that is yours to keep." },
+    { id: "download", title: "Download it", text: "$19 once. One purchase covers every page you make for yourself." },
     { id: "online", title: "Share it", text: "Put the file on a free web host and send the link." },
   ] satisfies readonly HowItWorksStep[],
   free: ["Try it with your own résumé", "See all six designs", "Edit as much as you like", "Compare it with a job ad"],

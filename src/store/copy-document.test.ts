@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FOLIO_EVENTS, recordFolioEvent } from "@/lib/folio-funnel";
 import { createDocumentRecord, createMemoryRepository, sanitizeRecord, type DocumentRecord } from "@/storage";
 import { createRemoteRepository } from "@/storage/remote";
 import { MemoryStorage } from "@/test/memory-storage";
@@ -6,16 +7,20 @@ import { usePortfolioStore } from "./portfolio-store";
 import {
   bootWorkspace,
   copyDocument,
+  createDocument,
   deleteDocument,
   disposeWorkspace,
   flushWorkspace,
   switchDocument,
 } from "./workspace";
 
+vi.mock("@/lib/folio-funnel", async (original) => ({ ...(await original<object>()), recordFolioEvent: vi.fn() }));
+
 const state = () => usePortfolioStore.getState();
 
 afterEach(async () => {
   await disposeWorkspace();
+  vi.mocked(recordFolioEvent).mockClear();
 });
 
 async function bootWith(records: DocumentRecord[], activeId?: string) {
@@ -38,6 +43,29 @@ async function bootWith(records: DocumentRecord[], activeId?: string) {
 }
 
 describe("copying a résumé", () => {
+  it("counts each copy made once, with nothing about it", async () => {
+    const original = createDocumentRecord({ source: "# Maya Okafor", name: "Maya Okafor" }, 1_000);
+    await bootWith([original], original.id);
+    await createDocument(); // A new, empty résumé is not a copy.
+    await switchDocument(original.id);
+    expect(recordFolioEvent).not.toHaveBeenCalled();
+
+    const pressed = copyDocument({ title: "Maya Okafor, Acme", jobAdText: "Acme is hiring" });
+    void copyDocument({ title: "Maya Okafor, Acme", jobAdText: "Acme is hiring" }); // A second press.
+    await pressed;
+    expect(vi.mocked(recordFolioEvent).mock.calls).toEqual([[FOLIO_EVENTS.copyMade]]);
+    await copyDocument({ title: "Maya Okafor, Beta" });
+    expect(recordFolioEvent).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not count a copy that could not be saved", async () => {
+    const original = createDocumentRecord({ source: "# Maya Okafor" }, 1_000);
+    const repository = await bootWith([original], original.id);
+    repository.put = async () => { throw new Error("full"); };
+    expect(await copyDocument({ title: "Maya Okafor, Acme" })).toBeNull();
+    expect(recordFolioEvent).not.toHaveBeenCalled();
+  });
+
   it("keeps the design of an older original when the copy's design changes", async () => {
     // Saved before designs were kept per résumé: no `theme` of its own.
     const original: DocumentRecord = {

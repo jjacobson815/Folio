@@ -4,6 +4,8 @@ import { ArrowUpRight, Copy, FileSearch, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { FOLIO_EVENTS, recordFolioEvent } from "@/lib/folio-funnel";
+import { createComparisonRuns } from "@/match/comparison-runs";
 import { findTargetLineForRequirement, suggestCopyTitle } from "@/match/jump-target";
 import { loadComparisonEngine, type ComparisonEngine } from "@/match/lazy-compare";
 import type { MatchStatus, RequirementCategory } from "@/match/types";
@@ -117,6 +119,9 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
     if (!compare || !adText.trim()) return null;
     return compare(result.resume, adText, { sourceText: source });
   }, [compare, result.resume, adText, source]);
+
+  const [runs] = useState(() => createComparisonRuns(() => recordFolioEvent(FOLIO_EVENTS.comparisonRun)));
+  useEffect(() => { runs.observe({ open, hasResults: report !== null }); }, [runs, open, report]);
 
   const visibleItems = useMemo(() => {
     if (!report) return [];
@@ -254,6 +259,10 @@ export function JobAdMatchPanel({ result }: { result: ParseResult }) {
                 onChange={(event) => {
                   setAdText(event.target.value);
                   setCopyStatus(null);
+                }}
+                onPaste={(event) => {
+                  const { selectionStart, selectionEnd, value } = event.currentTarget;
+                  if (selectionStart === 0 && selectionEnd === value.length) runs.adReplaced();
                 }}
                 placeholder="Paste the whole job ad here…"
                 className="min-h-28 w-full resize-y rounded-md border bg-background px-3 py-2 text-sm leading-relaxed focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"

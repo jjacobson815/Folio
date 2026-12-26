@@ -1,4 +1,5 @@
 import { DEFAULT_SAMPLE } from "@/lib/samples";
+import { FOLIO_EVENTS, recordFolioEvent } from "@/lib/folio-funnel";
 import type { ThemeId } from "@/lib/themes";
 import {
   createDocumentRecord,
@@ -519,7 +520,11 @@ function saveCopy(options: CopyDocumentOptions): Promise<string | null> {
     // Someone who has opened another résumé in the meantime stays there; the copy waits in the list.
     if (token !== switchToken || usePortfolioStore.getState().activeDocumentId !== originalId) usePortfolioStore.setState({ documents: listed });
     else activate(current, record, listed);
-  }).then(() => createdId);
+  }).then(() => {
+    // Every way of copying a résumé ends here, so this is the one place that counts them.
+    if (createdId) recordFolioEvent(FOLIO_EVENTS.copyMade);
+    return createdId;
+  });
 }
 
 /** Removes any job ad text saved on this device with the currently open résumé copy. */

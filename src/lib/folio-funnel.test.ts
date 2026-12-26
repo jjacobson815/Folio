@@ -41,6 +41,24 @@ describe("Folio funnel", () => {
       [FOLIO_EVENTS.fileDownloaded, { design: "minimal" }],
     ]);
   });
+  it("records copies and comparisons as bare names, like the first parse, whatever is passed along", async () => {
+    const { recordFolioEvent, recordFirstResumeParsed, FOLIO_EVENTS } = await import("./folio-funnel");
+    const privateText = "FAKE_PRIVATE_NAME, FAKE_EMPLOYER";
+    recordFirstResumeParsed();
+    for (const extra of [undefined, "glass", privateText, { title: privateText, design: "glass" }]) {
+      recordFolioEvent(FOLIO_EVENTS.copyMade, extra);
+      recordFolioEvent(FOLIO_EVENTS.comparisonRun, extra);
+    }
+    const [firstParse, ...calls] = mockedTrack.mock.calls;
+    expect(firstParse).toEqual(["folio_first_resume_parsed"]);
+    expect(calls).toHaveLength(8);
+    for (const call of calls) expect([["folio_copy_made"], ["folio_comparison_run"]]).toContainEqual(call);
+    mockedTrack.mockClear();
+    browser("folio.example", "/");
+    recordFolioEvent(FOLIO_EVENTS.copyMade);
+    recordFolioEvent(FOLIO_EVENTS.comparisonRun);
+    expect(mockedTrack).not.toHaveBeenCalled();
+  });
   it("first parse fires once per tab visit, including module reload", async () => {
     const values = browser();
     let funnel = await import("./folio-funnel");

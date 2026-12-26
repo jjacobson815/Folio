@@ -49,7 +49,7 @@ export const HOW_IT_WORKS_CONTENT = {
       question: "What happens after I pay?",
       steps: [
         "Payhip, our checkout, gives you a license key and a receipt.",
-        "In the editor, choose Export, then Download website.",
+        "In the editor, press Download website under the preview.",
         "Enter your key and save your file.",
       ],
     },

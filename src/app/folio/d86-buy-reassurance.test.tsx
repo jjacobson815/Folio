@@ -29,6 +29,6 @@ describe("buyer's refund and import reassurance", () => {
   it("keeps the export Buy link's name and tracking separate from the reassurance", () => {
     const source = readFileSync(new URL("../../components/workspace/export-menu.tsx", import.meta.url), "utf8");
     expect(source).toContain('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5');
-    expect(source).toMatch(/href=\{CHECKOUT_HREF\}[\s\S]*?recordFolioEvent\(FOLIO_EVENTS\.buyPressed\)[^>]*>Buy the website download<\/a> <span className="whitespace-nowrap">\(\$19 once, 14-day refund\)<\/span>/);
+    expect(source).toMatch(/href=\{CHECKOUT_HREF\}[\s\S]*?recordFolioEvent\(FOLIO_EVENTS\.buyPressed\)[^>]*>Buy the website download<\/a> <span className="whitespace-nowrap">14-day refund<\/span>/);
   });
 });

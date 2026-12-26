@@ -212,6 +212,18 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
     }
   }
 
+  // The same number inside a link or a longer digit run, with or without a country code or trunk 0:
+  // wa.me/15550148291 for (555) 014-8291, wa.me/447700900123 for 07700 900123.
+  const phoneTail = !privacy.phone && digits.length >= 7 ? digits.slice(-Math.min(digits.length, 9)) : "";
+  const holdsPhone = (value: string) => {
+    if (!phoneTail) return false;
+    let decoded = value;
+    try { decoded = decodeURIComponent(value); } catch { /* keep the written form */ }
+    return decoded.replace(/\D/g, "").includes(phoneTail) || value.replace(/\D/g, "").includes(phoneTail);
+  };
+  const LINK_IN_TEXT = /(?:\bhttps?:\/\/|\bwww\.)[^\s<>"']+|\b[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+\/[^\s<>"']+/giu;
+  const DIGIT_RUN = /\+?\d(?:[\s()./-]*\d){6,}/g;
+
   function removeSensitive(original: string): string {
     const visible = original.replace(INVISIBLE, "");
     const shown = removeVisible(visible);
@@ -226,6 +238,8 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
     if (!privacy.phone) result = result.replace(/\btel:[^\s<>"']+/gi, "");
     // Known values go first so that a recognized number is removed whole.
     for (const pattern of patterns) result = result.replace(pattern, lineBreaks);
+    if (phoneTail) result = result.replace(LINK_IN_TEXT, link => holdsPhone(link) ? "" : link)
+      .replace(DIGIT_RUN, run => holdsPhone(run) && run.replace(/\D/g, "").length <= digits.length + 3 ? lineBreaks(run) : run);
     return privacy.phone ? result : removePhoneShapes(result);
   }
 
@@ -263,6 +277,7 @@ export function sitePrivacyFilter(resume: Resume, options: Partial<SitePrivacy> 
   function destination(value: string): string {
     // Never create a broken or partially redacted clickable URL.
     if (withoutPlaces(value, addressPatterns) !== value || encodesPlace(value, addressPatterns)) return "";
+    if (holdsPhone(value)) return "";
     return text(value) === value ? value : "";
   }
 

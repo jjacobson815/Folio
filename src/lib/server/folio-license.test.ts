@@ -104,14 +104,16 @@ describe("D16 license and capacity edges", () => {
     const provider = createPayhipProvider(fakeSecret, vi.fn(async () => Response.json({ data: { enabled: true } })) as unknown as typeof fetch);
     expect(await provider.verify(fakeKey)).toEqual({ valid: false, reason: "unavailable" });
   });
-  it("at capacity rejects new buckets without flushing active limits; permits expired slots", () => {
-    const limiter = new LicenseAttemptLimiter(2, 100, 1000, 2);
-    expect(limiter.allow("a", 0)).toBe(true);
+  it("at capacity admits a newcomer by forgetting the longest-remembered client; the overall limit still holds", () => {
+    const limiter = new LicenseAttemptLimiter(2, 5, 1000, 2);
     expect(limiter.allow("a", 0)).toBe(true);
     expect(limiter.allow("b", 0)).toBe(true);
-    expect(limiter.allow("c", 1)).toBe(false);
-    expect(limiter.allow("a", 1)).toBe(false);
-    expect(limiter.allow("c", 1000)).toBe(true);
+    expect(limiter.allow("b", 0)).toBe(true);
+    expect(limiter.allow("c", 1)).toBe(true);
+    expect(limiter.allow("b", 1)).toBe(false);
+    expect(limiter.allow("d", 2)).toBe(true);
+    expect(limiter.allowClient("f", 4)).toBe(true);
+    expect(limiter.allow("e", 3)).toBe(false);
   });
 });
 describe("request admission", () => {

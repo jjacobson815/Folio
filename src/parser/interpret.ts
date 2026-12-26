@@ -426,7 +426,7 @@ export function interpretProject(entry: RawEntry): Draft<Project> {
 }
 
 const DEGREE_RE =
-  /(?<![A-Za-z])(?:ph\.?\s?d\.?|doctor(?:ate)?(?:\s+of\s+[a-z]+)?|master(?:'s)?(?:\s+of\s+(?:business\s+)?[a-z]+)?|bachelor(?:'s)?(?:\s+of\s+[a-z]+(?:\s+arts)?)?|associate(?:'s)?(?:\s+(?:of|in)\s+[a-z]+)?|a\.\s?(?:a\.(?:\s?[sbt]\.)?|s\.|d\.\s?n\.)|[bm]\.\s?s\.\s?(?:n|w|ed)\.|m\.?b\.?a\.?|b\.?\s?sc\.?|m\.?\s?sc\.?|b\.?\s?eng\.?|m\.?\s?eng\.?|b\.?\s?tech\.?|m\.?\s?tech\.?|b\.?\s?[as]\.|m\.?\s?[as]\.|b\.?f\.?a\.?|m\.?f\.?a\.?|b\.?b\.?a\.?|m\.?ed\.|j\.?d\.?|ll\.?[bm]\.?|high school diploma|diploma|certificate|ged|bootcamp|nanodegree)(?![A-Za-z])/i;
+  /(?<![A-Za-z])(?:ph\.?\s?d\.?|doctor(?:ate)?(?:\s+of\s+[a-z]+)?|master(?:'s)?(?:\s+of\s+(?:business\s+)?[a-z]+)?|bachelor(?:'s)?(?:\s+of\s+[a-z]+(?:\s+arts)?)?|associate(?:'s)?(?:\s+(?:of|in)\s+[a-z]+)?|a\.\s?(?:a\.(?:\s?[sbt]\.)?|s\.|d\.\s?n\.)|m\.?b\.?a\.?|b\.?\s?sc\.?|m\.?\s?sc\.?|b\.?\s?eng\.?|m\.?\s?eng\.?|b\.?\s?tech\.?|m\.?\s?tech\.?|b\.?\s?[as]\.|m\.?\s?[as]\.|b\.?f\.?a\.?|m\.?f\.?a\.?|b\.?b\.?a\.?|m\.?ed\.|j\.?d\.?|ll\.?[bm]\.?|high school diploma|diploma|certificate|ged|bootcamp|nanodegree)(?![A-Za-z])/i;
 /** Bare abbreviations are matched case-sensitively so words like "be" or "me" never count as degrees. */
 const DEGREE_ABBREVIATION_RE = /(?<![A-Za-z])(?:BS|BA|MS|MA|BE|ME|BSc|MSc|BEng|MEng|MBA|PhD|BFA|MFA|BBA|BSN|ADN|MSN|DNP|AA|AAS|AAB|DPT|MOT|MSW|BSEd|BM|MLIS)(?![A-Za-z])/;
 
@@ -480,7 +480,7 @@ function namesProgram(columns: readonly string[]): boolean {
   if (columns.filter(looksLikeInstitution).length !== 1) return false;
   const university = /\buniversit/i.test(columns[at]!);
   return columns.some((column, index) => index !== at && !isLocationLike(column) &&
-    (index < at || PROGRAM_RE.test(column) || /^\p{Ll}/u.test(column) || !university && /\p{L}{3}ing$/u.test(column)));
+    (index < at || PROGRAM_RE.test(column) || /^[ABM]\.(?:[A-Z][a-z]?\.)+/.test(column) || /^\p{Ll}/u.test(column) || !university && /\p{L}{3}ing$/u.test(column)));
 }
 
 /** A card, licence or code that an education or training section lists without any school. */

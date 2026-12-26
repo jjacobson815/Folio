@@ -1,4 +1,4 @@
-import { isEmployerLocationLike, isLocationLike, isPlaceBelowStreet, isStreetAddress, peelStreetAddress, US_STATE_NAMES } from "./contact";
+import { isCityState, isEmployerLocationLike, isLocationLike, isPlaceBelowStreet, isStreetAddress, peelStreetAddress, US_STATE_NAMES } from "./contact";
 import { columnText as datedColumns, findDateRange, removeDateText, splitNoDatesNote, wholePeriod, type DateMatch } from "./dates";
 import { datedRoleColumn, describesWork, explodeBulletEntries, groupEntries, isProse, LINK_LINE_RE, META_LINE_RE, sectionItems, type EntryLine, type RawEntry } from "./entries";
 import { isLanguageLevel, namesSpokenLanguage, splitJoinedLanguages, splitLeadingLevel } from "./languages";
@@ -66,7 +66,7 @@ function peelLocationSuffix(part: string): { value: string; location: string | n
   const two = /^(.*?),\s*([^,]+,\s*[^,]+)$/.exec(part);
   if (two && (two[1] ?? "").trim() && isEmployerLocationLike(two[2] ?? "")) return { value: (two[1] ?? "").trim(), location: (two[2] ?? "").trim() };
   const one = /^(.*?),\s*([^,]+)$/.exec(part);
-  if (one && (one[1] ?? "").trim() && isLocationLike(one[2] ?? "")) return { value: (one[1] ?? "").trim(), location: (one[2] ?? "").trim() };
+  if (one && (one[1] ?? "").trim() && (isLocationLike(one[2] ?? "") || /\s[A-Z]{2}(?:\s+\d{5})?$/.test(one[2]!) && isCityState(one[2]!.replace(/\s+\d{5}$/, "")))) return { value: (one[1] ?? "").trim(), location: (one[2] ?? "").trim() };
   return { value: part, location: null };
 }
 
@@ -967,7 +967,7 @@ export function interpretEntrySection(section: RawSection, mode: "experience" | 
     if (!job.role || !job.company) {
       // "Bouncer for Rialto (2015 - 2016)" is whole, though only the other jobs can confirm how it divides.
       const only = entry.header.length === 1 && parts.length === 1 ? parts[0]! : [];
-      const whole = only.length === 1 ? isJobPhrase(only[0]!) || readHeaderSlots(parts).slots.length > 1 : only.length > 1;
+      const whole = only.length === 1 ? isJobPhrase(only[0]!) || readHeaderSlots(parts).slots.length > 1 : only.length > 1 && readHeaderSlots(parts).slots.length > 1;
       return whole ? { acceptsField: (text: string) => isLocationLike(text) || isStreetAddress(text) || looksLikeOrganization(text) || !isJobPhrase(only[0]!) && !describesWork(text) && wordCount(text) > 1 } : null;
     }
     return { acceptsField: (text: string) => !job.location && isStreetAddress(text) || splitParts(text).some(part =>

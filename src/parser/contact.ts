@@ -233,7 +233,7 @@ function isPostalAddress(text: string): boolean {
 }
 
 /** "Dayton OH" or "Dayton Ohio". The words alone could be a name or a title, so only for a line among contact data. */
-function isCityState(text: string): boolean {
+export function isCityState(text: string): boolean {
   const match = /^((?:\p{Lu}[\p{L}.'-]*\s+){1,3})(\p{Lu}[\p{L} ]+)$/u.exec(text);
   if (!match || roleScore(text)) return false;
   const words = text.split(/\s+/);

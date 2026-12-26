@@ -336,7 +336,11 @@ function wordEvidence(written: string): { title: Evidence & { known: boolean }; 
 
 /** Two short lines of which one reads as a title and the other could be who it was for. */
 export function namesJob(first: string, second: string): boolean {
-  const lines = [first, second];
+  // "Alder Foods - Dayton, OH" is a name and a place.
+  const lines = [first, second].map(line => {
+    const dash = /^(.+?)\s+[-–—]\s+(.+)$/.exec(line);
+    return dash && isEmployerLocationLike(dash[2]!) ? `${dash[1]}, ${dash[2]}` : line;
+  });
   if (lines.some(line => wordCount(line) > 8 || /\s[-–—]\s|\|/.test(line))) return false;
   // "Alder Foods, Dayton, OH" is judged by its name.
   const places = lines.map(line => readPart(line));

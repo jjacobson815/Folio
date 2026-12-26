@@ -143,3 +143,37 @@ describe("employers whose name mentions a job or a client", () => {
     expect(jobs(`Experience\n\n${header}\n- Helped\n`)[0]!.slice(0, 2)).toEqual([role, company]);
   });
 });
+
+describe("jobs stacked over several lines", () => {
+  const heads: Record<string, (title: string, employer: string, date: string) => string> = {
+    "title, employer, date": (t, e, d) => `${t}\n${e}\n${d}`,
+    "title above employer and date": (t, e, d) => `${t}\n${e}, ${d}`,
+    "employer above title and date": (t, e, d) => `${e}\n${t}, ${d}`,
+    "employer and date in columns above the title": (t, e, d) => `${e}   ${d}\n${t}`,
+    "title and bracketed date above employer": (t, e, d) => `${t} (${d})\n${e}`,
+    "date on top": (t, e, d) => `${d}\n${t}\n${e}`,
+  };
+  const places = ["", ", Dayton, OH", " - Dayton, OH", ", Dayton OH"];
+  const texts = [["Trimmed cuts, kept things clean", "folded boxes and swept up"], ["Trimmed cuts and kept things clean.", "Folded boxes. Swept up."]];
+  it.each(Object.entries(heads).flatMap(([name, head]) => places.map(place => [name, place, head] as const)))("%s, place %j", (_, place, head) => {
+    for (const second of ["2015 - 2019", "2015", "Summer 2015"]) for (const [one, two] of texts) for (const gap of ["\n", ""]) {
+      const read = parse(`Work Experience\n\n${head("Trimmer", "Bixby Packing" + place, "2019 - 2023")}\n${one}\n${gap}${head("Box maker", "Alder Foods" + place, second)}\n${two}\n`).experience;
+      expect(read.map(job => [job.role, job.company, job.summary])).toEqual([["Trimmer", "Bixby Packing", one], ["Box maker", "Alder Foods", two]]);
+      expect(formatRange(read[1]!.period)).toBe(second.replace(" - ", " – "));
+    }
+  });
+
+  it.each([["Trimmer, Bixby Packing, 2019 - 2023", "Box maker, Alder Foods"], ["Trimmer at Bixby Packing (2019 - 2023)", "Box maker at Alder Foods"],
+    ["Bixby Packing | Trimmer | 2019 - 2023", "Alder Foods | Box maker"], ["Trimmer\nBixby Packing - Dayton, OH\n2019 - 2023", "Box maker\nAlder Foods - Dayton, OH"]])("%j then %j without dates", (first, second) => {
+    const read = parse(`Work\n\n${first}\nTrimmed cuts and kept things clean.\n\n${second}\nFolded boxes. Swept up.\n`).experience;
+    expect(read.map(job => [job.role, job.company, job.summary])).toEqual([["Trimmer", "Bixby Packing", "Trimmed cuts and kept things clean."], ["Box maker", "Alder Foods", "Folded boxes. Swept up."]]);
+  });
+
+  it.each(["Trained new hires at the Dayton plant", "Knives, saws and grinders", "Perfect attendance, 2021", "Safety award, 2022\nFor two years without an injury", "Ran the night line at Bixby Two\nand closed on weekends"])("keeps a separate paragraph with its job: %j", (paragraph) => {
+    for (const head of ["Trimmer, Bixby Packing, 2019 - 2023", "Trimmer\nBixby Packing\n2019 - 2023", "Trimmer at Bixby Packing (2019 - 2023)"]) {
+      const read = parse(`Work\n\n${head}\nTrimmed cuts and kept things clean.\n\n${paragraph}\n`).experience;
+      expect(read.map(job => [job.role, job.company])).toEqual([["Trimmer", "Bixby Packing"]]);
+      expect(read[0]!.summary).toContain(paragraph.split("\n")[0]);
+    }
+  });
+});

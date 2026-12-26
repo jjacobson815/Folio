@@ -5,7 +5,7 @@ import { ORGANIZATION_NOUN } from "./job-pattern";
 import { employmentTypeOf, looksLikeOrganization, ORGANIZATION_ENDING, splitParts } from "./organizations";
 import { endsLikeTitle, hasRoleEnding, isWholeKnownRole, roleScore } from "./roles";
 import { classifySectionTitle, isPortfolioExtraSectionTitle, sectionTitleFromLetters } from "./sections";
-import { putBack, takeColumns, takeSections } from "./side-sections";
+import { putBack, takeColumns, takeLeftColumn, takeSections } from "./side-sections";
 import { isAllCaps, wordCount } from "./text";
 
 /**
@@ -71,10 +71,13 @@ export function repairPaste(source: string): RepairedLine[] {
     line.split(/[\v\f\u0085\u2028\u2029]/).map(raw => ({ number: index + 1, last: index + 1, raw })));
   const formFeeds = new Set<number>();
   if (source.includes("\f")) source.split("\n").forEach((line, index) => { if (line.includes("\f")) formFeeds.add(index + 1); });
-  const columns = takeColumns(repairBullets(dropFurniture(lines, formFeeds)));
+  const left = takeLeftColumn(lines);
+  const columns = takeColumns(repairBullets(dropFurniture(left.main, formFeeds)));
   const sections = takeSections(joinHeaders(repairHeadings(splitWords(splitGlued(columns.main)))));
-  const side = [...columns.side, ...sections.side].toSorted((a, b) => a.number - b.number);
-  return putBack(placeDates(joinWrapped(markAsides(sections.main, side))), side);
+  const side = [...left.side, ...columns.side, ...sections.side].toSorted((a, b) => a.number - b.number);
+  const referees = [...left.referees, ...columns.referees];
+  const read = putBack(placeDates(joinWrapped(markAsides(sections.main, side))), side);
+  return referees.length ? [...read, { ...referees[0]!, raw: "" }, ...referees] : read;
 }
 
 // --- Page numbers and repeated page headers ---------------------------------------------------------------
@@ -86,7 +89,7 @@ const DOCUMENT_WORD = /(?<!\p{L})(?:r[ée]sum[ée]|curriculum vitae|cv)(?!\p{L})
 const key = (text: string) => text.toLowerCase().replace(/[^\p{L}\d@]+/gu, " ").trim();
 const digits = (text: string) => text.replace(/\D/g, "");
 
-const NICKNAME = /\s+["“”„'‘(][\p{L}. -]{2,20}["“”'’)](?=\s\p{Lu})/u;
+export const NICKNAME = /\s+["“”„'‘(][\p{L}. -]{2,20}["“”'’)](?=\s\p{Lu})/u;
 
 interface Identity { name: string; /** The whole first line, with "CPA" or a place behind the name. */ first: string; lines: Set<string>; email: string | null; phone: string | null; end: number }
 

@@ -126,6 +126,141 @@ describe("U4 a job headed \"Promoted from\"", () => {
   });
 });
 
+describe("D2 bars left behind by a column on the right", () => {
+  describe("reads", () => table([
+    ["bars at the end of headings", `Oona Brackwater | Licenses
+oona.brackwater@example.test | Pool Operator Card
+302-555-0187 | Dover, DE | Skills
+Summary | water testing, pump repair
+Pool technician who keeps club and hotel pools clear. |
+|
+Work History |
+Pool Technician - Lanternfish Aquatics
+2021 - Present | Dover, DE
+- Balance chlorine and acid levels at nine hotel pools.
+Filter Cleaner - Sandbar Swim Club
+2018 - 2021 | Lewes, DE
+- Backwashed sand filters every Friday.`, { phone: "302-555-0187", city: "Dover, DE", papers: ["Pool Operator Card"], skills: ["water testing", "pump repair"], summary: ["Pool technician who keeps club and hotel pools clear."],
+      jobs: [["Pool Technician", "Lanternfish Aquatics", "Balance chlorine and acid levels at nine hotel pools."], ["Filter Cleaner", "Sandbar Swim Club", "Backwashed sand filters every Friday."]] }],
+    ["a nickname in the name", `Perpetua "Pip" Underhay | Abilities
+pip.underhay@example.test | saddle stitching, edge paint
+802-555-0164 | Barre, VT | pattern cutting
+
+Work History
+Leather Cutter - Copperleaf Saddlery
+2020 - Present | Barre, VT
+- Cut belt blanks from full hides.`, { name: "Perpetua \"Pip\" Underhay", phone: "802-555-0164", city: "Barre, VT", skills: ["saddle stitching", "edge paint", "pattern cutting"], summary: [], jobs: [["Leather Cutter", "Copperleaf Saddlery", "Cut belt blanks from full hides."]] }],
+    ["a diploma and its year", `Ansel Thorne | Abilities
+ansel.thorne@example.test | ridge vents, flashing
+603-555-0133 | Keene, NH | copper work
+
+Work History | Schooling
+Tinsmith, Weathervane Metal Co | Monadnock Trade Institute
+2019 - Present | Diploma, 2018
+- Fold standing seams for porch roofs. |`, { skills: ["ridge vents", "flashing", "copper work"], jobs: [["Tinsmith", "Weathervane Metal Co", "Fold standing seams for porch roofs."]], dates: ["2019-now"], schools: [["Monadnock Trade Institute", "Diploma", "2018"]] }],
+    ["a section that is no list", `Hollis Penrose | Abilities
+hollis.penrose@example.test | tile cutting, grouting
+907-555-0174 | Sitka, AK | floor levelling
+| Community
+Profile | Tide Watch Society
+Tile setter for boats and bathhouses who | shore monitor (2020-Present)
+works cleanly. |
+|
+Experience |
+Tile Setter for Driftwood Baths
+2021 to Present
+- Lay mosaic floors in changing rooms.`, { phone: "907-555-0174", city: "Sitka, AK", skills: ["tile cutting", "grouting", "floor levelling"], summary: ["Tile setter for boats and bathhouses who works cleanly."], jobs: [["Tile Setter", "Driftwood Baths", "Lay mosaic floors in changing rooms."]], extras: ["Community", "Tide Watch Society shore monitor (2020-Present)"] }],
+    ["a header on one line below a heading with its bar", `Teo Marchetti | Skills
+teo.marchetti@example.test | rigging, signaling
+555-010-4433 | splicing
+Work History |
+2017 - Present: Rigger, Dunmore Hoist (Toledo, OH)
+- Set slings for bridge beams.
+2014 - 2017: Yard Hand, Pell Steel (Toledo, OH)
+- Stacked plate by grade.`, { skills: ["rigging", "signaling", "splicing"], jobs: [["Rigger", "Dunmore Hoist", "Set slings for bridge beams."], ["Yard Hand", "Pell Steel", "Stacked plate by grade."]], dates: ["2017-now", "2014-2017"] }],
+    ["a list that begins below the name", `Ivo Tarrant
+ivo.tarrant@example.test | Skills
+555-010-6620 | Toledo, OH | hide tanning
+Summary | lacing, burnishing
+Saddler who works from old patterns. |
+Work History |
+Saddler, Pell Tack Shop
+2018 - Present
+- Stitch and burnish bridles.`, { name: "Ivo Tarrant", phone: "555-010-6620", city: "Toledo, OH", skills: ["hide tanning", "lacing", "burnishing"], summary: ["Saddler who works from old patterns."], jobs: [["Saddler", "Pell Tack Shop", "Stitch and burnish bridles."]] }],
+    ["volunteering beside the jobs", `Teo Marchetti | Skills
+teo.marchetti@example.test | rigging, signaling
+555-010-4433 | Volunteer
+Summary | Toledo Food Shelf
+Rigger with a steady hand. | sorter (2019-Present)
+Work History |
+Rigger, Dunmore Hoist
+2017 - Present
+- Set slings for bridge beams.`, { skills: ["rigging", "signaling"], summary: ["Rigger with a steady hand."], jobs: [["Rigger", "Dunmore Hoist", "Set slings for bridge beams."]], extras: ["Volunteer", "Toledo Food Shelf sorter (2019-Present)"] }],
+  ]));
+  describe("keeps", () => table([
+    ["a header that ends with a bar", work("Rigger |\nDunmore Hoist | 2017 - Present\n• Set slings"), { jobs: [["Rigger", "Dunmore Hoist", "Set slings"]] }],
+    ["job headers with bars of their own below a column", `Teo Marchetti | Skills\nteo.marchetti@example.test | rigging, signaling\n\nWork History\nRigger | Dunmore Hoist | 2017 - Present\n• Set slings\nYard Hand | Pell Steel | 2014 - 2017\n• Stacked plate`,
+      { skills: ["rigging", "signaling"], jobs: [["Rigger", "Dunmore Hoist", "Set slings"], ["Yard Hand", "Pell Steel", "Stacked plate"]] }],
+  ]));
+});
+
+describe("D4 a side column on the left", () => {
+  describe("reads", () => table([
+    ["beside the name and a wrapped summary", `Abilities | Wren Quillfoyle
+gold leaf, hand lettering | wren.quillfoyle@example.test | 406-555-0119 | Missoula, MT
+vinyl masking |
+brush care | Summary
+| Sign painter who works from a scaffold or bench and keeps
+Schooling | every layout on file.
+Flathead Valley Community College |
+A.A.S. in Graphic Design, 2017 | Work History
+| Sign Painter, Tamsin Letterworks
+| Helena, MT
+| 03/2021 to
+| Present
+| - Letter shopfront windows from paper patterns.
+| - Gild house numbers on transom glass.`, { name: "Wren Quillfoyle", phone: "406-555-0119", city: "Missoula, MT", skills: ["gold leaf", "hand lettering", "vinyl masking", "brush care"], summary: ["Sign painter who works from a scaffold or bench and keeps every layout on file."],
+      schools: [["Flathead Valley Community College", "A.A.S., Graphic Design", "2017"]], jobs: [["Sign Painter", "Tamsin Letterworks", "Letter shopfront windows from paper patterns.", "Gild house numbers on transom glass."]], dates: ["2021-now"], places: ["Helena, MT"] }],
+    ["with bullets beside the list", `Languages | Ignatius Vell
+Dutch, Portuguese | ignatius.vell@example.test | 207-555-0142
+| Work History
+Skills | Kayak Guide - Tidewell Outfitters, Bath, ME (2022 - Present)
+wet exits, chart reading | - Brief paddlers on the tide tables before launch.`, { name: "Ignatius Vell", phone: "207-555-0142", languages: ["Dutch", "Portuguese"], skills: ["wet exits", "chart reading"], jobs: [["Kayak Guide", "Tidewell Outfitters", "Brief paddlers on the tide tables before launch."]], dates: ["2022-now"] }],
+    ["with job headers that have bars of their own", `Skills | Maud Ellery
+felting | maud.ellery@example.test | 555-010-7719
+blocking | Work History
+trimming | Hatter | Brim & Crown | 2019 - Present
+| - Block fur felt over wooden forms.
+Education | - Sew sweatbands by hand.
+Pine High School, 2015 |
+| Glove Cutter | Alder Leather | 2015 - 2019
+| - Cut and paired kid gloves.`, { name: "Maud Ellery", phone: "555-010-7719", skills: ["felting", "blocking", "trimming"], schools: [["Pine High School", null, "2015"]], jobs: [["Hatter", "Brim & Crown", "Block fur felt over wooden forms.", "Sew sweatbands by hand."], ["Glove Cutter", "Alder Leather", "Cut and paired kid gloves."]], dates: ["2019-now", "2015-2019"] }],
+    ["that ends above the last job", `Licenses | Maud "Mo" Ellery
+Forklift Operator License | maud.ellery@example.test | 555-010-7719
+| Work History
+| Hatter, Brim & Crown, 2019 - Present
+| - Block fur felt over wooden forms.
+Glove Cutter | Alder Leather | 2015 - 2019
+- Cut and paired kid gloves.`, { name: "Maud \"Mo\" Ellery", papers: ["Forklift Operator License"], jobs: [["Hatter", "Brim & Crown", "Block fur felt over wooden forms."], ["Glove Cutter", "Alder Leather", "Cut and paired kid gloves."]] }],
+  ]));
+  describe("keeps", () => table([
+    ["labels with a bar", `${HEAD}Skills | Sauces, pastry\nLanguages | Dutch, Welsh\n\nExperience\nCook | Copper Pot | 2019 - 2022\n• Ran the grill`, { name: "Ada Quill", jobs: [["Cook", "Copper Pot", "Ran the grill"]] }],
+    ["a header line with four cells", work("Cook | Copper Pot | Marfa, TX | 2019 - 2022\n• Ran the grill\nBaker | Alder Mill | Marfa, TX | 2016 - 2019\n• Shaped loaves"), { jobs: [["Cook", "Copper Pot", "Ran the grill"], ["Baker", "Alder Mill", "Shaped loaves"]], places: ["Marfa, TX", "Marfa, TX"] }],
+  ]));
+});
+
+describe("referees in a side column", () => {
+  it.each([
+    ["on the right", "Ivo Tarrant | Skills\nivo.tarrant@example.test | hide tanning\n555-010-6620 | lacing\nWork History | References\nSaddler, Pell Tack Shop | Idris Vaughan, Shop Owner\n2018 - Present | 608-555-0110\n- Stitch and burnish bridles. |\n- Order hides twice a year. |"],
+    ["on the left", "Skills | Ivo Tarrant\nhide tanning, lacing | ivo.tarrant@example.test | 555-010-6620\n| Work History\nReferences | Saddler, Pell Tack Shop\nIdris Vaughan, Shop Owner | 2018 - Present\n608-555-0110 | - Stitch and burnish bridles.\n| - Order hides twice a year."],
+  ])("%s are left out and take nothing along", (_name, source) => {
+    const result = parseResume(source);
+    expect(JSON.stringify(result.resume)).not.toMatch(/Idris|0110|Shop Owner/);
+    expect(result.diagnostics.map(item => item.code)).toContain("references-omitted");
+    expect(read(source, { name: "", phone: "", skills: [], jobs: [] })).toEqual({ name: "Ivo Tarrant", phone: "555-010-6620", skills: ["hide tanning", "lacing"], jobs: [["Saddler", "Pell Tack Shop", "Stitch and burnish bridles.", "Order hides twice a year."]] });
+  });
+});
+
 describe("D8 hyphen bullets behind a full stop on one line", () => {
   describe("reads", () => table([
     ["three", work("Chimney Sweep - Copperbeck Hearth Service\n2021 to Present\n- Brush flues and vacuum smoke shelves in older homes. - Photograph cracked liners for the written estimate. - Seal masonry crowns before the first hard frost."),

@@ -109,11 +109,11 @@ function addSideSections(outline: Outline, lines: readonly SourceLine[]): void {
       section?.lines.push(line);
       continue;
     }
-    const named = sideKind(line.text, true)!, below = lines.slice(lines.indexOf(line) + 1);
+    const named: SectionKind = sideKind(line.text, true) ?? (classifySectionTitle(line.text)?.kind === "summary" ? "summary" : "other"), below = lines.slice(lines.indexOf(line) + 1);
     const end = below.findIndex(item => item.aside === "heading"), own = end < 0 ? below : below.slice(0, end);
     // "Training" can head schooling or cards.
     const kind = named === "education" && isLicenseTitle(line.text) && !own.some(item => looksLikeInstitution(item.text) || namesDegree(item.text) || namesCourse(item.text)) ? "certifications" : named;
-    section = outline.sections.find(other => other.kind === kind);
+    section = outline.sections.find(other => other.kind === kind && (kind !== "other" || other.title === cleanTitle(line.text)));
     if (section) section.lines = [...section.lines, blankFor(line)];
     else outline.sections.push(section = { kind, title: cleanTitle(line.text), lines: [], level: null, line: line.number });
   }

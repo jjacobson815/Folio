@@ -1,6 +1,7 @@
 import { classifySectionTitle, isPortfolioExtraSectionTitle } from "./sections";
 import { isEmployerLocationLike, isLocationLike } from "./contact";
 import { findDateRange, hasAnyDate, hasDateRange, removeDateText } from "./dates";
+import type { JobReading } from "./interpret";
 import { isContentLine, type SourceLine } from "./lines";
 import { roleScore } from "./roles";
 import { extractBareUrls, wordCount, type InlineLink } from "./text";
@@ -21,6 +22,10 @@ export interface RawEntry {
   line: number;
   /** Explicit LinkedIn employer-group context, separate from source line ownership. */
   groupedEmployer?: { company: string; location: string | null; employmentType: string };
+  /** The header's meaning once all the section's jobs were read together (interpretEntrySection). */
+  reading?: JobReading;
+  /** Which header part is the title and which the employer was a close call. */
+  titleEmployerUnsure?: boolean;
 }
 
 /** "Stack: React, Go" / "Built with: …" lines carry metadata rather than narrative. */

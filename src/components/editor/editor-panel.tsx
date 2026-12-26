@@ -8,7 +8,7 @@ import { isBuiltInSample } from "@/lib/samples";
 import { usePortfolioStore } from "@/store/portfolio-store";
 import type { PendingText } from "@/store/use-resume-document";
 import type { JobEdit } from "@/parser/job-edit";
-import type { EditJobControl } from "@/components/workspace/job-editor";
+import type { EditJobControl, SwapControl } from "@/components/workspace/job-editor";
 import type { ParseResult } from "@/parser";
 import { EditorToolbar } from "./editor-toolbar";
 import { ReviewLine } from "./review-line";
@@ -19,7 +19,7 @@ import type { ImportReview } from "./use-import-review";
 
 export { reviewPaste } from "./use-import-review";
 
-export function EditorPanel({ result, review, pending = null, nameIsStale = false, jobEdits, editJobControl, detailsControl }: { result: ParseResult; review: ImportReview; pending?: PendingText; nameIsStale?: boolean; jobEdits: JobEdit[]; editJobControl: EditJobControl; detailsControl?: ReactNode }) {
+export function EditorPanel({ result, review, pending = null, nameIsStale = false, jobEdits, editJobControl, swapControl, detailsControl }: { result: ParseResult; review: ImportReview; pending?: PendingText; nameIsStale?: boolean; jobEdits: JobEdit[]; editJobControl: EditJobControl; swapControl?: SwapControl; detailsControl?: ReactNode }) {
   const source = usePortfolioStore(state => state.source);
   const clearSource = usePortfolioStore(state => state.clearSource);
   const showingExample = isBuiltInSample(source);
@@ -59,7 +59,7 @@ export function EditorPanel({ result, review, pending = null, nameIsStale = fals
       <SourceEditor onImport={importFile} isImporting={isImporting} onPasteSource={review.notePaste} onEditSource={review.noteEdit} />
       {/* Someone reading the report needs the room to see the lines it points at. */}
       {reportOpen ? null : <SeeWebsiteBar result={result} />}
-      <StatusBar result={result} pending={pending} importState={review.importState} importReview={review.items} open={reportOpen} onOpenChange={review.setReportOpen} jobEdits={jobEdits} editJobControl={editJobControl} detailsControl={detailsControl} />
+      <StatusBar result={result} pending={pending} importState={review.importState} importReview={review.items} open={reportOpen} onOpenChange={review.setReportOpen} jobEdits={jobEdits} editJobControl={editJobControl} swapControl={swapControl} detailsControl={detailsControl} />
     </section>
   );
 }

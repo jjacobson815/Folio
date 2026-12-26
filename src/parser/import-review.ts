@@ -8,6 +8,9 @@ import type { Diagnostic, ParseResult } from "./types";
 
 const COMPANY_ABBREVIATION = /\b(?:inc|ltd|corp|co|llc|plc|jr|sr|st|mt|dr|mr|ms|mrs|eng|mgr|asst|dept|assoc|prof|ph\.d|m\.d|b\.s|m\.s)\.$/i;
 
+/** Shared with the report, which offers to swap the two on this item. */
+export const UNSURE_JOB_MESSAGE = "Check this job: Folio wasn't sure which part is the job title and which is the employer.";
+
 function looksLikeSentence(value: string): boolean {
   const text = value.trim();
   return /[!?]$/.test(text) || (/\.$/.test(text) && !COMPANY_ABBREVIATION.test(text) && !/\b[A-Z]\.$/.test(text));
@@ -88,7 +91,7 @@ export function reviewImportedResume(result: ParseResult, source: string): Diagn
 
   for (const { code, line } of result.diagnostics) {
     if (code === "job-title-employer-unsure") {
-      warn("import-review-title", "Check this job: Folio wasn't sure which part is the job title and which is the employer.", line ?? firstLine);
+      warn("import-review-title", UNSURE_JOB_MESSAGE, line ?? firstLine);
     }
   }
 

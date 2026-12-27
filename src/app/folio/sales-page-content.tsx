@@ -18,7 +18,7 @@ const features = [
 
 const faq = [
   ["Can I see mine before paying?", "Yes. Paste text or import a Word or PDF file. A scan or photo won't work. You can also try a sample. Check the result and edit the text before buying."],
-  ["What does $19 pay for?", "The one-time website download, not a subscription, hosting plan or managed update service."],
+  ["What does $19 pay for?", "Every page you make for yourself, as files you keep. It is not a subscription, hosting plan or managed update service."],
   ["Where can I put the file?", "Open it on your device, upload it to a static web host or put it on your own server. Hosting and domains are separate from Folio."],
   ["Will the file work offline?", "Yes. The HTML contains its styles and uses system fonts. Following an external link still requires an internet connection."],
   ["Can I keep it up to date?", "Edit the file yourself or use Folio to prepare another download with an active license. Review your information before you publish it."],
@@ -45,9 +45,9 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
         </header>
         <main id={MAIN_CONTENT_ID} tabIndex={-1} className="outline-none">
           <section className="py-14 sm:py-20" aria-labelledby="hero-title">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">One file. One-time purchase.</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Yours to keep. One-time purchase.</p>
             <h1 id="hero-title" className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl">{SALES_TITLE}</h1>
-            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">Start with your résumé. See your portfolio for free, then download one HTML file for $19 once. Open it on your device or host it wherever you choose.</p>
+            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">Start with your résumé. See your portfolio for free, then download it as an HTML file for $19 once. Open it on your device or host it wherever you choose.</p>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">$19 once buys your website as a file you keep, and every page you make for yourself after that. Putting a page online is a separate step you do with a web host. <a href={`#${FILE_TO_LINK_ID}`} className="font-medium text-foreground underline decoration-border underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">We show you how.</a></p>
             <div className="mt-7 flex flex-wrap items-center gap-4"><DemoLink href={demoHref} /><a className="text-sm font-medium underline decoration-border underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring" href="#example">See the example</a>{productHost && isHowItWorksEnabled() ? <Link href="/how-it-works" prefetch={false} className="text-sm font-medium underline decoration-border underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">How it works</Link> : null}</div>
           </section>
@@ -77,10 +77,10 @@ export function FolioSalesContent({ productHost }: { productHost: boolean }) {
           <TwoPages />
           <section className="border-t py-12" aria-labelledby="price-title">
             <div className="rounded-2xl border bg-card p-6 sm:p-9">
-              <h2 id="price-title" className="text-2xl font-semibold tracking-tight">One purchase. Your website file.</h2>
+              <h2 id="price-title" className="text-2xl font-semibold tracking-tight">One purchase. Every page you make for yourself.</h2>
               <p className="mt-5 text-5xl font-semibold tracking-tight">$19<span className="ml-2 text-base font-normal tracking-normal text-muted-foreground">one time. No subscription.</span></p>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground"><Link href="/refunds" prefetch={false} className="font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring">Full refund within 14 calendar days, even after you download.</Link></p>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Preview before paying. You are buying the standalone file, not hosting, an update service or a promise of a job.</p>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Preview before paying. You are buying the pages you make for yourself, not hosting, an update service or a promise of a job.</p>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">{MAKER_LINE}</p>
               <div className="mt-6 flex flex-wrap gap-3">
                 {checkout && <Button asChild className="h-auto min-h-11 px-5 py-3"><a href={checkout} rel="noreferrer" data-folio-funnel="buy">Buy the website download</a></Button>}

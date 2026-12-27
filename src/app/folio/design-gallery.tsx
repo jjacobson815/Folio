@@ -14,7 +14,7 @@ const previews: Record<ThemeId, StaticImageData> = { minimal, brutalist, glass, 
 export function DesignGallery({ editor }: { editor: "/create" | "/demos/folio" }) {
   return (
     <section id="designs" aria-labelledby="designs-title" className="border-t py-12">
-      <h2 id="designs-title" className="text-2xl font-semibold tracking-tight">Six designs. One website file.</h2>
+      <h2 id="designs-title" className="text-2xl font-semibold tracking-tight">Six designs to choose from.</h2>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">See previews of real Folio website exports for fictional people. Try any design with your own résumé before buying.</p>
       <ul className="mt-6 grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {THEME_IDS.map(theme => {

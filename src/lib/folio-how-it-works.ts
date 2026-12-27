@@ -33,7 +33,7 @@ export const HOW_IT_WORKS_CONTENT = {
     { id: "online", title: "Share it", text: "Put the file on a free web host and send the link." },
   ] satisfies readonly HowItWorksStep[],
   free: ["Try it with your own résumé", "See all six designs", "Edit as much as you like", "Compare it with a job ad"],
-  paid: ["Your website as one file", "Works on phones and computers", "No monthly fee", "14-day refund"],
+  paid: ["Every page you make for yourself", "Works on phones and computers", "No monthly fee", "14-day refund"],
   answers: [
     {
       question: "How do I put it online for free?",

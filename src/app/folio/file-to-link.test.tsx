@@ -18,7 +18,7 @@ describe("what $19 buys", () => {
   it("says it is a file, and that going online is separate, before the first button", () => {
     const html = page();
     const hero = html.slice(html.indexOf('id="hero-title"'), html.indexOf("Try the free preview"));
-    expect(hero).toContain("$19 buys one website file. Putting it online is a separate step you do with a web host.");
+    expect(hero).toContain("$19 once buys your website as a file you keep, and every page you make for yourself after that. Putting a page online is a separate step you do with a web host.");
     expect(hero).toContain('href="#file-to-link"');
     expect(html).toContain("one time. No subscription.");
   });

@@ -38,6 +38,7 @@ describe("/how-it-works page", () => {
       expect(html).toContain(step.title);
       expect(step.text.split(" ").length).toBeLessThanOrEqual(14);
     }
+    expect(html).toContain("$19 once. One purchase covers every page you make for yourself.");
     expect(html.match(/<img [^>]*alt="[^"]{20,}"/g)).toHaveLength(4);
     expect(html.match(/<details/g)).toHaveLength(HOW_IT_WORKS_CONTENT.answers.length);
     expect(html).not.toContain("<details open");

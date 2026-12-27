@@ -1,21 +1,21 @@
 ID,Area,Priority,Where,Test,Steps,What you should see,Changed
 FOL-01,1 Sales pages,Must,Computer,Home page loads and reads well,"1. Open ownyourfolio.app.
-2. Read from top to bottom at a normal pace.","The headline is ""A portfolio website you can keep."" The price is $19 one time, with no subscription. Your name is shown as the maker by the price and at the bottom. No broken pictures and no text running off the side.",2026-12-26
+2. Read from top to bottom at a normal pace.","The headline is ""A portfolio website you can keep."" Under it you read ""$19 once buys your website as a file you keep, and every page you make for yourself after that."" The price is $19 one time, with no subscription. Your name is shown as the maker by the price and at the bottom. No broken pictures and no text running off the side.",2026-12-26
 FOL-02,1 Sales pages,Must,Computer,Every way into the editor works,"1. On the home page press Free preview (top right).
 2. Go back and press Try the free preview in the first section.
 3. Go back, scroll to ""After paying, what happens?"" and press Open the editor.",Each one opens the editor at ownyourfolio.app/create.,2026-12-26
-FOL-03,1 Sales pages,Must,Computer,Buy button opens the right checkout,"1. On the home page, scroll to ""One purchase. Your website file.""
-2. Press Buy the website download. Do not pay.",A Payhip page opens for Folio at $19. Close it without paying.,2026-12-26
+FOL-03,1 Sales pages,Must,Computer,Buy button opens the right checkout,"1. On the home page, scroll to ""One purchase. Every page you make for yourself.""
+2. Press Buy the website download. Do not pay.",A Payhip page opens for Folio at $19. Close it without paying.,2026-12-27
 FOL-04,1 Sales pages,Should,Computer,Before and after example,"1. Press See the example in the first section.
 2. Scroll inside the ""After"" website and press one of its menu links.",The left side shows Tilda Fernlow's plain résumé and the right side shows the finished website. The menu link moves within the example and does not open another page.,2026-12-26
-FOL-05,1 Sales pages,Should,Computer,Six designs on the home page,"1. Scroll to ""Six designs. One website file.""
-2. Press Try Glass.","Six pictures are shown: Minimal, Brutal, Glass, Classic, Craft and Dossier. The editor opens with Glass already selected at the top.",2026-12-26
+FOL-05,1 Sales pages,Should,Computer,Six designs on the home page,"1. Scroll to ""Six designs to choose from.""
+2. Press Try Glass.","Six pictures are shown: Minimal, Brutal, Glass, Classic, Craft and Dossier. The editor opens with Glass already selected at the top.",2026-12-27
 FOL-06,1 Sales pages,Should,Computer,Questions open and close,"1. Scroll to ""Before you buy"".
 2. Open and close each of the six questions.
 3. Open ""Already paid? Recover your purchase"" just above them.",Each answer opens and is correct as far as you know. The recovery text shows support@ownyourfolio.app.,2026-12-26
 FOL-07,1 Sales pages,Should,Computer,How it works page,"1. Press How it works at the bottom of the home page.
 2. Look at the four steps, then open each question under ""Good to know"".
-3. Press Try it free.","Four steps with pictures, a Free list and a $19 list. All six answers open. Try it free opens the editor.",2026-12-26
+3. Press Try it free.","Four steps with pictures, a Free list and a $19 list. The Download it step says ""$19 once. One purchase covers every page you make for yourself."" All six answers open. Try it free opens the editor.",2026-12-26
 FOL-08,1 Sales pages,Should,Computer,Guides,"1. Press Guides at the bottom of the home page.
 2. Open ""How to Host a Single HTML Portfolio for Free"" and skim it.
 3. Go back and open one other guide.",Six guides are listed. Each opens a readable article and its links work.,2026-12-26
@@ -25,6 +25,9 @@ FOL-10,1 Sales pages,Extra,Computer,A wrong address gives a helpful page,"1. Ope
 2. Press Open the editor.","""Page not found"" appears with two links, Folio home and Open the editor. The link opens the editor.",2026-12-26
 FOL-11,1 Sales pages,Extra,Computer,Address with www,1. Open www.ownyourfolio.app.,You end up on the Folio home page.,2026-12-26
 FOL-12,1 Sales pages,Extra,Any phone or chat app,Link preview when shared,1. Send yourself ownyourfolio.app in a chat app or a private LinkedIn message.,"A preview card appears with a picture and ""A portfolio website you can keep.""",2026-12-26
+FOL-87,1 Sales pages,Should,Computer and phone,One purchase covers every page you make,"1. On a computer, open ownyourfolio.app and scroll to ""Applying for different kinds of work?"", just above the price box.
+2. Read the two sentences and look at the picture.
+3. Open the same place on your phone.","The text says ""Make a copy for each job or client and give each its own page. One purchase covers every page you make for yourself."" The picture shows two websites for Tilda Fernlow: a light one for an Event Coordinator and a dark one for a Customer Service Assistant. They sit side by side on a computer and overlap on a phone. You can read the name and job title on both, and nothing runs off the side.",2026-12-26
 FOL-13,2 Getting a résumé in,Must,"Computer, private window",First visit,1. Open a private window and go to ownyourfolio.app/create.,"The editor asks ""Where is your résumé?"" with three choices: Paste my résumé, Choose a PDF or Word file, See an example. The Export button is grey. The right side says ""Your website appears here"".",2026-12-26
 FOL-14,2 Getting a résumé in,Must,Computer,See an example,"1. Open ownyourfolio.app/create.
 2. If you already have text there, open the résumé name and choose New résumé.

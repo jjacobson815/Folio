@@ -1,6 +1,6 @@
 ID,Area,Priority,Where,Test,Steps,What you should see,Changed
 FOL-01,1 Sales pages,Must,Computer,Home page loads and reads well,"1. Open ownyourfolio.app.
-2. Read from top to bottom at a normal pace.","The headline is ""A portfolio website you can keep."" Under it you read ""$19 once buys your website as a file you keep, and every page you make for yourself after that."" The price is $19 one time, with no subscription. Your name is shown as the maker by the price and at the bottom. No broken pictures and no text running off the side.",2026-12-26
+2. Read from top to bottom at a normal pace.","The headline is ""A portfolio website you can keep."" Under it you read ""$19 once buys your website as a file you keep, and every page you make for yourself after that."" The price is $19 one time, with no subscription. No person is named as the maker anywhere on the page. No broken pictures and no text running off the side.",2026-12-27
 FOL-02,1 Sales pages,Must,Computer,Every way into the editor works,"1. On the home page press Free preview (top right).
 2. Go back and press Try the free preview in the first section.
 3. Go back, scroll to ""After paying, what happens?"" and press Open the editor.",Each one opens the editor at ownyourfolio.app/create.,2026-12-26

@@ -25,17 +25,37 @@ function dosTimestamp(date: Date): { time: number; day: number } {
   };
 }
 
-/** A ZIP archive holding one uncompressed file: local header, content, central directory, end record. */
-export function zipSingleFile(filename: string, content: Uint8Array, modified: Date): FileBytes {
-  const name = new TextEncoder().encode(filename);
+export type ZipEntry = { name: string; content: Uint8Array };
+
+/** Every entry is a plain file at the top level: a name must not be able to reach outside the folder it unpacks to. */
+function checkNames(entries: readonly ZipEntry[]): void {
+  const seen = new Set<string>();
+  for (const { name } of entries) {
+    if (!name || name === "." || name.includes("..") || /[/\\\0]/.test(name)) throw new Error("Unsafe ZIP entry name");
+    // Mac and Windows folders ignore letter case, so "A.txt" would overwrite "a.txt".
+    const key = name.toLowerCase();
+    if (seen.has(key)) throw new Error("Duplicate ZIP entry name");
+    seen.add(key);
+  }
+}
+
+/** A ZIP archive of uncompressed files, in the order given: each local header and content, then the central directory and end record. */
+export function zipFiles(entries: readonly ZipEntry[], modified: Date): FileBytes {
+  checkNames(entries);
   const { time, day } = dosTimestamp(modified);
-  const centralStart = 30 + name.length + content.length;
-  const centralLength = 46 + name.length;
+  let centralStart = 0;
+  let centralLength = 0;
+  const files = entries.map(({ name, content }) => {
+    const file = { name: new TextEncoder().encode(name), content, crc: crc32(content), localAt: centralStart };
+    centralStart += 30 + file.name.length + content.length;
+    centralLength += 46 + file.name.length;
+    return file;
+  });
   const archive = new Uint8Array(centralStart + centralLength + 22);
   const view = new DataView(archive.buffer);
 
   /** The 26 bytes that the local header and the central directory have in common. */
-  const describe = (offset: number) => {
+  const describe = (offset: number, { name, content, crc }: (typeof files)[number]) => {
     view.setUint16(offset, VERSION, true);
     view.setUint16(offset + 2, UTF8_NAME, true);
     view.setUint16(offset + 4, STORED, true);
@@ -47,24 +67,27 @@ export function zipSingleFile(filename: string, content: Uint8Array, modified: D
     view.setUint16(offset + 22, name.length, true);
     view.setUint16(offset + 24, 0, true); // No extra field.
   };
-  const crc = crc32(content);
 
-  view.setUint32(0, 0x04034b50, true);
-  describe(4);
-  archive.set(name, 30);
-  archive.set(content, 30 + name.length);
+  let at = centralStart;
+  for (const file of files) {
+    view.setUint32(file.localAt, 0x04034b50, true);
+    describe(file.localAt + 4, file);
+    archive.set(file.name, file.localAt + 30);
+    archive.set(file.content, file.localAt + 30 + file.name.length);
 
-  view.setUint32(centralStart, 0x02014b50, true);
-  view.setUint16(centralStart + 4, VERSION, true);
-  describe(centralStart + 6);
-  // Comment, disk number, attributes and the local header's offset all stay zero.
-  archive.set(name, centralStart + 46);
+    view.setUint32(at, 0x02014b50, true);
+    view.setUint16(at + 4, VERSION, true);
+    describe(at + 6, file);
+    // Comment, disk number and attributes stay zero.
+    view.setUint32(at + 42, file.localAt, true);
+    archive.set(file.name, at + 46);
+    at += 46 + file.name.length;
+  }
 
-  const end = centralStart + centralLength;
-  view.setUint32(end, 0x06054b50, true);
-  view.setUint16(end + 8, 1, true); // Files on this disk.
-  view.setUint16(end + 10, 1, true); // Files in all.
-  view.setUint32(end + 12, centralLength, true);
-  view.setUint32(end + 16, centralStart, true);
+  view.setUint32(at, 0x06054b50, true);
+  view.setUint16(at + 8, files.length, true); // Files on this disk.
+  view.setUint16(at + 10, files.length, true); // Files in all.
+  view.setUint32(at + 12, centralLength, true);
+  view.setUint32(at + 16, centralStart, true);
   return archive;
 }

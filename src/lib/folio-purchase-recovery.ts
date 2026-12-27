@@ -1,6 +1,6 @@
 import { normalizedLicenseKey } from "./folio-license-contract";
 import { downloadBytes, downloadText } from "./download";
-import { zipSingleFile } from "./zip";
+import { zipFiles } from "./zip";
 
 export const KEY_PASTE_HELP = "Copy just the complete license key, including letter case. Remove extra space around the key; if it contains a line break or tab, copy the key again from your purchase.";
 export const WEBSITE_DOWNLOAD_DESCRIPTION = "Your key was accepted and the file is ready. A download was requested, but the browser may not have saved it. Check Downloads. If it is missing or blocked, allow downloads for this site and press Save website.";
@@ -35,11 +35,29 @@ export function requestWebsiteSave(site: PreparedWebsite, save = downloadText): 
   }
 }
 
-/** The same prepared page as index.html inside `<same name>.zip`. */
+/**
+ * The second entry in the folder ZIP. A Mac unpacks a ZIP with a single item to that bare item; two items make a folder.
+ * The same note for every buyer: nothing from the résumé or the purchase goes in it.
+ */
+const WEBSITE_FOLDER_READ_ME = `Your website is the file index.html in this folder.
+
+To put it online, upload this whole folder, or the .zip file it came from, to a website host. Hosts look for a file named index.html, and yours already has that name.
+
+To look at it first, double-click index.html. It works without an internet connection.
+
+You can delete this note. If you leave it in the folder, it goes online with your page. It holds nothing about you.
+`;
+
+/** The same prepared page as index.html, beside a short read-me.txt, inside `<same name>.zip`. */
 export function requestWebsiteFolderSave(site: PreparedWebsite, save = downloadBytes): boolean {
   try {
-    const page = new TextEncoder().encode(site.html);
-    save(site.filename.replace(/\.html$/, "") + ".zip", zipSingleFile("index.html", page, new Date()), "application/zip");
+    const encoder = new TextEncoder();
+    // index.html stays at the top level: that is where a host that takes the .zip looks for it.
+    const entries = [
+      { name: "index.html", content: encoder.encode(site.html) },
+      { name: "read-me.txt", content: encoder.encode(WEBSITE_FOLDER_READ_ME) },
+    ];
+    save(site.filename.replace(/\.html$/, "") + ".zip", zipFiles(entries, new Date()), "application/zip");
     return true;
   } catch {
     return false;

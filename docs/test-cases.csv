@@ -194,8 +194,8 @@ FOL-86,9 Buying and downloading,Must,Computer,The ready-to-upload folder,"1. You
 2. Have 01-resume-full.txt loaded (Import, or paste its text into a new résumé).
 3. Open the download window, paste the key and press Verify and download.
 4. On the ""Your website is ready"" window, press Download ready-to-upload folder (.zip).
-5. In Downloads, right-click marlowe-quillfeather-portfolio.zip, choose Extract All and press Extract.
-6. Turn off Wi-Fi, open the new folder and double-click index.html.","The folder holds one file, index.html. It opens without internet and looks the same as the .html file you downloaded.",2026-12-26
+5. In Downloads, right-click marlowe-quillfeather-portfolio.zip, choose Extract All and press Extract. On a Mac, double-click the .zip instead; a folder with the same name appears.
+6. Turn off Wi-Fi, open the new folder and double-click index.html.","The folder holds index.html and a short read-me.txt note. index.html opens without internet and looks the same as the .html file you downloaded.",2026-12-26
 FOL-74,10 On a phone,Must,Phone,Home page on a phone,1. Open ownyourfolio.app on your phone and scroll to the bottom.,"Everything fits the width, the text is readable, and the buttons are easy to press.",2026-12-26
 FOL-75,10 On a phone,Must,Phone,From file to website on a phone,"1. Send 07-resume.pdf to your phone (or open the Drive folder there).
 2. Open ownyourfolio.app/create, press Choose a PDF or Word file and pick it.
